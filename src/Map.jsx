@@ -141,6 +141,7 @@ export function MapView({
               zoom: Math.max(15.6, map.getZoom() - 1),
             }
     map.closePopup()
+    setMobileMap(true)
     setMenu(false)
     setSearch(false)
     setScene({
@@ -158,6 +159,7 @@ export function MapView({
   useEffect(() => {
     const map = api.current
     const choose = ({ point, near, panorama }) => {
+      setMobileMap(true)
       map.closePopup()
       setMenu(false)
       setSearch(false)
@@ -200,7 +202,8 @@ export function MapView({
     const escape = (e) => {
       if (e.key === 'Escape') {
         e.stopPropagation()
-        closeScene()
+        // Let the modal's native cancel event exit inspection first.
+        if (!document.querySelector('.street-card:modal')) closeScene()
       }
     }
     document.addEventListener('keydown', escape, true)

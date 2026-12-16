@@ -325,7 +325,15 @@ export default function City3D({ origin, sites, street, embedKey, close }) {
       </div>
       {detail?.point ? (
         <StreetCard
-          key={detail.point.lat + ',' + detail.point.lng}
+          sites={sites}
+          onCandidate={(point, site) => {
+            api.current.easeTo({
+              center: [site.lon, site.lat],
+              zoom: 17,
+              duration: 450,
+            })
+            setDetail({ point, previous: { site } })
+          }}
           point={detail.point}
           embedKey={embedKey}
           panorama={!!detail.previous}

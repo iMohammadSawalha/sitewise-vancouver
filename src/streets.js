@@ -101,6 +101,7 @@ export function viewTarget(item) {
         : 'Selected point'),
     address: item.address,
     kind: item.kind || 'site',
+    siteId: item.kind && item.kind !== 'site' ? undefined : item.id,
     lat: item.lat,
     lng: item.lon ?? item.lng,
   }

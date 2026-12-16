@@ -5,7 +5,7 @@ import { bearing, destination } from './streets'
 
 // Independent north-up reference. The embed exposes the requested starting
 // camera only. Never present this as a live position supplied by Google.
-export default function Viewfinder({ point, heading, fov, aim }) {
+export default function Viewfinder({ point, heading, fov, aim, rank }) {
   const node = useRef(null)
   const control = useRef(null)
   const turn = useRef(aim)
@@ -27,9 +27,13 @@ export default function Viewfinder({ point, heading, fov, aim }) {
     const fit = () => {
       map.invalidateSize({ animate: false })
       const bounds = L.latLng(point).toBounds(distance * 2.5)
-      map.setView(point, Math.min(18.8, map.getBoundsZoom(bounds)), {
-        animate: false,
-      })
+      map.setView(
+        point,
+        Math.min(18.8, map.getBoundsZoom(bounds, false, L.point(20, 68))),
+        {
+          animate: false,
+        },
+      )
     }
     fit()
     new Atlas({ noWrap: true }).addTo(map)
@@ -63,7 +67,16 @@ export default function Viewfinder({ point, heading, fov, aim }) {
         radius: 6,
         weight: 2,
       }).addTo(map)
-    if (point.target) dot(point.target, '#6039e8')
+    if (point.target) {
+      L.circleMarker(point.target, {
+        ...style,
+        color: '#6039e8',
+        weight: 1.5,
+        radius: 11,
+        fillOpacity: 0.22,
+      }).addTo(map)
+      dot(point.target, '#6039e8')
+    }
     dot(point, '#136cc0')
     map.on('click', ({ latlng }) => {
       if (map.distance(point, latlng) > 1) turn.current(bearing(point, latlng))
@@ -95,13 +108,14 @@ export default function Viewfinder({ point, heading, fov, aim }) {
         aria-label="Starting camera position and field of view"
         title="Click to set the viewing direction"
       />
+      <span className="view-origin">Starting viewpoint</span>
       <span className="north">↑ N</span>
       <span className="view-angle">
         {heading}° · {fov}° FOV
       </span>
       <div className="view-key">
         <span>Camera</span>
-        {point.target && <span>Target</span>}
+        {point.target && <span>{rank ? 'Site #' + rank : 'Target'}</span>}
       </div>
     </div>
   )

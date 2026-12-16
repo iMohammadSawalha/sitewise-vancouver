@@ -1,6 +1,9 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import {
   ExternalLink,
+  Maximize2,
+  Minimize2,
+  LocateFixed,
   Search,
   X,
   RotateCw,
@@ -26,17 +29,25 @@ export function StreetCard({
   close,
   show3D,
   panorama = false,
+  sites,
+  onCandidate,
 }) {
-  const [embed, setEmbed] = useState(Boolean(panorama && embedKey))
+  const dialog = useRef(null)
+  const expandButton = useRef(null)
+  const [inspection, setInspection] = useState(false)
+  const [opened, setOpened] = useState(null)
+  const embed = Boolean(embedKey && (panorama || opened === point))
   const target = point.target
-  const [camera, setCamera] = useState({
-    heading: point.heading,
-    fov: 85,
-    revision: 0,
-  })
+  const rank = sites.findIndex((s) => s.id === target?.siteId)
+  const [settings, setSettings] = useState(null)
+  const camera =
+    settings?.point === point
+      ? settings
+      : { heading: point.heading, fov: 85, revision: 0 }
   const heading = Math.round(camera.heading + 360) % 360
   const aim = (degrees, fov = camera.fov) =>
-    setCamera({
+    setSettings({
+      point,
       heading: (degrees + 360) % 360,
       fov,
       revision: camera.revision + 1,
@@ -44,30 +55,118 @@ export function StreetCard({
   const view = { ...point, heading, fov: camera.fov }
   const face =
     target?.kind === 'building'
-      ? 'Face building'
+      ? 'Recenter on building'
       : target?.kind === 'site'
-        ? 'Face site'
-        : 'Face target'
+        ? 'Recenter on site'
+        : target
+          ? 'Recenter on target'
+          : 'Recenter'
+  const resize = (full) => {
+    // Keep the same iframe mounted so dragging or walking survives resizing.
+    const card = dialog.current
+    card.close()
+    if (full) card.showModal()
+    else card.show()
+    setInspection(full)
+    expandButton.current?.focus({ preventScroll: true })
+  }
+  const [unavailable, setUnavailable] = useState('')
+  const move = async (step) => {
+    const streets = await loadLayer('streets').catch(() => null)
+    if (!streets) return setUnavailable('Street data unavailable. Try again.')
+    for (let n = 1; n <= sites.length; n++) {
+      const next =
+        ((rank < 0 && step < 0 ? 0 : rank) + step * n + sites.length) %
+        sites.length
+      if (next === rank) break
+      const site = sites[next]
+      const location = facingStreet(streets.features, viewTarget(site))
+      if (location) {
+        setUnavailable('')
+        onCandidate(location, site)
+        return
+      }
+    }
+    setUnavailable('No other candidate has a public street within 100 m.')
+  }
+  const fullscreenLabel = inspection ? 'Exit full screen' : 'Full screen'
+  const Toggle = inspection ? Minimize2 : Maximize2
   return (
-    <div className={'street-card float' + (embed ? ' expanded' : '')}>
-      <div className="line">
-        <div className="street-title">
-          <b>{target?.label || point.block}</b>
+    <dialog
+      ref={dialog}
+      open
+      aria-label="Street View inspection"
+      className={'street-card float' + (embed ? ' expanded' : '')}
+      onCancel={(event) => {
+        event.preventDefault()
+        resize(false)
+      }}
+    >
+      <div className="line inspection-head">
+        <div className="street-title" aria-live="polite">
+          <b title={target?.label || point.block}>
+            {target?.label || point.block}
+          </b>
           <small>
             {target
-              ? point.block + ' · ' + Math.round(point.metres) + ' m to target'
-              : point.roadClass || 'Public street'}{' '}
-            · {heading}°
+              ? point.block +
+                ' · ' +
+                Math.round(point.metres) +
+                (embed ? ' m' : ' m to target')
+              : point.roadClass || 'Public street'}
+            {!embed && ' · ' + heading + '°'}
           </small>
         </div>
-        <button aria-label="Close street view" onClick={close}>
+        {embed && sites.length > 1 && (
+          <div
+            className="site-stepper"
+            role="group"
+            aria-label="Compare candidates"
+          >
+            <button
+              aria-label="Previous candidate"
+              title="Previous candidate"
+              onClick={() => move(-1)}
+            >
+              <ChevronLeft size={17} />
+            </button>
+            <span>{rank >= 0 ? rank + 1 + ' / ' + sites.length : 'Sites'}</span>
+            <button
+              aria-label="Next candidate"
+              title="Next candidate"
+              onClick={() => move(1)}
+            >
+              <ChevronRight size={17} />
+            </button>
+          </div>
+        )}
+        {embed && (
+          <button
+            className="expand-street"
+            ref={expandButton}
+            aria-label={fullscreenLabel}
+            title={fullscreenLabel}
+            onClick={() => resize(!inspection)}
+          >
+            <Toggle size={16} />
+            <span>{fullscreenLabel}</span>
+          </button>
+        )}
+        <button
+          aria-label="Close street view"
+          title="Close street view"
+          onClick={close}
+        >
           <X size={17} />
         </button>
       </div>
+      {unavailable && <small role="status">{unavailable}</small>}
       {embed && (
         <div className="panorama-pair">
           <iframe
-            key={camera.revision}
+            key={[point.lat, point.lng, target?.siteId, camera.revision].join(
+              ',',
+            )}
             title="360° street panorama"
             src={streetURL(view, embedKey)}
             allowFullScreen
@@ -78,12 +177,16 @@ export function StreetCard({
             heading={heading}
             fov={camera.fov}
             aim={aim}
+            rank={rank + 1}
           />
         </div>
       )}
       <div className="camera-modes">
-        {target && (
-          <button onClick={() => aim(point.heading, 85)}>{face}</button>
+        {(target || embed) && (
+          <button className="recenter" onClick={() => aim(point.heading, 85)}>
+            <LocateFixed size={15} />
+            {face}
+          </button>
         )}
         <button onClick={() => aim(point.roadHeading ?? point.heading, 85)}>
           Along street
@@ -97,7 +200,7 @@ export function StreetCard({
       </div>
       <div className="street-actions">
         {embedKey && !embed ? (
-          <button className="primary" onClick={() => setEmbed(true)}>
+          <button className="primary" onClick={() => setOpened(point)}>
             Show 360° panorama
           </button>
         ) : (
@@ -145,12 +248,21 @@ export function StreetCard({
           </button>
         )}
       </div>
-      <small>
+      <small className="view-note">
         {embed
-          ? 'Tap the small map to aim. It shows the estimated start. Moving inside Street View won’t update it.'
+          ? 'Drag to look around or tap the map to aim. The map shows the estimated starting view only.'
           : 'Google opens the nearest available panorama. Coverage varies by street.'}
+        {inspection && (
+          <a
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            © OpenStreetMap · OpenFreeMap · OpenMapTiles
+          </a>
+        )}
       </small>
-    </div>
+    </dialog>
   )
 }
 
@@ -274,6 +386,9 @@ export default function StreetView({
           place: 'pl',
         })[word],
     )
+  const currentSite = sites.findIndex(
+    (site) => site.id === point?.target?.siteId,
+  )
   const matches = []
   if (text && streets) {
     const blocks = new Set()
@@ -319,7 +434,7 @@ export default function StreetView({
             {!!sites.length && (
               <select
                 aria-label="View a candidate in 360°"
-                value=""
+                value={currentSite < 0 ? '' : currentSite}
                 onChange={(e) =>
                   select(
                     facingStreet(
@@ -374,13 +489,8 @@ export default function StreetView({
       </div>
       {point && !text && !aiming && (
         <StreetCard
-          key={[
-            point.lat,
-            point.lng,
-            point.target?.lat,
-            point.target?.lng,
-            openNow,
-          ].join(',')}
+          sites={sites}
+          onCandidate={(next) => select(next, true)}
           panorama={openNow}
           point={point}
           show3D={show3D}
