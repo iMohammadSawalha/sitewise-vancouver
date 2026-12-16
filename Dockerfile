@@ -1,3 +1,9 @@
+FROM node:26-bookworm-slim AS snapshot
+WORKDIR /app
+COPY data ./data
+COPY scripts/site-context.js ./site-context.mjs
+RUN node site-context.mjs && rm data/nearby.json.gz
+
 FROM node:26-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -17,7 +23,7 @@ COPY package.json ./
 COPY server ./server
 COPY shared ./shared
 COPY public/data ./public/data
-COPY data ./data
+COPY --from=snapshot /app/data ./data
 COPY gis ./gis
 USER node
 EXPOSE 7860

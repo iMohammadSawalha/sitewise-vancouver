@@ -1,6 +1,6 @@
 import { shopIds, shopDistance, serviceDistances } from './catchments.js'
 import { gunzipSync } from 'node:zlib'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { catalog, stores } from './analysis.js'
 
 const load = (name) =>
@@ -12,7 +12,17 @@ const services = [
   ...load('stations').map((f) => ({ ...f, kind: 'station' })),
 ]
 let index
-function loadIndex() {
+const context = new URL('../data/context/', import.meta.url)
+const split =
+  !existsSync(new URL('../data/nearby.json.gz', import.meta.url)) &&
+  existsSync(context)
+function loadIndex(siteId) {
+  if (split) {
+    if (!/^[A-Za-z0-9]+$/.test(siteId)) throw Error('Invalid site ID')
+    return JSON.parse(
+      gunzipSync(readFileSync(new URL(siteId + '.gz', context))),
+    )
+  }
   index ??= JSON.parse(
     gunzipSync(
       readFileSync(new URL('../data/nearby.json.gz', import.meta.url)),
@@ -22,7 +32,7 @@ function loadIndex() {
 }
 
 export function nearbyBuildings(siteId) {
-  const data = loadIndex()
+  const data = loadIndex(siteId)
   return data.sites[siteId].buildings.map(([id, metres]) => {
     const b = data.buildings[id]
     return { ...b.properties, metres, geometry: b.geometry }
@@ -38,7 +48,7 @@ export function nearbyServices(siteId, radius, key) {
 }
 
 export function surroundings(site, business, map = false, radius = 500) {
-  const index = loadIndex()
+  const index = loadIndex(site.id)
   const ids = index.sites[site.id]
   if (!ids) throw Error('Missing spatial context')
   const read = (key) =>

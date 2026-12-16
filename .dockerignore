@@ -16,3 +16,4 @@ gis/**
 !gis/Vancouver.gpkg
 **/.env*
 **/.DS_Store
+!scripts/site-context.js

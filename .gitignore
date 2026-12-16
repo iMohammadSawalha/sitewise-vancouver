@@ -11,3 +11,4 @@ data/raw/
 test-results/
 playwright-report/
 __pycache__/
+data/context/

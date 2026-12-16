@@ -22,13 +22,12 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - run: docker build -t sitewise:test .
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - name: Test the website with the GIS snapshot
         run: |
-          node server/app.js &
-          server=$!
-          trap 'kill "$server" 2>/dev/null || true' EXIT
-          curl --retry 12 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:5173/api/meta -o /dev/null
+          server=$(docker run -d --memory=512m --memory-swap=512m -p 127.0.0.1:5173:7860 -e RENDER=true sitewise:test)
+          trap 'docker rm -f "$server" >/dev/null' EXIT
+          curl --retry 20 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:5173/api/meta -o /dev/null
           npm run test:ui -- --reporter=line

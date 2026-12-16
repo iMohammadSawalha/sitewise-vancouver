@@ -10,6 +10,8 @@ Vancouver business site screening for a Spatial Data Analysis class. The website
 
 [GitHub Actions](.github/workflows/deploy.yml) builds the site and runs the server and browser tests on pull requests and pushes to `main`. The Render web service follows `main` with **After CI Checks Pass** enabled. Only pushes to that branch deploy. In Render, use the Docker runtime, the repository's Dockerfile, the Free plan and the health check path `/`. Set `OPENAI_API_KEY` only in the service environment to enable public chat. Keep API keys out of builds and GitHub.
 
+During the Docker build, [site-context.js](scripts/site-context.js) groups streets, parcels and buildings by candidate. Opening a site reads one compressed record. The local Node server continues to use the original citywide index. Browser tests run against the Docker image with a 512 MiB memory limit.
+
 The public chat shares a limit across all visitors of four active requests, 20 starts per minute and 150 starts over a rolling 24 hours. The counters live in memory and reset on restart or redeployment. Each message can call the model several times, so these limits do not cap spending. Map interactions and manual filters do not use the chat quota.
 
 ## Launch
