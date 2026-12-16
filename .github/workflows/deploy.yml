@@ -27,7 +27,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Test the website with the GIS snapshot
         run: |
-          server=$(docker run -d --memory=512m --memory-swap=512m -p 127.0.0.1:5173:7860 -e RENDER=true sitewise:test)
+          export SITEWISE_TEST_CODE=$(openssl rand -hex 16)
+          server=$(docker run -d --memory=512m --memory-swap=512m -p 127.0.0.1:5173:7860 -e RENDER=true -e SITEWISE_ACCESS_CODE="$SITEWISE_TEST_CODE" sitewise:test)
           trap 'docker rm -f "$server" >/dev/null' EXIT
           curl --retry 20 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:5173/api/meta -o /dev/null
           npm run test:ui -- --reporter=line

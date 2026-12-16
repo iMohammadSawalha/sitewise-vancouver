@@ -13,10 +13,16 @@ import { resolve, extname } from 'node:path'
 import { z } from 'zod'
 import { connect, metadata } from './tools.js'
 import { draftSchema, rankingInputs, missingFields } from './search.js'
+import { createChatAccess } from './chatAccess.js'
 import { createChatLimits } from './chatLimits.js'
 import { agent } from './chat.js'
 
-const reserveChat = process.env.RENDER === 'true' ? createChatLimits() : null
+const hosted = process.env.RENDER === 'true'
+const access = createChatAccess(
+  process.env.SITEWISE_ACCESS_CODE?.trim(),
+  hosted,
+)
+const reserveChat = hosted ? createChatLimits() : null
 const mcp = await connect()
 const meta = metadata(mcp.tools)
 const dev = process.argv.includes('--dev')
@@ -65,7 +71,10 @@ async function serve(req, res) {
     res.writeHead(status, { 'Content-Type': 'application/json' })
     res.end(JSON.stringify(data))
   }
-  if (path === '/api/meta') return json(meta)
+  if (path === '/api/meta') {
+    res.setHeader('Cache-Control', 'private, no-store')
+    return json({ ...meta, access: access.status(req.headers.cookie) })
+  }
   if (path === '/api/explore') {
     try {
       const query = new URL(req.url, 'http://localhost').searchParams.get('q')
@@ -121,7 +130,10 @@ async function serve(req, res) {
       return json({ error: 'Could not load nearby features.' }, 400)
     }
   }
-  if (path === '/api/search' && req.method === 'POST') {
+  if (
+    (path === '/api/search' || path === '/api/access') &&
+    req.method === 'POST'
+  ) {
     const abort = new AbortController()
     res.on('close', () => {
       if (!res.writableEnded) abort.abort()
@@ -140,6 +152,16 @@ async function serve(req, res) {
         body += chunk
         if (body.length > 64000)
           return json({ error: 'Message too large.' }, 413)
+      }
+      if (path === '/api/access') {
+        res.setHeader('Cache-Control', 'private, no-store')
+        const { code } = z
+          .object({ code: z.string().max(200).nullable() })
+          .parse(JSON.parse(body))
+        const result = access.update(req.headers.cookie, code)
+        if (result.error) return json({ error: result.error }, result.status)
+        res.setHeader('Set-Cookie', result.cookie)
+        return json(result.access)
       }
       const { message, config, previous, history, view } = bodySchema.parse(
         JSON.parse(body),
@@ -206,7 +228,8 @@ async function serve(req, res) {
             },
             503,
           )
-        reservation = reserveChat?.()
+        if (!access.status(req.headers.cookie).until)
+          reservation = reserveChat?.()
         if (reservation?.error) {
           res.setHeader('Retry-After', String(reservation.retry))
           return json({ error: reservation.error }, 429)

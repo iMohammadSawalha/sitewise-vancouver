@@ -14,6 +14,8 @@ During the Docker build, [site-context.js](scripts/site-context.js) groups stree
 
 The public chat shares a limit across all visitors of four active requests, 20 starts per minute and 150 starts over a rolling 24 hours. The counters live in memory and reset on restart or redeployment. Each message can call the model several times, so these limits do not cap spending. Map interactions and manual filters do not use the chat quota.
 
+Set `SITEWISE_ACCESS_CODE` in Render to enable **Settings → Chat access**. A valid code exempts that browser from Sitewise’s shared chat limits for up to 12 hours or until the service restarts. Use **Return to public limits** before leaving a shared computer. OpenAI usage charges and provider limits still apply. Never place the code in chat or source control.
+
 ## Launch
 
 Use a recent Node.js release (tested with Node 26) and npm. No database, GIS installation, account or external tile key is required to run the saved analysis.

@@ -127,6 +127,15 @@ function App({ meta }) {
     setError,
     unavailable,
   } = useConversation(meta.defaults)
+  const [access, setAccess] = useState(meta.access)
+  useEffect(() => {
+    if (!access?.until) return
+    const timer = setTimeout(
+      () => setAccess({ ...access, until: 0 }),
+      Math.max(0, access.until - Date.now()),
+    )
+    return () => clearTimeout(timer)
+  }, [access])
   const busy = !!pending
   const preview = pending?.analysis ?? analysis
   const displayConfig = pending?.analysis?.config ?? config
@@ -823,8 +832,21 @@ function App({ meta }) {
               <div className="bottom">
                 {error && (
                   <div role="alert">
-                    {error}
-                    <button onClick={() => setError('')}>
+                    <span>
+                      {error}{' '}
+                      {access?.enabled &&
+                        /chat.*(limit|busy)|Other searches are running/i.test(
+                          error,
+                        ) && (
+                          <button onClick={() => setModal('settings')}>
+                            Enter access code
+                          </button>
+                        )}
+                    </span>
+                    <button
+                      aria-label="Dismiss error"
+                      onClick={() => setError('')}
+                    >
                       <X size={15} />
                     </button>
                   </div>
@@ -870,7 +892,12 @@ function App({ meta }) {
                       onClick={() => setModal('settings')}
                     >
                       <span className={meta.openai ? '' : 'offline'} />
-                      GPT-6 Luna{!meta.openai && ' · Key required'}
+                      GPT-6 Luna
+                      {!meta.openai
+                        ? ' · Key required'
+                        : access?.until
+                          ? ' · Unlimited'
+                          : ''}
                     </button>
                     {busy ? (
                       <button
@@ -949,7 +976,14 @@ function App({ meta }) {
           close={close}
         >
           {modal === 'settings' && (
-            <Config {...{ meta, mode }} guide={() => setModal('guide')} />
+            <Config
+              {...{ meta, mode, access }}
+              onAccess={(updated) => {
+                setAccess(updated)
+                setError('')
+              }}
+              guide={() => setModal('guide')}
+            />
           )}
           {modal === 'guide' && <Guide meta={meta} />}
           {modal === 'rules' && <Guide meta={meta} initialTab="Rules" />}

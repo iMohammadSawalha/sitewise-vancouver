@@ -849,3 +849,28 @@ test('older Broadway chat gets survey data without another search or changing sc
   )
   expect(requests).toBe(0)
 })
+
+test('classroom access stays in this browser and can be turned off', async ({
+  page: p,
+}) => {
+  test.skip(
+    !process.env.SITEWISE_TEST_CODE,
+    'Requires a disposable test code on the server',
+  )
+  const settings = p.getByRole('button', { name: 'Settings', exact: true })
+  await settings.click()
+  const field = p.getByLabel('Chat access code')
+  await field.fill('incorrect')
+  await p.getByRole('button', { name: 'Unlock' }).click()
+  await expect(p.getByRole('alert')).toContainText('incorrect')
+  await field.fill(process.env.SITEWISE_TEST_CODE)
+  await p.getByRole('button', { name: 'Unlock' }).click()
+  await expect(p.getByRole('status')).toContainText('Unlimited chat')
+  await p.reload()
+  await expect(p.locator('.agent')).toContainText('Unlimited')
+  await settings.click()
+  await p.getByRole('button', { name: 'Return to public limits' }).click()
+  await expect(field).toBeVisible()
+  await p.reload()
+  await expect(p.locator('.agent')).toHaveText('GPT-6 Luna')
+})

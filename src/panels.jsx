@@ -314,7 +314,73 @@ export function Filters({ meta, initial, apply }) {
     </form>
   )
 }
-export function Config({ meta, mode, guide }) {
+function ChatAccess({ access, onAccess }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const unlocked = !!access.until
+  async function submit(event) {
+    event.preventDefault()
+    if (busy) return
+    const form = event.currentTarget
+    const code = unlocked ? null : form.elements.code.value.trim()
+    setBusy(true)
+    setError('')
+    try {
+      const response = await fetch('/api/access', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw Error(data.error || 'Could not change access.')
+      form.reset()
+      onAccess(data)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <form className="chat-access" onSubmit={submit}>
+      <h3>Chat access</h3>
+      {unlocked ? (
+        <>
+          <p role="status">
+            <Check size={16} /> Unlimited chat on this browser
+          </p>
+          <button className="outline" disabled={busy}>
+            Return to public limits
+          </button>
+        </>
+      ) : (
+        <>
+          <p>
+            Enter a code to lift the shared chat limits for up to 12 hours on
+            this browser.
+          </p>
+          <div className="inline">
+            <input
+              name="code"
+              type="password"
+              autoComplete="off"
+              placeholder="Access code"
+              aria-label="Chat access code"
+              required
+              maxLength={200}
+            />
+            <button className="primary" disabled={busy}>
+              {busy ? 'Checking…' : 'Unlock'}
+            </button>
+          </div>
+        </>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </form>
+  )
+}
+
+export function Config({ meta, mode, guide, access, onAccess }) {
   return (
     <div className="stack">
       <h3>Workspace</h3>
@@ -323,6 +389,9 @@ export function Config({ meta, mode, guide }) {
         Analyst mode adds the MCP log, factor weights, projected coordinates and
         spatial export.
       </p>
+      {access?.enabled && meta.openai && (
+        <ChatAccess access={access} onAccess={onAccess} />
+      )}
       <h3>Chat history</h3>
       <p>
         This browser keeps up to 80 recent answers and their maps, depending on

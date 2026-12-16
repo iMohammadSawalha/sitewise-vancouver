@@ -2788,3 +2788,33 @@ th {
     font-size: 16px;
   }
 }
+
+.chat-access {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  background: #f7f7fc;
+  border-radius: 14px;
+}
+.chat-access input {
+  flex: 1;
+  width: 100%;
+  background: white;
+  border: 1px solid #d7d9e4;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.chat-access input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--tint);
+}
+.chat-access [role='status'] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #087459;
+  font-weight: 600;
+}
+.chat-access [role='alert'] {
+  color: #ac3422;
+}
