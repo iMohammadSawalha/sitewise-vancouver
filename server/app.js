@@ -1,0 +1,270 @@
+import {
+  exploreSchema,
+  exploreMap,
+  featureInputs,
+  mapFeatures,
+  viewSchema,
+} from './map.js'
+import { createServer } from 'node:http'
+import { readFile } from 'node:fs/promises'
+import { resolve, extname } from 'node:path'
+import { z } from 'zod'
+import { connect, metadata } from './tools.js'
+import { draftSchema, rankingInputs, missingFields } from './search.js'
+import { agent } from './chat.js'
+
+const mcp = await connect()
+const meta = metadata(mcp.tools)
+const dev = process.argv.includes('--dev')
+  ? await (
+      await import('vite')
+    ).createServer({
+      server: {
+        middlewareMode: true,
+        fs: { deny: ['.env', '.env.*', '**/.git/**', '**/data/raw/**'] },
+      },
+      appType: 'spa',
+    })
+  : null
+const bodySchema = z.object({
+  config: draftSchema,
+  view: viewSchema.optional(),
+  message: z.string().trim().max(2000).optional(),
+  previous: z
+    .array(z.object({ id: z.string().max(40), address: z.string().max(160) }))
+    .max(30)
+    .default([]),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(['user', 'assistant']),
+        content: z.string().max(5000),
+      }),
+    )
+    .max(8)
+    .default([]),
+})
+const types = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.json': 'application/json',
+  '.woff2': 'font/woff2',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.gpkg': 'application/geopackage+sqlite3',
+  '.qgz': 'application/zip',
+}
+async function serve(req, res) {
+  const path = new URL(req.url, 'http://localhost').pathname
+  const json = (data, status = 200) => {
+    res.writeHead(status, { 'Content-Type': 'application/json' })
+    res.end(JSON.stringify(data))
+  }
+  if (path === '/api/meta') return json(meta)
+  if (path === '/api/explore') {
+    try {
+      const query = new URL(req.url, 'http://localhost').searchParams.get('q')
+      return json(exploreMap(exploreSchema.parse(JSON.parse(query))))
+    } catch {
+      return json({ error: 'Could not load place selections.' }, 400)
+    }
+  }
+  if (path === '/api/map-features') {
+    const params = new URL(req.url, 'http://localhost').searchParams
+    try {
+      return json(
+        mapFeatures(
+          featureInputs.parse({
+            ids: params.getAll('id'),
+            radius: Number(params.get('radius')),
+            requested: params.getAll('layer'),
+          }),
+        ),
+      )
+    } catch {
+      return json({ error: 'Could not load the requested site layers.' }, 400)
+    }
+  }
+  if (path === '/api/competitors') {
+    const params = new URL(req.url, 'http://localhost').searchParams
+    try {
+      return json(
+        await mcp.invoke('map_competitors', {
+          business: params.get('business'),
+          radius: Number(params.get('radius')),
+          ids: params.getAll('id'),
+        }),
+      )
+    } catch {
+      return json({ error: 'Could not load the competitor layer.' }, 400)
+    }
+  }
+  if (path === '/api/nearby') {
+    const params = new URL(req.url, 'http://localhost').searchParams
+    try {
+      return json(
+        await mcp.invoke('nearby_features', {
+          id: params.get('id'),
+          business: params.get('business'),
+          radius: params.has('radius')
+            ? Number(params.get('radius'))
+            : undefined,
+          map: true,
+        }),
+      )
+    } catch {
+      return json({ error: 'Could not load nearby features.' }, 400)
+    }
+  }
+  if (path === '/api/search' && req.method === 'POST') {
+    const abort = new AbortController()
+    res.on('close', () => {
+      if (!res.writableEnded) abort.abort()
+    })
+    let emit
+    try {
+      if (
+        !req.headers['content-type']?.startsWith('application/json') ||
+        (req.headers.origin &&
+          new URL(req.headers.origin).host !== req.headers.host)
+      )
+        return json({ error: 'Invalid request origin.' }, 403)
+      let body = ''
+      req.setEncoding('utf8')
+      for await (const chunk of req) {
+        body += chunk
+        if (body.length > 64000)
+          return json({ error: 'Message too large.' }, 413)
+      }
+      const { message, config, previous, history, view } = bodySchema.parse(
+        JSON.parse(body),
+      )
+      const trace = []
+      let analysis
+      const call = async (name, args) => {
+        abort.signal.throwIfAborted()
+        const started = performance.now()
+        const step = trace.length
+        emit?.({ type: 'tool', step, name, args })
+        let result
+        try {
+          result = await mcp.invoke(name, args)
+        } catch (err) {
+          const entry = {
+            name,
+            args,
+            ms: Math.round(performance.now() - started),
+            error: true,
+            output: err.message,
+          }
+          trace.push(entry)
+          emit?.({ type: 'toolDone', step, entry })
+          throw err
+        }
+        if (name === 'rank_sites') analysis = result
+        const entry = {
+          name,
+          args,
+          ...(result.error && { error: true }),
+          ms: Math.round(performance.now() - started),
+          output:
+            name === 'rank_sites'
+              ? {
+                  eligible: result.eligible,
+                  excluded: result.excluded,
+                  ids: result.results.map((s) => s.id),
+                }
+              : result,
+        }
+        trace.push(entry)
+        emit?.({
+          type: 'toolDone',
+          step,
+          entry,
+          analysis: name === 'rank_sites' ? result : undefined,
+        })
+        return result
+      }
+      let reply,
+        draft = config
+      if (!message) {
+        if (missingFields(config).length)
+          return json({ error: 'Enter a business in chat first.' }, 400)
+        await call('zoning_rules', { business: config.business })
+        await call('rank_sites', rankingInputs(config))
+      } else {
+        if (!meta.openai)
+          return json(
+            {
+              error:
+                'GPT-6 Luna needs an OpenAI API key. Check the server settings.',
+            },
+            503,
+          )
+        if (req.headers.accept?.includes('application/x-ndjson')) {
+          res.writeHead(200, {
+            'Content-Type': 'application/x-ndjson; charset=utf-8',
+            'Cache-Control': 'no-store, no-transform',
+            'X-Accel-Buffering': 'no',
+          })
+          res.flushHeaders()
+          emit = (event) => {
+            if (!res.destroyed) res.write(JSON.stringify(event) + '\n')
+          }
+        }
+        const turn = await agent(
+          message,
+          config,
+          previous,
+          history,
+          mcp.tools,
+          call,
+          fetch,
+          { emit, signal: abort.signal, view },
+        )
+        reply = turn.reply
+        draft = turn.draft
+      }
+      if (analysis) analysis.config = draft
+      const data = { reply, draft, analysis, trace }
+      if (emit) {
+        emit({ type: 'done', ...data })
+        return res.end()
+      }
+      return json(data)
+    } catch (e) {
+      if (abort.signal.aborted) return
+      const error =
+        e instanceof z.ZodError
+          ? 'Check filter values or message length.'
+          : e.message
+      if (emit) {
+        emit({ type: 'error', error })
+        return res.end()
+      }
+      return json({ error }, 400)
+    }
+  }
+  const project = ['/gis/Sitewise.qgz', '/gis/Vancouver.gpkg'].includes(path)
+  if (dev && !project) return dev.middlewares(req, res)
+  try {
+    const base = resolve(project ? 'gis' : 'dist')
+    const file = project
+      ? resolve('.' + path)
+      : resolve(base, path === '/' ? 'index.html' : '.' + path)
+    if (!file.startsWith(base + '/')) throw Error()
+    const data = await readFile(file)
+    res.writeHead(200, {
+      'Content-Type': types[extname(file)] || 'application/octet-stream',
+    })
+    res.end(data)
+  } catch {
+    res.writeHead(404)
+    res.end('Not found')
+  }
+}
+const port = Number(process.env.PORT || 5173)
+createServer(serve).listen(port, '127.0.0.1', () =>
+  console.log('Sitewise at http://127.0.0.1:' + port),
+)

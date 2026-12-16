@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env*
+!.env.example
+data/raw/
+.DS_Store
+*.log
+*.gpkg-*
+*.qgz~
+*.qgs~
+test-results/
+playwright-report/
+__pycache__/

@@ -1,0 +1,863 @@
+import { useFlow, TrafficMap } from './Traffic'
+import { defaultFlow } from '../shared/traffic'
+const emptySites = []
+import { PlaceExplorer, usePlaceData } from './Places'
+import {
+  changeView,
+  defaultView,
+  layers,
+  bufferLayers,
+  fullLayers,
+} from '../shared/map.js'
+import { useOverlays, loadLayer } from './Overlays'
+import { Competitors, useCompetitors } from './Competitors'
+import { formatRadius } from './units.js'
+import { contextLayer, ContextLegend } from './Context'
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
+import { Atlas, labelMap } from './base'
+import {
+  Plus,
+  Minus,
+  Scan,
+  Layers,
+  Search,
+  X,
+  ChevronDown,
+  MapPin,
+  Check,
+} from 'lucide-react'
+const fmt = (n) => n.toLocaleString('en-CA')
+const here = (s) => [s.lat, s.lon]
+function CompetitionControls({ mode, selection, set, atLimit }) {
+  const query = selection[0]
+  const limitHint = atLimit
+    ? 'Remove a place search to make room for this selection.'
+    : undefined
+  const nearest =
+    !query ||
+    (selection.length === 1 &&
+      query.sort === 'nearest' &&
+      !query.name &&
+      !query.perSite &&
+      (query.limit ?? 1) === 1)
+  return (
+    <div
+      className="competitor-layer"
+      role="group"
+      aria-label="Competitors on map"
+    >
+      <span>
+        <i style={{ background: layers.competitors[1] }} />
+        {layers.competitors[0]}
+      </span>
+      <div>
+        {[
+          ['off', 'Off'],
+          ['selection', nearest ? 'Nearest only' : 'Selection'],
+          ['all', 'All'],
+        ].map(([id, label]) => (
+          <button
+            key={id}
+            disabled={id === 'selection' && atLimit}
+            title={id === 'selection' ? limitHint : undefined}
+            aria-pressed={mode === id}
+            onClick={() => set(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {atLimit && <p>{limitHint}</p>}
+    </div>
+  )
+}
+
+export function MapView({
+  analysis,
+  mapRevision,
+  mapCommand,
+  mapAction,
+  competition,
+  view,
+  setView,
+  competitorLayer,
+  context,
+  picked,
+  focus,
+  onSelect,
+  meta,
+  analyst,
+  mobileMap,
+  setMobileMap,
+  hot,
+  setHot,
+  filterArea,
+  editRadius,
+}) {
+  const node = useRef(),
+    api = useRef(),
+    show = useRef(),
+    labels = useRef()
+  const [menu, setMenu] = useState(false),
+    [query, setQuery] = useState(''),
+    [search, setSearch] = useState(false)
+  const [zoom, setZoom] = useState(12)
+  const shown = view.layers
+  const filtered = new Set(
+    view.places?.map((q) => fullLayers[q.kind]).filter(Boolean),
+  )
+  const expandable = [...filtered].filter((key) => key !== 'competitors')
+  const [placeRevision, reframePlaces] = useState(0)
+  const waiting = useRef(true)
+  const canFit = useRef(false)
+  const toggle = (key) =>
+    setView(
+      changeView(
+        view,
+        shown.includes(key) || filtered.has(key)
+          ? { hide: [key] }
+          : key === 'flow'
+            ? {
+                flow: {
+                  ...defaultFlow,
+                  period: analysis?.config.trafficPeriod ?? 'Morning',
+                  mode: analysis?.config.trafficMode ?? 'Pedestrians',
+                  scope: focus ? 'buffer' : 'city',
+                },
+              }
+            : { show: [key] },
+      ),
+    )
+  const frame = useRef(0)
+  const [frameError, setFrameError] = useState('')
+  const [visible, setVisible] = useState([
+    'shop',
+    'rival',
+    'station',
+    'school',
+    'street',
+    'parcel',
+    'building',
+  ])
+  const results = analysis?.results || emptySites
+  const target = focus ? null : view.target
+  const selected = typeof target === 'number' ? results[target - 1] : null
+  const focusedRank = results.indexOf(focus ?? selected) + 1
+  const layerCount =
+    filtered.size + shown.filter((k) => k !== 'radius' || results.length).length
+  const overlay = !!(
+    competition.mode === 'all' &&
+    results.length &&
+    (!focus || (focusedRank && !picked))
+  )
+  const allRivals = useCompetitors(analysis, overlay, competitorLayer)
+  const rivals = useMemo(() => {
+    if (!focusedRank || !allRivals?.places) return allRivals
+    const places = allRivals.places.filter((p) =>
+      p.distances.some((d) => d.rank === focusedRank),
+    )
+    return {
+      ...allRivals,
+      places,
+      inside: allRivals.candidates[focusedRank - 1].inside,
+    }
+  }, [allRivals, focusedRank])
+  const radius = focus
+    ? (focus.radius ?? meta.defaults.radius)
+    : (analysis?.config.radius ?? meta.defaults.radius)
+  const placeData = usePlaceData(view, analysis, focus)
+  const specific =
+    !!view.places?.length && (!focus || (focusedRank > 0 && !picked))
+  const heatmap = shown.includes('flow') && !picked
+  const flowData = useFlow(heatmap, view, results, radius, focus)
+  const ready =
+    (!heatmap || !!flowData) &&
+    (!overlay || !!rivals) &&
+    (!specific || !!placeData)
+  canFit.current = ready
+  const placeResults = useMemo(
+    () =>
+      Array.isArray(placeData)
+        ? placeData.flatMap((g) =>
+            g.origin ? [...g.items, g.origin] : g.items,
+          )
+        : [],
+    [placeData],
+  )
+  const showAllBuffers =
+    overlay ||
+    (heatmap && view.flow?.scope === 'buffer') ||
+    filtered.has('competitors') ||
+    view.within.length > 0 ||
+    !!view.allBuffers ||
+    !!view.places?.some((p) => p.perSite || p.range === 'buffer')
+  const overlays = useOverlays(api, view, analysis, radius, focus ?? selected)
+  const placeBounds = useMemo(() => {
+    const extent = L.latLngBounds([])
+    for (const p of placeResults) {
+      if (p.geometry) extent.extend(L.geoJSON(p.geometry).getBounds())
+      else extent.extend(here(p))
+    }
+    return extent
+  }, [placeResults])
+  const radiusIndex = selected
+    ? focusedRank - 1
+    : Math.max(
+        0,
+        results.findIndex((s) => s.id === hot),
+      )
+  const fit = (replaySingle = false) => {
+    const map = api.current
+    if (!map) return
+    const { x, y } = map.getSize()
+    const single = replaySingle && placeResults.length === 1
+    const token = ++frame.current
+    setFrameError('')
+    if (
+      heatmap &&
+      flowData?.rows?.length &&
+      (view.flow?.street ||
+        view.flow?.limit ||
+        (!results.length && !placeResults.length) ||
+        (view.flow?.scope === 'city' && target === 'city'))
+    ) {
+      const bounds = L.latLngBounds(flowData.rows.map(here))
+      if (placeBounds.isValid()) bounds.extend(placeBounds)
+      return map.fitBounds(bounds, {
+        paddingTopLeft: [48, 114],
+        paddingBottomRight: [50, Math.min(y * 0.36, 215)],
+        maxZoom: 16,
+        animate: false,
+      })
+    }
+    if (!single && (target === 'city' || meta.areas.includes(target))) {
+      loadLayer('areas')
+        .then((file) => {
+          if (token !== frame.current || !api.current) return
+          const features =
+            target === 'city'
+              ? file.features
+              : file.features.filter((f) => f.properties.name === target)
+          if (features.length)
+            map.fitBounds(L.geoJSON(features).getBounds(), {
+              padding: [28, 65],
+              animate: false,
+            })
+        })
+        .catch(() => {
+          if (frame.current === token) setFrameError('Area unavailable')
+        })
+      return
+    }
+    if (!results.length && placeResults.length) {
+      return map.fitBounds(placeBounds, {
+        padding: [65, 110],
+        maxZoom: 15,
+        animate: false,
+      })
+    }
+    if (!analysis)
+      return map.setView([49.265, -123.1], 12.4, { animate: false })
+    map.stop()
+    if (!results.length)
+      return map.setView([49.258, -123.11], 12, { animate: false })
+    if (showAllBuffers || selected || placeResults.length) {
+      const targets = focus ? [focus] : selected ? [selected] : results
+      const extent = L.latLngBounds(targets.map(here))
+      if ((shown.includes('radius') || view.within.length) && !single)
+        for (const site of targets)
+          extent.extend(L.latLng(here(site)).toBounds(2 * radius))
+      for (const p of rivals?.places ?? []) extent.extend(here(p))
+      if (placeBounds.isValid()) extent.extend(placeBounds)
+      // Reserve space for the popup on its side. Leaflet's automatic pan
+      // would otherwise push the opposite site off a narrow screen.
+      const popupMargin = x < 600 ? 126 : 166
+      const point = single ? placeResults[0] : null
+      const center = extent.getCenter()
+      return map.fitBounds(extent, {
+        paddingTopLeft: [
+          point && point.lon <= center.lng ? popupMargin : 45,
+          single ? Math.min(y * 0.42, 245) : 125,
+        ],
+        paddingBottomRight: [
+          point && point.lon > center.lng ? popupMargin : 55,
+          95,
+        ],
+        maxZoom: 16.8,
+        animate: false,
+      })
+    }
+    if (results.length === 1)
+      return map.fitBounds(L.latLng(here(results[0])).toBounds(2 * radius), {
+        padding: [65, 95],
+        maxZoom: 16.8,
+        animate: false,
+      })
+    const bounds = L.latLngBounds(results.map(here))
+    if (radius > 500 && shown.includes('radius'))
+      bounds.extend(L.latLng(here(results[0])).toBounds(2 * radius))
+    const z = map.getBoundsZoom(
+      bounds,
+      false,
+      L.point(Math.min(225, x * 0.28), Math.min(240, y * 0.35)),
+    )
+    const center = bounds.getCenter()
+    const city = [49.278, -123.102]
+    const defaultView =
+      radius <= 500 &&
+      analysis.config.area === 'All Vancouver' &&
+      x >= 600 &&
+      z < 14
+    map.setView(
+      defaultView
+        ? [center.lat * 0.65 + city[0] * 0.35, center.lng * 0.7 + city[1] * 0.3]
+        : center,
+      Math.min(z, defaultView ? 12.8 : 16.8),
+      { animate: false },
+    )
+  }
+  show.current = () => {
+    if (picked && focus) return
+    if (focus && !overlay && !specific && !heatmap)
+      api.current.setView(here(focus), 15.8, { animate: false })
+    else fit(mapAction?.single)
+  }
+  useLayoutEffect(() => {
+    const map = L.map(node.current, {
+      zoomControl: false,
+      attributionControl: false,
+      preferCanvas: true,
+      zoomSnap: 0.1,
+      zoomDelta: 1,
+      minZoom: 11,
+      maxZoom: 17,
+      maxBounds: [
+        [49.16, -123.32],
+        [49.37, -122.91],
+      ],
+      maxBoundsViscosity: 0.9,
+    }).setView([49.265, -123.1], 12.4)
+    api.current = map
+    map.on('zoomend', () => setZoom(map.getZoom()))
+    new Atlas({ noWrap: true, keepBuffer: 1 }).addTo(map)
+    labels.current = L.layerGroup().addTo(map)
+    L.control
+      .scale({ imperial: false, position: 'bottomleft', maxWidth: 90 })
+      .addTo(map)
+    const ro = new ResizeObserver(() => {
+      if (!node.current?.clientWidth || !node.current?.clientHeight) return
+      map.invalidateSize({ animate: false })
+      if (waiting.current && canFit.current) {
+        waiting.current = false
+        show.current()
+      }
+    })
+    ro.observe(node.current)
+    map.on('click', () => {
+      setMenu(false)
+      setSearch(false)
+    })
+    return () => {
+      ro.disconnect()
+      frame.current++
+      map.remove()
+      api.current = null
+    }
+  }, [])
+  useEffect(() => {
+    const map = api.current
+    const render = () => labelMap(map, labels.current, results)
+    render()
+    map.on('moveend', render)
+    return () => map.off('moveend', render)
+  }, [analysis])
+  // Only navigations request new bounds. Layer visibility, marker loads and
+  // resizing the workspace must respect the user's current pan and zoom.
+  useEffect(() => {
+    waiting.current = true
+    frame.current++
+    api.current.closePopup()
+    setMenu(false)
+    setSearch(false)
+  }, [analysis, focus, target, mapRevision, mapCommand, placeRevision])
+  useEffect(() => {
+    if (
+      !waiting.current ||
+      !ready ||
+      !node.current.clientWidth ||
+      !node.current.clientHeight
+    )
+      return
+    waiting.current = false
+    api.current.invalidateSize({ animate: false })
+    show.current()
+  }, [
+    analysis,
+    focus,
+    target,
+    mapRevision,
+    mapCommand,
+    placeRevision,
+    ready,
+    mobileMap,
+  ])
+  useEffect(() => {
+    if (mapAction?.type === 'layers') setMenu(true)
+  }, [mapAction])
+  useEffect(() => {
+    if (!menu && !search) return
+    const cancel = (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        setMenu(false)
+        setSearch(false)
+      }
+    }
+    document.addEventListener('keydown', cancel, true)
+    return () => document.removeEventListener('keydown', cancel, true)
+  }, [menu, search])
+  useEffect(() => {
+    const map = api.current,
+      group = L.layerGroup().addTo(map)
+    const sites =
+      focus && !results.some((s) => s.id === focus.id) ? [focus] : results
+    sites.forEach((s, i) => {
+      const active = s.id === (focus?.id || selected?.id || hot)
+      if (
+        shown.includes('radius') &&
+        (focus || selected ? active : showAllBuffers || i === radiusIndex)
+      )
+        L.circle(here(s), {
+          radius,
+          dashArray: '5 4',
+          fillOpacity: focus ? 0.025 : overlay ? 0.04 : 0.08,
+          color: '#6453ed',
+          weight: 1.5,
+          opacity: 0.72,
+          interactive: false,
+        }).addTo(group)
+      const screen = map.latLngToLayerPoint(here(s))
+      const overlap = sites.some(
+        (other, j) =>
+          (other.lat > s.lat || (other.lat === s.lat && j < i)) &&
+          screen.distanceTo(map.latLngToLayerPoint(here(other))) < 40,
+      )
+      const marker = L.marker(here(s), {
+        title: s.address,
+        alt: s.address,
+        zIndexOffset: active ? 1000 : 0,
+        icon: L.divIcon({
+          className:
+            'map-pin' + (active ? ' active' : '') + (overlap ? ' below' : ''),
+          html: '<span>' + (sites === results ? i + 1 : '★') + '</span>',
+          iconSize: [36, 42],
+          iconAnchor: overlap ? [18, -6] : [18, 42],
+        }),
+      }).addTo(group)
+      marker.on('click', () => onSelect(s))
+      const tag = document.createElement('div')
+      tag.className = 'tag'
+      const title = document.createElement('b')
+      title.textContent = s.address
+      const score = document.createElement('span')
+      score.textContent = s.score + ' / 100'
+      tag.append(title, score)
+      marker.bindTooltip(tag, {
+        direction: 'top',
+        offset: [0, -44],
+        className: 'pin-tip',
+      })
+      if ((focus ?? selected)?.id === s.id && !picked) marker.openTooltip()
+    })
+    return () => group.remove()
+  }, [
+    analysis,
+    focus,
+    shown,
+    hot,
+    picked,
+    overlay,
+    selected,
+    showAllBuffers,
+    zoom,
+  ])
+  useEffect(() => {
+    if (overlay || specific || heatmap || !focus || context?.site !== focus.id)
+      return
+    const group = contextLayer(api.current, context, picked, visible)
+    return () => {
+      group.remove()
+    }
+  }, [
+    focus,
+    context,
+    picked,
+    visible,
+    mobileMap,
+    picked ? null : zoom,
+    specific,
+    heatmap,
+    overlay,
+  ])
+  const hits = [
+    ...results.map((s) => ({ label: s.address, site: s })),
+    ...meta.areas.map((label) => ({ label })),
+  ]
+    .filter((h) => h.label.toLowerCase().includes(query.toLowerCase()))
+    .slice(0, 8)
+  return (
+    <section
+      className={'map' + (heatmap ? ' with-flow' : '')}
+      aria-label="Vancouver map"
+    >
+      <div ref={node} className="canvas" />
+      <div className="map-controls">
+        <div className="search-wrap">
+          <div className="float search">
+            <Search size={18} />
+            <input
+              aria-label="Find a neighbourhood or result"
+              placeholder="Search map"
+              value={query}
+              onFocus={() => {
+                setSearch(true)
+                setMenu(false)
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setSearch(false)
+              }}
+              onChange={(e) => {
+                setQuery(e.target.value)
+                setSearch(true)
+              }}
+            />
+            {(query || search) && (
+              <button
+                onClick={() => {
+                  setQuery('')
+                  setSearch(false)
+                }}
+              >
+                <X size={16} />
+              </button>
+            )}
+          </div>
+          {search && (
+            <div className="float dropdown">
+              <small>GO TO SITE OR FILTER BY AREA</small>
+              {hits.map((h) => (
+                <button
+                  key={h.label}
+                  onClick={() => {
+                    setSearch(false)
+                    setQuery('')
+                    if (h.site) onSelect(h.site)
+                    else filterArea(h.label)
+                  }}
+                >
+                  <MapPin size={15} />
+                  {h.label}
+                </button>
+              ))}
+              {!hits.length && <p>No matching area or ranked site</p>}
+            </div>
+          )}
+        </div>
+        <div className="layer-wrap">
+          <button
+            aria-label="Layers"
+            aria-expanded={menu}
+            className={'float layer-button ' + (menu ? 'open' : '')}
+            onClick={() => {
+              setMenu(!menu)
+              setSearch(false)
+            }}
+          >
+            <Layers size={18} />
+            Layers
+            {(layerCount > 1 ||
+              (layerCount === 1 &&
+                (!shown.includes('radius') || !results.length))) && (
+              <b>{layerCount}</b>
+            )}
+            <ChevronDown size={15} />
+          </button>
+          {menu && (
+            <div className="float dropdown layers">
+              <div className="line">
+                <b>Map layers</b>
+                <button
+                  onClick={() => {
+                    setView(defaultView)
+                  }}
+                >
+                  Reset
+                </button>
+              </div>
+              {(!focus || (focusedRank > 0 && !picked)) &&
+                results.length > 0 && <CompetitionControls {...competition} />}
+              {Object.entries(layers)
+                .filter(
+                  ([key]) =>
+                    key !== 'competitors' &&
+                    (key !== 'buildings' || results.length),
+                )
+                .map(([key, [label, color]]) => (
+                  <button
+                    key={key}
+                    aria-pressed={shown.includes(key) || filtered.has(key)}
+                    onClick={() => toggle(key)}
+                  >
+                    <i style={{ background: color }} />
+                    {key === 'radius'
+                      ? formatRadius(radius) + ' radius'
+                      : label}
+                    {filtered.has(key) ? ' · Selection' : ''}
+                    <span
+                      className={
+                        'tick ' +
+                        (shown.includes(key) || filtered.has(key)
+                          ? 'checked'
+                          : '')
+                      }
+                    >
+                      {(shown.includes(key) || filtered.has(key)) && (
+                        <Check size={12} />
+                      )}
+                    </span>
+                  </button>
+                ))}
+              {expandable.length > 0 && (
+                <>
+                  <small>EXPAND SELECTION</small>
+                  {expandable.map((k) => (
+                    <button
+                      key={k}
+                      onClick={() => setView(changeView(view, { show: [k] }))}
+                    >
+                      Show all {layers[k][0].toLowerCase()}
+                    </button>
+                  ))}
+                </>
+              )}
+              {!!results.length &&
+                bufferLayers.some((key) => shown.includes(key)) && (
+                  <>
+                    <small>LIMIT TO {formatRadius(radius)} BUFFERS</small>
+                    {bufferLayers
+                      .filter((key) => shown.includes(key))
+                      .map((key) => (
+                        <button
+                          key={key}
+                          aria-pressed={view.within.includes(key)}
+                          onClick={() =>
+                            setView(
+                              changeView(
+                                view,
+                                view.within.includes(key)
+                                  ? { show: [key] }
+                                  : { within: [key] },
+                              ),
+                            )
+                          }
+                        >
+                          {key === 'stations' ? 'Stations' : layers[key][0]} in
+                          buffer
+                          <span
+                            className={
+                              'tick ' +
+                              (view.within.includes(key) ? 'checked' : '')
+                            }
+                          >
+                            {view.within.includes(key) && <Check size={12} />}
+                          </span>
+                        </button>
+                      ))}
+                  </>
+                )}
+              {shown.includes('population') && (
+                <p>
+                  Residents/km² · Light to dark
+                  <br />
+                  Under 6k · 6–12k · Over 12k
+                </p>
+              )}
+              {shown.includes('zoning') && (
+                <p>
+                  Purple marks the four reviewed districts. Grey needs review.
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+      {heatmap && (
+        <TrafficMap
+          api={api}
+          data={flowData}
+          settings={view.flow ?? defaultFlow}
+          sites={focus ? 1 : results.length}
+          radius={radius}
+          navigation={mapCommand}
+          hide={() => toggle('flow')}
+          update={(flow, frame) => {
+            setView(changeView(view, { flow }))
+            if (frame) reframePlaces((n) => n + 1)
+          }}
+        />
+      )}
+      {(!focus || specific) && (
+        <PlaceExplorer
+          api={api}
+          view={view}
+          replay={mapAction}
+          navigation={mapCommand}
+          setView={(next) => {
+            setView(next)
+            if (
+              next.places?.length >= (view.places?.length ?? 0) &&
+              next.places?.length
+            )
+              reframePlaces((n) => n + 1)
+          }}
+          sites={results.length}
+          candidates={results}
+          data={placeData}
+          types={meta.placeCatalog.types}
+          overlay={overlay}
+        />
+      )}
+      {overlay && (
+        <Competitors
+          api={api}
+          analysis={analysis}
+          layer={rivals}
+          onHide={() => competition.set('off')}
+        />
+      )}
+      {!focus && (overlays.length > 0 || target !== 'results') && (
+        <div className="map-overlays" aria-label="Active map layers">
+          {target !== 'results' && (
+            <button
+              className="float frame-chip"
+              onClick={() => setView(changeView(view, { target: 'results' }))}
+              title="Return to results"
+            >
+              <Scan size={13} />
+              {frameError ||
+                (selected
+                  ? '#' + target + ' · ' + selected.address
+                  : target === 'city'
+                    ? 'Vancouver'
+                    : target)}
+              <X size={12} />
+            </button>
+          )}
+          {overlays.map(({ key, count, status }) => (
+            <button
+              className="float"
+              key={key}
+              aria-label={'Hide ' + layers[key][0]}
+              title={'Hide ' + layers[key][0]}
+              onClick={() => toggle(key)}
+            >
+              <i style={{ background: layers[key][1] }} />
+              {view.within.includes(key) && key === 'stations'
+                ? 'Stations'
+                : layers[key][0]}
+              {status === 'loading'
+                ? '…'
+                : status === 'error'
+                  ? ' · Unavailable'
+                  : view.within.includes(key)
+                    ? ' · ' + fmt(count) + ' in ' + formatRadius(radius)
+                    : key === 'buildings'
+                      ? ' · ' + fmt(count)
+                      : ''}
+              <X size={12} />
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="map-tools">
+        <button
+          title={focus ? 'Fit analysis buffer' : 'Fit all results'}
+          aria-label={focus ? 'Fit analysis buffer' : 'Fit all results'}
+          className="float"
+          onClick={() =>
+            focus && !overlay
+              ? api.current.fitBounds(
+                  L.latLng(here(focus)).toBounds(2 * radius),
+                  { padding: [55, 95], maxZoom: 17 },
+                )
+              : target !== 'results'
+                ? setView(changeView(view, { target: 'results' }))
+                : fit()
+          }
+        >
+          <Scan size={20} />
+        </button>
+        <div className="float zoom">
+          <button aria-label="Zoom in" onClick={() => api.current.zoomIn()}>
+            <Plus size={19} />
+          </button>
+          <button aria-label="Zoom out" onClick={() => api.current.zoomOut()}>
+            <Minus size={19} />
+          </button>
+        </div>
+      </div>
+      {heatmap ? null : (overlay || specific) && focus ? (
+        <button
+          className="float other-places"
+          onClick={() =>
+            setView(changeView(view, { hide: ['competitors'], places: [] }))
+          }
+        >
+          Explore all nearby features
+        </button>
+      ) : focus ? (
+        <ContextLegend visible={visible} change={setVisible} />
+      ) : (
+        results.length > 0 && (
+          <div className="float legend">
+            <span>
+              <i>{selected ? target : 1}</i>
+              {selected ? 'Selected site' : 'Ranked site'}
+            </span>
+            {shown.includes('radius') && (
+              <button onClick={editRadius} title="Edit analysis buffer">
+                <em />
+                {formatRadius(radius)}{' '}
+                {showAllBuffers && !selected
+                  ? 'buffers'
+                  : 'radius · #' + (radiusIndex + 1)}
+              </button>
+            )}
+            {analyst && <span>EPSG:3857</span>}
+          </div>
+        )
+      )}
+      <div className="attribution">
+        <a href="https://openfreemap.org/" target="_blank">
+          OpenFreeMap
+        </a>{' '}
+        ·{' '}
+        <a href="https://openmaptiles.org/" target="_blank">
+          © OpenMapTiles
+        </a>{' '}
+        ·{' '}
+        <a href="https://www.openstreetmap.org/copyright" target="_blank">
+          © OpenStreetMap
+        </a>
+      </div>
+    </section>
+  )
+}

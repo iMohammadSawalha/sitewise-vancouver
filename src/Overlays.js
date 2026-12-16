@@ -1,0 +1,160 @@
+import { useEffect, useState } from 'react'
+import L from 'leaflet'
+import { layers } from '../shared/map.js'
+
+const data = {}
+export function loadLayer(name) {
+  return (data[name] ??= fetch('/data/' + name + '.json')
+    .then((r) => {
+      if (!r.ok) throw Error('Layer unavailable')
+      return r.json()
+    })
+    .catch((error) => {
+      delete data[name]
+      throw error
+    }))
+}
+const fmt = (s) => s.toLocaleString('en-CA')
+function geo(layer, file, name, color) {
+  const options = {
+    style(f) {
+      let p = f.properties,
+        fillColor = color
+      if (name === 'population')
+        fillColor =
+          Number(p.PopPerSqKm2021) > 12000
+            ? '#005599'
+            : Number(p.PopPerSqKm2021) > 6000
+              ? '#20a1bb'
+              : '#b8e2e1'
+      if (name === 'zoning')
+        fillColor = ['C-1', 'C-2', 'C-2A', 'C-2C1'].includes(p.zoning_district)
+          ? color
+          : '#adb0b8'
+      return {
+        color,
+        fillColor,
+        weight: name === 'areas' ? 1.6 : 1,
+        dashArray: name === 'areas' ? '5 4' : null,
+        fillOpacity: name === 'areas' ? 0 : 0.35,
+        opacity: 0.7,
+      }
+    },
+    pointToLayer: (_, latlng) =>
+      L.circleMarker(latlng, {
+        radius: 4,
+        color: '#fff',
+        weight: 1,
+        fillColor: color,
+        fillOpacity: 1,
+      }),
+    onEachFeature(f, l) {
+      const p = f.properties
+      const el = document.createElement('span')
+      el.textContent =
+        name === 'population'
+          ? fmt(Math.round(p.PopPerSqKm2021)) + ' residents/km²'
+          : Object.values(p).join(' · ')
+      if (p.url?.startsWith('https://app.vancouver.ca/')) {
+        el.textContent = p.intersection + ' · '
+        const a = document.createElement('a')
+        a.href = p.url
+        a.target = '_blank'
+        a.rel = 'noopener'
+        a.textContent = 'Traffic study ↗'
+        el.appendChild(a)
+      }
+      l.bindPopup(el)
+    },
+  }
+  L.geoJSON(file, options).addTo(layer)
+}
+
+function draw(group, key, file) {
+  if (key !== 'businesses') {
+    geo(group, file, key, layers[key][1])
+    return file.features?.length ?? file.length
+  }
+  for (const [, title, category, lon, lat, address] of file) {
+    const el = document.createElement('span')
+    el.textContent = [title, category, address].filter(Boolean).join(' · ')
+    L.circleMarker([lat, lon], {
+      radius: 3,
+      weight: 0.6,
+      color: 'white',
+      fillOpacity: 0.85,
+      fillColor: layers[key][1],
+    })
+      .bindPopup(el)
+      .addTo(group)
+  }
+  return file.length
+}
+
+// Load the current site subsets together. Keep polygon fills below points
+// regardless of which file reaches the browser first.
+const order = [
+  'population',
+  'zoning',
+  'areas',
+  'parks',
+  'lots',
+  'buildings',
+  'streets',
+  'businesses',
+  'traffic',
+  'schools',
+  'stations',
+]
+export function useOverlays(api, view, analysis, radius, site) {
+  const [info, setInfo] = useState([])
+  const keys = order.filter((k) => view.layers.includes(k))
+  const scoped = keys.filter(
+    (k) => k === 'buildings' || view.within.includes(k),
+  )
+  const query = new URLSearchParams({ radius })
+  if (scoped.length) {
+    for (const k of scoped) query.append('layer', k)
+    for (const s of site ? [site] : (analysis?.results ?? []))
+      query.append('id', s.id)
+  }
+  const url = scoped.length ? '/api/map-features?' + query : null
+  const selection = keys.join(',')
+  useEffect(() => {
+    const map = api.current
+    const group = L.layerGroup().addTo(map)
+    const controller = new AbortController()
+    const { signal } = controller
+    const subset = url
+      ? fetch(url, { signal }).then((r) => {
+          if (!r.ok) throw Error('Unavailable')
+          return r.json()
+        })
+      : null
+    setInfo(keys.map((key) => ({ key, status: 'loading' })))
+    Promise.allSettled(
+      keys.map(async (key) => {
+        if (scoped.includes(key)) return [(await subset)[key]]
+        if (key === 'stations')
+          return Promise.all([loadLayer(key), loadLayer('rail')])
+        return [await loadLayer(key)]
+      }),
+    ).then((files) => {
+      if (signal.aborted) return
+      setInfo(
+        files.map((file, i) => {
+          const key = keys[i]
+          if (file.status === 'rejected') return { key, status: 'error' }
+          const [features, rail] = file.value
+          if (rail) geo(group, rail, key, layers[key][1])
+          return { key, count: draw(group, key, features), status: 'ready' }
+        }),
+      )
+    })
+    return () => {
+      controller.abort()
+      group.remove()
+    }
+  }, [api, selection, url])
+  return info
+}

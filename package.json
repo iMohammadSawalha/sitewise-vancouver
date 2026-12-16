@@ -1,0 +1,32 @@
+{
+  "name": "sitewise-vancouver",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env server/app.js --dev",
+    "build": "vite build",
+    "start": "node --env-file-if-exists=.env server/app.js",
+    "mcp": "node server/mcp.js",
+    "test": "node --test tests/*.test.js",
+    "test:ui": "playwright test tests/website.spec.js",
+    "traffic": "python3 scripts/traffic.py --fetch && python3 scripts/traffic.py && bash scripts/qgis.sh scripts/traffic_qgis.py && bash scripts/qgis.sh scripts/check_project.py",
+    "gis": "bash scripts/qgis.sh scripts/prepare.py && bash scripts/qgis.sh scripts/style_project.py && bash scripts/qgis.sh scripts/places.py && bash scripts/qgis.sh scripts/traffic_qgis.py && bash scripts/qgis.sh scripts/check_project.py && bash scripts/qgis.sh scripts/catchments.py"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@mapbox/vector-tile": "^3.0.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "leaflet": "^1.9.4",
+    "lucide-react": "^1.93.0",
+    "pbf": "^5.2.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "prettier": "^3.10.3",
+    "vite": "^8.4.4"
+  }
+}

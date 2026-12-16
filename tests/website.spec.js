@@ -1,0 +1,847 @@
+import { test, expect } from '@playwright/test'
+const url = process.env.SITEWISE_TEST_URL || 'http://127.0.0.1:5173'
+test.beforeEach(async ({ page }) => {
+  page.on('pageerror', (err) => {
+    throw err
+  })
+  // Stub only the model's conversation. Send completed settings to the real GIS API.
+  await page.route('**/api/meta', async (route) => {
+    const meta = await (await route.fetch()).json()
+    await route.fulfill({ json: { ...meta, openai: true } })
+  })
+  await page.route('**/api/search', async (route) => {
+    const payload = route.request().postDataJSON()
+    if (!payload.message) return route.continue()
+    const changes = {
+      'Find a coffee shop': { business: 'Coffee shop' },
+      'Broadway coffee comparison': {
+        business: 'Coffee shop',
+        limit: 2,
+        radius: 2000,
+        priority: 'Low competition',
+      },
+      'Only new construction': { mode: 'build' },
+      'Within 200 m of a park': {
+        distances: [{ target: 'park', relation: 'within', metres: 200 }],
+      },
+      'Find a coffee shop to lease': { business: 'Coffee shop', mode: 'lease' },
+      'Lease a coffee shop in reviewed districts with 2 km spacing': {
+        business: 'Coffee shop',
+        mode: 'lease',
+        zoning: 'Reviewed only',
+        separation: 2000,
+      },
+      'Build a supermarket of 200 m² and 6 m height': {
+        business: 'Supermarket',
+        mode: 'build',
+        height: 6,
+        floor: 200,
+      },
+    }
+    const config = { ...payload.config, ...changes[payload.message] }
+    const response = await route.fetch({ data: { config } })
+    await route.fulfill({
+      json: {
+        ...(await response.json()),
+        reply: 'Here are the ranked locations.',
+      },
+    })
+  })
+  await page.goto(url)
+  await expect(page.locator('.welcome')).toBeVisible()
+})
+const ask = async (p, message) => {
+  await p.getByLabel('Ask Sitewise').fill(message)
+  await p.getByLabel('Ask Sitewise').press('Enter')
+  await expect(p.locator('.question').last()).toHaveText(message)
+  await expect(p.locator('.pending')).toHaveCount(0)
+}
+test('details, saved shortlist, nearby map and zoning', async ({ page: p }) => {
+  await ask(p, 'Lease a coffee shop in reviewed districts with 2 km spacing')
+  await p.getByRole('button', { name: /Save 5303/ }).click()
+  await p.locator('.map-pin').first().click()
+  await p
+    .getByRole('button', { name: 'Explore surroundings', exact: false })
+    .click()
+  await p
+    .locator('.chips')
+    .getByText(/Buildings/)
+    .click()
+  await p.locator('.place-row').nth(1).click()
+  await expect(p.locator('.feature-popup')).toContainText('2015')
+  await p
+    .locator('.chips')
+    .getByText(/Streets/)
+    .click()
+  await p.locator('.place-row').nth(1).click()
+  await expect(p.locator('.feature-popup').last()).toContainText('segment')
+  await p.getByRole('button', { name: 'Zoning', exact: true }).click()
+  await expect(p.locator('.rule-box')).toContainText('C-1')
+  await p.getByText('All results').click()
+  await p.reload()
+  await p.locator('.saved-nav').click()
+  await expect(p.locator('dialog')).toContainText('Joyce')
+})
+test('profile, filters, layers, analyst log and export', async ({
+  page: p,
+}) => {
+  await ask(p, 'Build a supermarket of 200 m² and 6 m height')
+  await p.getByRole('button', { name: 'Filters' }).click()
+  await expect(p.getByLabel('Business type')).toHaveCount(0)
+  await expect(
+    p
+      .locator('dialog')
+      .getByRole('button', { name: /lease|new construction/i }),
+  ).toHaveCount(0)
+  await p.getByLabel('Height (m)').fill('20')
+  await p.getByText('Apply filters').click()
+  await expect(p.locator('.trace')).toContainText('parcels')
+  await p.getByRole('button', { name: 'GIS analyst' }).click()
+  await p.getByText(/MCP log/).click()
+  await p.getByText('rank_sites', { exact: true }).click()
+  await expect(p.locator('details[open] pre')).toContainText('Supermarket')
+  await p.keyboard.press('Escape')
+  await p.getByRole('button', { name: 'Layers', exact: true }).click()
+  await p.getByText('Zoning districts').click()
+  await p.getByText('Rapid transit', { exact: true }).click()
+  await p.getByRole('button', { name: 'Compare' }).click()
+  const event = p.waitForEvent('download')
+  await p.getByText('Export GeoJSON').click()
+  expect((await event).suggestedFilename()).toBe('Sitewise-build.geojson')
+})
+test('no key leaves the map available without an automatic search', async ({
+  page: p,
+}) => {
+  await p.route('**/api/meta', async (route) => {
+    const meta = await (await route.fetch()).json()
+    await route.fulfill({ json: { ...meta, openai: false } })
+  })
+  await p.reload()
+  await expect(p.getByLabel('Ask Sitewise')).toBeDisabled()
+  await expect(p.locator('.site')).toHaveCount(0)
+  await expect(p.locator('.map')).toBeVisible()
+})
+test('business alone maps the shortlist and follow-ups keep the search context', async ({
+  page: p,
+}) => {
+  await expect(p.locator('.map-pin')).toHaveCount(0)
+  await expect(p.locator('.agent')).toHaveText('GPT-6 Luna')
+  await expect(
+    p.getByRole('button', { name: /^Lease$|^New construction$/ }),
+  ).toHaveCount(0)
+  await ask(p, 'Find a coffee shop')
+  await expect(p.locator('.trace')).toContainText('3,733 sites')
+  await expect(p.locator('.search-summary')).toContainText('All sites')
+  await expect(p.locator('.site')).toHaveCount(6)
+  await expect(p.locator('.map-pin')).toHaveCount(6)
+  await expect(p.locator('.site').first()).toContainText('residents')
+  const next = p.waitForRequest((r) => r.url().endsWith('/api/search'))
+  await ask(p, 'Only new construction')
+  const data = (await next).postDataJSON()
+  expect(data.history.map((m) => m.content)).toEqual([
+    'Find a coffee shop',
+    'Here are the ranked locations.',
+  ])
+  await expect(p.locator('.site')).toHaveCount(6)
+  await expect(p.locator('.answer')).toHaveCount(2)
+  await expect(p.locator('.trace')).toContainText('2,823 parcels')
+  await p.locator('.site .row').first().click()
+  await p.getByRole('button', { name: 'Zoning', exact: true }).click()
+  await expect(p.locator('.rule-box')).toContainText('No dimensions tested')
+  await p.getByText('All results').click()
+  await p.getByLabel('Chat history').click()
+  await expect(p.locator('.msg')).toHaveCount(4)
+  await p.keyboard.press('Escape')
+  await p.getByLabel('Reset analysis').click()
+  await expect(p.locator('.welcome')).toBeVisible()
+  await expect(p.locator('.map-pin')).toHaveCount(0)
+  await expect(p.locator('.question')).toHaveCount(0)
+})
+test('phone layout, feature selection and map return', async ({ page: p }) => {
+  await p.setViewportSize({ width: 390, height: 844 })
+  await ask(p, 'Find a coffee shop to lease')
+  await p.locator('.site .row').first().click()
+  await p.getByText('Nearby', { exact: true }).click()
+  await p.locator('.place-row').nth(2).click()
+  await expect(p.locator('.map')).toBeVisible()
+  await expect(p.locator('.feature-popup')).toBeVisible()
+  await p.locator('.mobile-switch').click()
+  await expect(p.locator('.context')).toBeVisible()
+})
+
+test('proximity is visible and reset restores citywide results', async ({
+  page: p,
+}) => {
+  await ask(p, 'Find a coffee shop')
+  await ask(p, 'Within 200 m of a park')
+  await expect(p.locator('.site').first()).toContainText('Helmcken Park')
+  await p.getByRole('button', { name: 'Filters' }).click()
+  await expect(p.getByRole('dialog')).toContainText('within 200 m')
+  await p.getByText('Reset filters').click()
+  await p.getByText('Apply filters').click()
+  await expect(p.locator('.trace')).toHaveText('Analyzed 3,733 sites')
+  await expect(p.locator('.site').first()).not.toContainText('Helmcken Park')
+})
+
+test('buffer controls recalculate the shortlist, legend, details and nearby features', async ({
+  page: p,
+}) => {
+  await ask(p, 'Find a coffee shop')
+  await p.locator('.radius-control').click()
+  await p.getByRole('button', { name: '2 km', exact: true }).click()
+  await expect(p.getByLabel('Buffer radius (m)')).toHaveValue('2000')
+  await p.getByLabel('Results (1–30)').fill('8')
+  await p.getByText('Buffer thresholds & scoring').click()
+  await p.getByLabel('Min. residents').fill('40000')
+  await p.getByLabel('Max. possible rivals').fill('10')
+  await p.getByText('Apply filters').click()
+  await expect(p.locator('.site')).toHaveCount(8, { timeout: 15000 })
+  await expect(p.locator('.legend')).toContainText('2 km buffers')
+  await expect(p.locator('.manual-update')).toContainText('2 km buffer')
+  await expect(p.locator('.site').first()).toContainText('58,686 residents')
+  await p.getByRole('button', { name: 'Compare' }).click()
+  await expect(p.locator('tbody tr').first()).toContainText('2 km')
+  await p.keyboard.press('Escape')
+  const next = p.waitForRequest((r) => r.url().includes('/api/nearby?'))
+  await p.locator('.site .row').first().click()
+  expect(new URL((await next).url()).searchParams.get('radius')).toBe('2000')
+  await expect(p.locator('.details')).toContainText('2 km radius')
+  await p.getByText('Nearby', { exact: true }).click()
+  await expect(p.locator('.context')).toContainText('within 2 km')
+  await p.getByText('All results').click()
+  await p.locator('.radius-control').click()
+  await p.getByText('Reset filters').click()
+  await p.getByText('Apply filters').click()
+  await expect(p.locator('.legend')).toContainText('500 m radius')
+  await expect(p.locator('.site')).toHaveCount(6)
+})
+
+test('custom radius and weights on a phone', async ({ page: p }) => {
+  await p.setViewportSize({ width: 390, height: 844 })
+  await ask(p, 'Find a coffee shop')
+  await p.locator('.radius-control').click()
+  await p.getByLabel('Buffer radius (m)').fill('1375')
+  await p.getByText('Buffer thresholds & scoring').click()
+  await p.getByText('Customize', { exact: true }).click()
+  await p.getByLabel('Storefront activity', { exact: true }).fill('0')
+  await p.getByText('Apply filters').click()
+  await expect(p.locator('.radius-control')).toHaveText('1.375 km', {
+    timeout: 15000,
+  })
+  await p.locator('.site .row').first().click()
+  await expect(p.locator('.details')).toContainText('1.375 km radius')
+  await expect(p.locator('.factor').nth(1).locator('b')).toBeVisible()
+})
+
+test('past answers restore the map, trace and follow-up context without a new request', async ({
+  page: p,
+}) => {
+  await ask(p, 'Find a coffee shop')
+  const address = await p.locator('.site strong').first().innerText()
+  await ask(p, 'Only new construction')
+  const later = await p.locator('.site strong').first().innerText()
+  expect(address).not.toBe(later)
+  await p.reload()
+  await expect(p.locator('.turn')).toHaveCount(2)
+  let requests = 0
+  p.on('request', (req) => {
+    if (req.url().endsWith('/api/search')) requests++
+  })
+  await p.locator('.turn .view-sites').first().click()
+  await expect(p.locator('.site strong').first()).toHaveText(address)
+  await expect(p.locator('.past-view')).toBeVisible()
+  await p.locator('.activity > button').first().click()
+  await expect(p.locator('.summary-copy')).toContainText('Search summary')
+  await p.locator('.inspect-call').click()
+  await expect(p.getByRole('dialog')).toContainText('3,733')
+  await p.keyboard.press('Escape')
+  await p.locator('.past-view button').click()
+  await expect(p.locator('.site strong').first()).toHaveText(later)
+  await p.getByLabel('Chat history').click()
+  await p.getByLabel('Search history').fill(address)
+  await expect(p.locator('.history-turn')).toHaveCount(1)
+  await p.locator('dialog .top-site').click()
+  await expect(p.locator('.details h1')).toHaveText(address)
+  await p.getByText('All results').click()
+  expect(requests).toBe(0)
+  const next = p.waitForRequest((r) => r.url().endsWith('/api/search'))
+  await ask(p, 'Within 200 m of a park')
+  const data = (await next).postDataJSON()
+  expect(data.history).toHaveLength(2)
+  expect(data.previous[0].address).toBe(address)
+  await p.getByLabel('Reset analysis').click()
+  await p.getByLabel('Chat history').click()
+  await expect(p.locator('.history-turn')).toHaveCount(3)
+  await p.getByText('Clear history').click()
+  await p.getByRole('button', { name: 'Delete', exact: true }).click()
+  await p.reload()
+  await expect(p.getByLabel('Chat history')).toBeDisabled()
+})
+
+test('cancel keeps the last completed shortlist, draft and history', async ({
+  page: p,
+}) => {
+  await ask(p, 'Find a coffee shop')
+  let release
+  const blocked = new Promise((resolve) => {
+    release = resolve
+  })
+  await p.route('**/api/search', async (route) => {
+    await blocked
+    await route
+      .fulfill({ json: { reply: 'Too late', trace: [] } })
+      .catch(() => {})
+  })
+  await p.getByLabel('Ask Sitewise').fill('Another request')
+  await p.getByLabel('Ask Sitewise').press('Enter')
+  await expect(p.locator('.pending .question')).toHaveText('Another request')
+  await p.getByLabel('Stop response').click()
+  release()
+  await expect(p.getByLabel('Ask Sitewise')).toHaveValue('Another request')
+  await expect(p.locator('.site')).toHaveCount(6)
+  await expect(p.locator('.turn')).toHaveCount(1)
+})
+
+test('interrupted stream does not replace the last map or save partial text', async ({
+  page: p,
+}) => {
+  await ask(p, 'Find a coffee shop')
+  await p.route('**/api/search', (route) =>
+    route.fulfill({
+      contentType: 'application/x-ndjson',
+      body: '{"type":"delta","text":"incomplete"}\n',
+    }),
+  )
+  await p.getByLabel('Ask Sitewise').fill('Change my buffer')
+  await p.getByLabel('Ask Sitewise').press('Enter')
+  await expect(p.getByRole('alert')).toContainText(
+    'before the answer was complete',
+  )
+  await expect(p.locator('.site')).toHaveCount(6)
+  await expect(p.locator('.turn')).toHaveCount(1)
+  await expect(p.getByLabel('Ask Sitewise')).toHaveValue('Change my buffer')
+})
+
+test('competitor markers, distances, visibility and history on the Broadway shortlist', async ({
+  page: p,
+}) => {
+  await ask(p, 'Broadway coffee comparison')
+  await expect(p.locator('.rival-marker')).toHaveCount(6)
+  await p.locator('.rival-marker[title="Starbucks"]').click()
+  await expect(p.locator('.competitor-popup')).toContainText(
+    '586 m · 3284 E Broadway',
+  )
+  await expect(p.locator('.competitor-popup')).toContainText(
+    '600 m · 3295 E Broadway',
+  )
+  await p.locator('.rival-count').click()
+  await expect(p.locator('.rival-list button')).toHaveCount(6)
+  await p
+    .locator('.rival-list button')
+    .filter({ hasText: 'Tim Hortons' })
+    .click()
+  await expect(p.locator('.competitor-popup').last()).toContainText(
+    'Tim Hortons',
+  )
+  await p.locator('.competitor-key').getByLabel('Hide competitors').click()
+  await expect(p.locator('.rival-marker')).toHaveCount(0)
+  const layers = p.getByRole('button', { name: 'Layers', exact: true })
+  await layers.click()
+  const controls = p.getByRole('group', { name: 'Competitors on map' })
+  await expect(controls.getByText('Off')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await controls.getByText('Nearest only').click()
+  await expect(p.locator('.rival-marker')).toHaveCount(1)
+  await controls.getByText('All', { exact: true }).click()
+  await layers.click()
+  await expect(p.locator('.rival-marker')).toHaveCount(6)
+  await p.reload()
+  await expect(p.locator('.rival-marker')).toHaveCount(6)
+  await p.locator('.top-site').click()
+  await expect(p.locator('.rival-marker')).toHaveCount(6)
+  await p.getByText('Explore all nearby features').click()
+  await expect(p.locator('.context-key')).toBeVisible()
+})
+
+test('a streamed map action restores both sites and all markers without reranking', async ({
+  page: p,
+}) => {
+  await ask(p, 'Broadway coffee comparison')
+  await p.locator('.competitor-key').getByLabel('Hide competitors').click()
+  await expect(p.locator('.rival-marker')).toHaveCount(0)
+  await p.route('**/api/search', async (route) => {
+    const { config, previous } = route.request().postDataJSON()
+    const { business, radius } = config
+    const query = new URLSearchParams({ business, radius })
+    for (const site of previous) query.append('id', site.id)
+    const output = await (
+      await p.request.get(url + '/api/competitors?' + query)
+    ).json()
+    const entry = {
+      name: 'map_competitors',
+      args: { business, radius, ids: previous.map((s) => s.id), visible: true },
+      ms: 1,
+      output,
+    }
+    const events = [
+      { type: 'tool', step: 0, name: entry.name, args: entry.args },
+      { type: 'toolDone', step: 0, entry },
+      {
+        type: 'done',
+        draft: config,
+        reply: 'Mapped six possible competitors.',
+        trace: [entry],
+      },
+    ]
+    await route.fulfill({
+      contentType: 'application/x-ndjson',
+      body: events.map((e) => JSON.stringify(e) + '\n').join(''),
+    })
+  })
+  await p.route('**/api/competitors?*', (route) => route.abort())
+  await ask(p, 'Show my competitors on the map')
+  await expect(p.locator('.rival-marker')).toHaveCount(6)
+  await p.reload()
+  await expect(p.locator('.rival-marker')).toHaveCount(6)
+  await expect(p.locator('.site')).toHaveCount(2)
+  await p.locator('.turn').first().locator('.view-sites').click()
+  await expect(p.locator('.rival-marker')).toHaveCount(0)
+})
+
+test('city layers, manual changes, scoped overlays and previous views round trip', async ({
+  page: p,
+}) => {
+  const requests = []
+  const views = {
+    'Show parks in Kitsilano': {
+      layers: ['radius', 'parks'],
+      within: [],
+      target: 'Kitsilano',
+    },
+    'Focus on #2 and show nearby schools and stations': {
+      layers: ['radius', 'schools', 'stations', 'buildings', 'competitors'],
+      within: ['schools', 'stations'],
+      target: 2,
+    },
+  }
+  await p.route('**/api/search', async (r) => {
+    const payload = r.request().postDataJSON()
+    requests.push(payload)
+    const view = views[payload.message]
+    if (!view) return r.fallback()
+    await r.fulfill({
+      json: {
+        draft: payload.config,
+        reply: 'Updated map.',
+        trace: [{ name: 'set_map_view', args: {}, ms: 1, output: { view } }],
+      },
+    })
+  })
+  await ask(p, 'Show parks in Kitsilano')
+  await expect(p.locator('.frame-chip')).toContainText('Kitsilano')
+  await expect(p.getByText('View map', { exact: true })).toBeVisible()
+  await p.getByRole('button', { name: 'Layers', exact: true }).click()
+  await p.getByRole('button', { name: 'Zoning districts', exact: true }).click()
+  await p.getByRole('button', { name: 'Layers', exact: true }).click()
+  await ask(p, 'Broadway coffee comparison')
+  expect(requests.at(-1).view.layers).toEqual(['radius', 'parks', 'zoning'])
+  await expect(p.locator('.rival-marker')).toHaveCount(6)
+  await ask(p, 'Focus on #2 and show nearby schools and stations')
+  await expect(p.locator('.frame-chip')).toContainText('3295 E Broadway')
+  await expect(p.locator('.map-overlays')).toContainText(
+    /Schools · \d+ in 2 km/,
+  )
+  await expect(p.locator('.map-overlays')).toContainText('Stations · 2 in 2 km')
+  await expect(p.locator('.map-overlays')).toContainText(
+    /2015 footprints · 200 m · \d+/,
+  )
+  await expect(p.locator('.map-overlays')).not.toContainText('Parks')
+  await p.reload()
+  await expect(p.locator('.frame-chip')).toContainText('3295 E Broadway')
+  await expect(p.locator('.map-overlays')).toContainText('Stations · 2 in 2 km')
+  await p.getByRole('button', { name: 'Hide Schools' }).click()
+  await expect(p.locator('.map-overlays')).not.toContainText('Schools')
+  await p.locator('.view-sites').first().click()
+  await expect(p.locator('.frame-chip')).toContainText('Kitsilano')
+  await expect(p.locator('.map-overlays')).toContainText('Zoning districts')
+  await expect(p.locator('.map-pin')).toHaveCount(0)
+  expect(requests.length).toBe(3)
+})
+
+test('phone opens the requested map for a city layer without a business search', async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 390, height: 844 })
+  await p.route('**/api/search', (r) =>
+    r.fulfill({
+      json: {
+        reply: 'Parks in Kitsilano.',
+        trace: [
+          {
+            name: 'set_map_view',
+            args: {},
+            ms: 1,
+            output: {
+              view: { target: 'Kitsilano', layers: ['parks'], within: [] },
+            },
+          },
+        ],
+      },
+    }),
+  )
+  await ask(p, 'Show parks in Kitsilano')
+  await expect(p.locator('.show-map .frame-chip')).toHaveText('Kitsilano')
+  await expect(p.locator('.map-overlays')).toContainText('Parks')
+  await expect(p.locator('.map-pin')).toHaveCount(0)
+  await p.getByRole('button', { name: 'Hide Parks' }).click()
+  await expect(p.locator('.map-overlays')).not.toContainText('Parks')
+  await p.locator('.mobile-switch').click()
+  await expect(p.getByText('View map', { exact: true })).toBeVisible()
+})
+
+test('explore multiple categories, revise one selection and restore matches', async ({
+  page: p,
+}) => {
+  await ask(p, 'Find a coffee shop')
+  await p.getByLabel('Explore places').click()
+  await p.getByLabel('Reference for all searches').selectOption('1')
+  await p.getByLabel('Place order').selectOption('nearest')
+  await p.getByText('Show on map', { exact: true }).click()
+  await expect(p.locator('.place-hits button')).toHaveCount(1)
+  await expect(p.locator('.place-hits')).toContainText('Helmcken Park')
+  await p.getByText('Add another search').click()
+  await p.getByLabel('Place type').fill('roundabout')
+  await p.getByText('Show on map', { exact: true }).click()
+  await expect(p.locator('.place-hits button')).toHaveCount(2)
+  await p.getByLabel('Edit park', { exact: true }).click()
+  await p.getByLabel('Place order').selectOption('largest')
+  await p.getByLabel('Place result limit').fill('3')
+  await p.getByLabel('Place search range').selectOption('custom')
+  await p
+    .locator('.place-editor')
+    .getByLabel('Metres', { exact: true })
+    .fill('2000')
+  await p.getByText('Show on map', { exact: true }).click()
+  await expect(p.locator('.place-hits button')).toHaveCount(4)
+  await p.reload()
+  await expect(p.locator('.places-trigger')).toContainText('4 place results')
+  await p.getByLabel('Explore places').click()
+  await p.locator('.place-hits button').first().click()
+  await expect(p.locator('.feature-popup')).toContainText('m²')
+  await p.getByLabel('Clear place searches').click()
+  await expect(p.locator('.place-label')).toHaveCount(0)
+  await expect(p.locator('.site')).toHaveCount(6)
+})
+test('a phone can choose towers and see an honest empty metric', async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 390, height: 844 })
+  await p.locator('.mobile-switch').click()
+  await p.getByLabel('Explore places').click()
+  await p.getByLabel('Place type').fill('skyscraper')
+  await p.getByLabel('Place order').selectOption('tallest')
+  await p.getByText('Show on map', { exact: true }).click()
+  await expect(p.locator('.place-hits')).toContainText('201 m tall')
+  await p.getByLabel('Edit skyscraper').click()
+  await p.getByLabel('Place type').fill('roundabout')
+  await p.getByLabel('Place order').selectOption('famous')
+  await p.getByText('Show on map', { exact: true }).click()
+  await expect(p.locator('.place-body')).toContainText('0 of 269')
+  await expect(p.locator('.place-hits button')).toHaveCount(0)
+})
+
+test('a single Broadway rival survives layer switches, reload and replay from history', async ({
+  page: p,
+}) => {
+  await ask(p, 'Broadway coffee comparison')
+  let requests = 0
+  await p.route('**/api/search', async (route) => {
+    requests++
+    const { config, previous, view } = route.request().postDataJSON()
+    const places = [
+      { kind: 'competitor', sort: 'nearest', limit: 1, range: 'city' },
+    ]
+    const next = { ...view, layers: ['radius'], places }
+    const payload = {
+      view: next,
+      ids: previous.map((p) => p.id),
+      radius: config.radius,
+      business: config.business,
+    }
+    const [{ items, ...summary }] = await (
+      await p.request.get(
+        url + '/api/explore?q=' + encodeURIComponent(JSON.stringify(payload)),
+      )
+    ).json()
+    const entry = {
+      name: 'set_map_view',
+      args: { places },
+      output: {
+        view: next,
+        selections: [{ ...summary, displayed: items.length, examples: items }],
+      },
+      ms: 1,
+    }
+    await route.fulfill({
+      json: {
+        draft: config,
+        reply: 'The nearest mapped competitor is Starbucks.',
+        trace: [entry],
+      },
+    })
+  })
+  await ask(p, 'show me only 1 competitor that seems to be the main one')
+  const marker = p.locator('.rival-marker')
+  const layers = p.getByRole('button', { name: 'Layers', exact: true })
+  const nearest = p.getByRole('button', { name: 'Nearest only' })
+  const switches = p.getByRole('group', { name: 'Competitors on map' })
+  const answer = p.locator('.turn .answer-action').last()
+  await expect(marker).toHaveCount(1)
+  await expect(marker).toHaveAttribute('title', 'Starbucks')
+  await expect(switches).toHaveCount(0)
+  await expect(p.locator('.results')).not.toContainText('Nearest only')
+  await expect(p.getByText('Show competitors', { exact: true })).toHaveCount(0)
+  await expect(answer).toContainText('Show Starbucks')
+  await expect(answer).toContainText('586 m')
+  const pins = p.locator('.map-pin')
+  await expect(pins).toHaveCount(2)
+  // Pan off center so a re-fit cannot leave the pins at the same pixel.
+  await p.getByLabel('Zoom in').click()
+  await p.waitForTimeout(350)
+  await p.mouse.move(750, 400)
+  await p.mouse.down()
+  await p.mouse.move(855, 420, { steps: 8 })
+  await p.waitForTimeout(100)
+  await p.mouse.up()
+  await p.waitForTimeout(350)
+  const before = await pins.first().boundingBox()
+  await layers.click()
+  await expect(nearest).toHaveAttribute('aria-pressed', 'true')
+  await expect(p.locator('.layers')).not.toContainText('EXPAND SELECTION')
+  await switches.getByText('All', { exact: true }).click()
+  await expect(marker).toHaveCount(6)
+  expect(await pins.first().boundingBox()).toEqual(before)
+  await switches.getByText('Off', { exact: true }).click()
+  await expect(marker).toHaveCount(0)
+  await nearest.click()
+  await expect(marker).toHaveCount(1)
+  expect(await pins.first().boundingBox()).toEqual(before)
+  await p.keyboard.press('Escape')
+  await expect(switches).toHaveCount(0)
+  await layers.click()
+  await switches.getByText('All', { exact: true }).click()
+  // Simulate a chat saved by the previous UI after Show competitors
+  // had already replaced the selection with all six.
+  await p.evaluate(() => {
+    const key = 'sitewise-conversation-v1'
+    const history = JSON.parse(localStorage.getItem(key))
+    delete history.items.at(-1).answerView
+    delete history.items.at(-1).lastSelection
+    localStorage.setItem(key, JSON.stringify(history))
+  })
+  await p.reload()
+  await expect(marker).toHaveCount(6)
+  await answer.click()
+  await expect(marker).toHaveCount(1)
+  await expect(p.locator('.feature-popup')).toContainText(
+    /Starbucks.*586 m.*600 m/,
+  )
+  await layers.click()
+  await switches.getByText('Off', { exact: true }).click()
+  await layers.click()
+  await expect(p.locator('.feature-popup')).toHaveCount(0)
+  await p.setViewportSize({ width: 390, height: 815 })
+  await p.getByLabel('Chat history').click()
+  await p
+    .locator('dialog .answer-action')
+    .filter({ hasText: 'Show Starbucks' })
+    .click()
+  await expect(p.locator('.show-map .feature-popup')).toContainText(
+    '2905 HEBB AV',
+  )
+  await expect(marker).toHaveCount(1)
+  await expect(pins.first()).toBeInViewport({ ratio: 0.95 })
+  await expect(pins.last()).toBeInViewport({ ratio: 0.95 })
+  await layers.click()
+  await expect(nearest).toHaveAttribute('aria-pressed', 'true')
+  await switches.getByText('Off', { exact: true }).click()
+  await expect(marker).toHaveCount(0)
+  await nearest.click()
+  await expect(marker).toHaveAttribute('title', 'Starbucks')
+  await layers.click()
+  await expect(switches).toHaveCount(0)
+  expect(requests).toBe(1)
+})
+
+test('a comparison link opens only the sites referenced in the answer', async ({
+  page: p,
+}) => {
+  await ask(p, 'Find a coffee shop')
+  const addresses = await p.locator('.site strong').allTextContents()
+  await p.route('**/api/search', async (route) => {
+    const { previous } = route.request().postDataJSON()
+    const ids = [previous[1].id, previous[3].id]
+    await route.fulfill({
+      json: {
+        reply: 'Here are sites two and four.',
+        trace: [{ name: 'compare_sites', args: { ids }, output: [], ms: 1 }],
+      },
+    })
+  })
+  await ask(p, 'Compare site two and site four')
+  await p
+    .locator('.answer-action')
+    .filter({ hasText: 'Compare 2 sites' })
+    .click()
+  const dialog = p.getByRole('dialog')
+  await expect(dialog).toContainText(addresses[1])
+  await expect(dialog).toContainText(addresses[3])
+  await expect(dialog).not.toContainText(addresses[0])
+})
+
+test('a named non-business place can be reopened after clearing the map', async ({
+  page: p,
+}) => {
+  await p.route('**/api/search', async (route) => {
+    const { config, view } = route.request().postDataJSON()
+    const places = [{ kind: 'park', sort: 'largest', limit: 1, range: 'city' }]
+    const next = { ...view, places }
+    const payload = { view: next, ids: [], radius: config.radius }
+    const [{ items, ...summary }] = await (
+      await p.request.get(
+        url + '/api/explore?q=' + encodeURIComponent(JSON.stringify(payload)),
+      )
+    ).json()
+    const entry = {
+      name: 'set_map_view',
+      args: { places },
+      output: {
+        view: next,
+        selections: [{ ...summary, displayed: items.length, examples: items }],
+      },
+      ms: 1,
+    }
+    await route.fulfill({
+      json: {
+        draft: config,
+        reply: 'The largest mapped park is ' + items[0].name + '.',
+        trace: [entry],
+      },
+    })
+  })
+  await ask(p, 'Show me the largest park in Vancouver')
+  const button = p.locator('.turn .answer-action')
+  await expect(button).toContainText(/Show Stanley Park/i)
+  await p.getByLabel('Clear place searches').click()
+  await expect(p.locator('.place-label')).toHaveCount(0)
+  await button.click()
+  await expect(p.locator('.feature-popup')).toContainText(/Stanley Park/i)
+  await expect(p.locator('.map-pin')).toHaveCount(0)
+})
+
+test('heatmap filters observations by street, mode and period on a phone', async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 390, height: 820 })
+  await p.locator('.mobile-switch').click()
+  const layers = p.getByRole('button', { name: 'Layers', exact: true })
+  await layers.click()
+  await p.getByRole('button', { name: 'Traffic heatmap', exact: true }).click()
+  await layers.click()
+  const panel = p.locator('.flow-panel')
+  await expect(panel).toContainText(/\d+ junctions/)
+  await p.getByLabel('Browse traffic counts').click()
+  await panel.getByText('Vehicles', { exact: true }).click()
+  await panel.getByText('Evening', { exact: true }).click()
+  await panel.getByLabel('Traffic street').fill('Rupert St and E Broadway')
+  await panel.getByLabel('Traffic street').press('Enter')
+  await expect(panel).toContainText('1 junction')
+  await p.getByLabel('Browse traffic counts').click()
+  await expect(p.locator('.flow-list button')).toHaveCount(1)
+  await expect(p.locator('.flow-list button')).toContainText('5,016')
+  await p.locator('.flow-list button').click()
+  await expect(p.locator('.traffic-popup')).toContainText('4,388')
+  await expect(p.locator('.traffic-popup')).toContainText('2020-09-22')
+  await expect(p.locator('.traffic-popup')).toBeInViewport({ ratio: 0.95 })
+  await p.getByLabel('Hide traffic heatmap').click()
+  await expect(panel).toHaveCount(0)
+  await expect(p.locator('.traffic-popup')).toHaveCount(0)
+})
+test('candidate survey, comparison, export, scoring and map replay use the City reports', async ({
+  page: p,
+}) => {
+  await ask(p, 'Broadway coffee comparison')
+  await p.getByRole('button', { name: 'Compare', exact: true }).click()
+  const comparisons = p.locator('.flow-compare')
+  await expect(comparisons).toContainText('Rupert St & E Broadway')
+  await comparisons.getByText('Vehicles', { exact: true }).click()
+  await expect(comparisons).toContainText('5,016')
+  const download = p.waitForEvent('download')
+  await p.getByText('Export GeoJSON').click()
+  const file = await download
+  const { readFile } = await import('node:fs/promises')
+  const json = JSON.parse(await readFile(await file.path(), 'utf8'))
+  expect(json.features[0].properties.morning_pedestrians).toBe(167)
+  expect(json.features[0].properties.evening_vehicles).toBe(5016)
+  await p.keyboard.press('Escape')
+  await p.locator('.site .row').first().click()
+  await expect(p.locator('.traffic-profile')).toContainText('56 m away')
+  await p.locator('.traffic-profile button').click()
+  await expect(p.locator('.flow-panel')).toContainText('2 km')
+  await p.getByText('All results').click()
+  await p.getByRole('button', { name: 'Filters' }).click()
+  await p.getByText('Traffic & scoring').click()
+  await p.getByLabel('Traffic weight (%)').fill('45')
+  await p.getByLabel('Peak period').selectOption('Evening')
+  await p.getByLabel('Min. per peak hour').fill('250')
+  await p.getByText('Apply filters').click()
+  await expect(p.locator('.traffic-note')).toContainText('45% of score', {
+    timeout: 15000,
+  })
+  await expect(p.locator('.flow-panel')).toContainText('Evening')
+  await p.getByLabel('Hide traffic heatmap').click()
+  await p.reload()
+  await p.locator('.answer-action').last().click()
+  await expect(
+    p.locator('.flow-panel button[aria-pressed=true]').first(),
+  ).toContainText('Evening')
+})
+
+test('older Broadway chat gets survey data without another search or changing scores', async ({
+  page: p,
+}) => {
+  await ask(p, 'Broadway coffee comparison')
+  const scores = await p.locator('.site .score').allTextContents()
+  await p.evaluate(() => {
+    const key = 'sitewise-conversation-v1'
+    const journal = JSON.parse(localStorage.getItem(key))
+    const turn = journal.items.at(-1)
+    for (const s of turn.analysis.results) delete s.flow
+    for (const k of [
+      'trafficWeight',
+      'trafficMode',
+      'trafficPeriod',
+      'minTraffic',
+    ]) {
+      delete turn.config[k]
+      delete turn.analysis.config[k]
+    }
+    localStorage.setItem(key, JSON.stringify(journal))
+  })
+  let requests = 0
+  p.on('request', (r) => {
+    if (r.url().endsWith('/api/search')) requests++
+  })
+  await p.reload()
+  await expect(p.locator('.site-flow').first()).toContainText('167 crossings')
+  await expect(p.locator('.site .score')).toHaveText(scores)
+  await p.getByRole('button', { name: 'Traffic', exact: true }).click()
+  await expect(p.locator('.flow-panel')).toContainText('2 km')
+  await p.getByRole('button', { name: 'Compare', exact: true }).click()
+  await expect(p.locator('.flow-compare')).toContainText(
+    'Rupert St & E Broadway',
+  )
+  expect(requests).toBe(0)
+})

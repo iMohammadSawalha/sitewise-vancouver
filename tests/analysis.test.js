@@ -1,0 +1,1083 @@
+import { populationAt, shopIds } from '../server/catchments.js'
+import { readFileSync } from 'node:fs'
+import {
+  initialSearch,
+  updateSearch,
+  missingFields,
+  rankingInputs,
+} from '../server/search.js'
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  catalog,
+  rule,
+  sites,
+  counts,
+  analyze,
+  defaults as baseDefaults,
+  areas,
+} from '../server/analysis.js'
+import { connect } from '../server/tools.js'
+import { agent } from '../server/chat.js'
+import { surroundings } from '../server/nearby.js'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
+
+const defaults = {
+  ...baseDefaults,
+  business: 'Coffee shop',
+  mode: 'lease',
+  zoning: 'Reviewed only',
+  separation: 2000,
+  floor: 200,
+  height: 6,
+}
+
+test('snapshot, zone cases and separate site universes', () => {
+  assert.equal(areas.length, 22)
+  assert.equal(
+    new Set(sites.map((s) => s.id)).size,
+    counts.lease + counts.build,
+  )
+  assert.equal(catalog.length, 30)
+  assert.equal(rule('Coffee shop', 'C-2C1').status, 'Conditional')
+  assert.equal(rule('Dental clinic', 'C-2C1').fsr, 1.2)
+  assert.equal(rule('Gym', 'C-2').status, 'Outright use')
+  assert.equal(rule('Gym', 'C-2A').status, 'Conditional')
+  assert.equal(rule('Coffee shop', 'DD').status, 'Needs review')
+  for (const site of sites) {
+    assert.ok(site.mode === 'lease' ? site.lot === null : site.lot > 0)
+    assert.ok(areas.includes(site.area))
+    assert.ok(site.people >= 0 && site.school >= 0 && site.transit >= 0)
+  }
+})
+test('every profile uses stable ordering, exclusion accounting and spatial separation in both modes', () => {
+  for (const { name: business } of catalog)
+    for (const mode of ['lease', 'build']) {
+      const a = analyze({ ...defaults, business, mode })
+      assert.equal(
+        a.eligible + Object.values(a.excluded).reduce((s, n) => s + n),
+        a.total,
+      )
+      assert.equal(a.results.length, 6, business + ' ' + mode)
+      a.results.forEach((s, i) => {
+        assert.ok(
+          s.score >= 0 && s.score <= 100 && s.rule.status !== 'Needs review',
+        )
+        for (const other of a.results.slice(0, i)) {
+          assert.ok(s.score <= other.score)
+          assert.ok(
+            Math.hypot(s.x - other.x, s.y - other.y) >= defaults.separation,
+          )
+        }
+      })
+    }
+})
+test('limits and no-result paths', () => {
+  const construction = { ...defaults, mode: 'build' }
+  assert.equal(analyze({ ...construction, height: 24 }).eligible, 0)
+  assert.ok(analyze({ ...construction, height: 23 }).eligible > 0)
+  assert.ok(analyze({ ...construction, floor: 10000 }).excluded.floor > 0)
+  assert.equal(
+    analyze({ ...defaults, business: 'Gaming café', zoning: 'Outright only' })
+      .results.length,
+    0,
+  )
+  assert.ok(
+    analyze({ ...defaults, zoning: 'All districts' }).eligible >
+      analyze(defaults).eligible,
+  )
+  const x = analyze({ ...defaults, minSchool: 350, maxTransit: 800 })
+  assert.ok(x.results.length)
+  assert.ok(x.results.every((r) => r.transit <= 800 && r.school >= 350))
+})
+test('MCP supports tools/list, ranking, comparison, weights, site features and rules', async (t) => {
+  const m = await connect()
+  t.after(() => m.client.close())
+  assert.equal(m.tools.length, 9)
+  assert.equal((await m.invoke('list_layers', {})).areas.length, 22)
+  const business = defaults.business,
+    priority = defaults.priority
+  const { results } = await m.invoke('rank_sites', defaults)
+  const ids = results.slice(0, 2).map((s) => s.id)
+  assert.deepEqual(
+    await m.invoke('compare_sites', { ids, business, priority }),
+    results.slice(0, 2),
+  )
+  assert.equal(
+    (await m.invoke('explain_score', { business })).profile.name,
+    business,
+  )
+  assert.equal((await m.invoke('zoning_rules', { business })).rules.length, 4)
+  const s = await m.invoke('inspect_site', { id: ids[0], business, priority })
+  const d = await m.invoke('nearby_features', { id: s.id, business, map: true })
+  assert.equal(d.places.filter((p) => p.kind === 'rival').length, s.competition)
+  assert.equal(
+    d.places.filter((p) => ['rival', 'shop'].includes(p.kind)).length,
+    s.shops,
+  )
+  assert.ok(d.buildings.length && d.streets.length && d.parcels.length)
+  assert.ok(d.buildings.every((p) => p.metres <= 200 && p.geometry))
+  assert.ok(d.streets.every((p) => p.metres <= 250 && p.roadClass))
+  await assert.rejects(
+    m.invoke('inspect_site', { id: 'missing', business, priority }),
+  )
+})
+test('standalone stdio MCP handshake', async (t) => {
+  const client = new Client({ name: 'test', version: '1.0.0' })
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: ['server/mcp.js'],
+    }),
+  )
+  t.after(() => client.close())
+  assert.equal((await client.listTools()).tools.length, 9)
+})
+test('context covers all sites including building scenarios', () => {
+  for (const s of sites) {
+    const d = surroundings(s, 'Coffee shop')
+    if (s.mode === 'build')
+      assert.ok(
+        d.parcels.some((p) => 'P' + p.id === s.id),
+        s.id,
+      )
+  }
+})
+test('OpenAI errors are surfaced without a substitute answer', async () => {
+  await assert.rejects(
+    agent(
+      'Find coffee shops',
+      defaults,
+      [],
+      [],
+      [],
+      async () => {},
+      async () => new Response(null, { status: 429 }),
+    ),
+    /OpenAI returned 429/,
+  )
+})
+test('Responses function call round-trip with a simulated model and real MCP', async (t) => {
+  const m = await connect()
+  t.after(() => m.client.close())
+  let step = 0
+  const request = async (url, opts) => {
+    const o = JSON.parse(opts.body)
+    assert.equal(o.model, 'gpt-6-luna')
+    assert.equal(o.store, false)
+    assert.equal(o.tools.length, 9)
+    if (step++ === 0)
+      return Response.json({
+        output: [
+          {
+            type: 'function_call',
+            call_id: 'test',
+            name: 'rank_sites',
+            arguments: JSON.stringify(defaults),
+          },
+        ],
+      })
+    assert.equal(o.input.at(-1).type, 'function_call_output')
+    assert.equal(JSON.parse(o.input.at(-1).output).results.length, 6)
+    return Response.json({
+      output: [
+        { type: 'message', content: [{ type: 'output_text', text: 'Done' }] },
+      ],
+    })
+  }
+  assert.equal(
+    (
+      await agent(
+        'Find coffee shops',
+        defaults,
+        [],
+        [],
+        m.tools,
+        m.invoke,
+        request,
+      )
+    ).reply,
+    'Done',
+  )
+})
+
+test('business alone searches every site through MCP and maps six distinct points', async (t) => {
+  assert.deepEqual(missingFields(initialSearch), ['business'])
+  assert.throws(() => rankingInputs(initialSearch))
+  const m = await connect()
+  t.after(() => m.client.close())
+  const a = await m.invoke('rank_sites', { business: 'Coffee shop' })
+  assert.equal(a.total, counts.lease + counts.build)
+  assert.equal(a.eligible, a.total)
+  assert.equal(a.config.separation, 0)
+  assert.equal(new Set(a.results.map((s) => [s.lat, s.lon].join())).size, 6)
+  assert.ok(a.results.some((s) => s.rule.status === 'Needs review'))
+})
+test('new construction accepts either, both or neither dimension. Reset clears all filters', () => {
+  const all = updateSearch(initialSearch, { business: 'Gym' })
+  const build = updateSearch(all, { mode: 'build' })
+  assert.equal(analyze(rankingInputs(build)).eligible, counts.build)
+  const height = updateSearch(build, { height: 20 })
+  assert.equal(height.floor, null)
+  assert.ok(analyze(height).excluded.height > 0)
+  assert.equal(analyze(height).excluded.floor, 0)
+  const floor = updateSearch(all, { floor: 1000 })
+  assert.equal(floor.mode, 'build')
+  assert.ok(analyze(floor).excluded.floor > 0)
+  assert.equal(analyze(floor).excluded.height, 0)
+  assert.deepEqual(updateSearch(height, { mode: 'lease' }), {
+    ...all,
+    mode: 'lease',
+  })
+  assert.deepEqual(updateSearch(height, { resetFilters: true }), all)
+  assert.deepEqual(updateSearch(height, { business: 'Coffee shop' }), {
+    ...all,
+    business: 'Coffee shop',
+  })
+})
+test('distance limits intersect, return measured features, and reject unmapped names', async (t) => {
+  const m = await connect()
+  t.after(() => m.client.close())
+  const distances = [
+    { target: 'street', name: 'Main Street', relation: 'within', metres: 250 },
+    { target: 'park', relation: 'within', metres: 200 },
+    { target: 'competitor', relation: 'at least', metres: 50 },
+  ]
+  const a = await m.invoke('rank_sites', { business: 'Coffee shop', distances })
+  assert.ok(a.eligible > 0 && a.excluded.proximity > 0)
+  assert.equal(a.eligible + a.excluded.proximity, a.total)
+  for (const {
+    proximity: [street, park, rival],
+    nearestRivalMetres,
+    nearestRival,
+  } of a.results) {
+    assert.equal(rival.metres, nearestRivalMetres)
+    assert.equal(rival.name, nearestRival)
+    assert.match(street.name, /MAIN ST/)
+    assert.ok(street.metres <= 250 && park.metres <= 200 && rival.metres >= 50)
+  }
+  await assert.rejects(
+    m.invoke('rank_sites', {
+      business: 'Coffee shop',
+      distances: [{ ...distances[0], name: 'Nonexistent avenue' }],
+    }),
+    /No mapped street/,
+  )
+})
+test('chat ranks from a business alone and preserves it on a filtered follow-up', async (t) => {
+  const m = await connect()
+  t.after(() => m.client.close())
+  let draft = initialSearch
+  const history = []
+  for (const [message, args] of [
+    ['Coffee shop', { business: 'Coffee shop' }],
+    [
+      'Only new construction within 700 m of a station',
+      { mode: 'build', maxTransit: 700 },
+    ],
+  ]) {
+    let called = false
+    const result = await agent(
+      message,
+      draft,
+      [],
+      history,
+      m.tools,
+      m.invoke,
+      async (_, opts) => {
+        const { input, tools } = JSON.parse(opts.body)
+        if (!called) {
+          called = true
+          assert.deepEqual(input.slice(0, -1), history)
+          assert.deepEqual(
+            tools.find((t) => t.name === 'rank_sites').parameters.required,
+            [],
+          )
+          return Response.json({
+            output: [
+              {
+                type: 'function_call',
+                call_id: 'rank',
+                name: 'rank_sites',
+                arguments: JSON.stringify(args),
+              },
+            ],
+          })
+        }
+        const a = JSON.parse(input.at(-1).output)
+        assert.equal(a.results.length, 6)
+        assert.equal(a.config.business, 'Coffee shop')
+        if (!history.length) assert.equal(a.eligible, sites.length)
+        else
+          assert.ok(
+            a.results.every((s) => s.mode === 'build' && s.transit <= 700),
+          )
+        return Response.json({
+          output: [
+            {
+              type: 'message',
+              content: [{ type: 'output_text', text: 'Here are the sites.' }],
+            },
+          ],
+        })
+      },
+    )
+    draft = result.draft
+    history.push(
+      { role: 'user', content: message },
+      { role: 'assistant', content: result.reply },
+    )
+  }
+})
+
+test('custom projections match the QGIS census intersection and scope at every baseline point', () => {
+  for (const site of sites)
+    assert.equal(populationAt(site.id, 500), site.people, site.id)
+  const fixtures = JSON.parse(
+    readFileSync(new URL('./qgis-buffers.json', import.meta.url)),
+  )
+  for (const { id, radius, people, shops } of fixtures) {
+    assert.equal(populationAt(id, radius), people, id)
+    assert.equal(
+      shopIds(
+        sites.find((site) => site.id === id),
+        radius,
+      ).length,
+      shops,
+      id,
+    )
+  }
+})
+
+test('ranking, nearby, inspection and comparison agree for a custom buffer', async (t) => {
+  const m = await connect()
+  t.after(() => m.client.close())
+  const input = {
+    business: 'Coffee shop',
+    radius: 2000,
+    customWeights: [1, 2, 3, 4],
+  }
+  const ranked = await m.invoke('rank_sites', {
+    ...input,
+    limit: 8,
+    minResidents: 40000,
+    minShops: 100,
+    maxRivals: 10,
+  })
+  assert.equal(ranked.results.length, 8)
+  assert.equal(
+    ranked.total,
+    ranked.eligible + Object.values(ranked.excluded).reduce((n, v) => n + v, 0),
+  )
+  for (const s of ranked.results) {
+    assert.equal(s.radius, 2000)
+    assert.ok(s.people >= 40000 && s.shops >= 100 && s.competition <= 10)
+    assert.deepEqual(s.weights, [10, 20, 30, 40])
+  }
+  assert.deepEqual(
+    await m.invoke('compare_sites', {
+      ...input,
+      ids: ranked.results.map((s) => s.id),
+    }),
+    ranked.results,
+  )
+  const s = ranked.results[0]
+  assert.deepEqual(await m.invoke('inspect_site', { ...input, id: s.id }), s)
+  const nearby = await m.invoke('nearby_features', {
+    business: input.business,
+    radius: 2000,
+    id: s.id,
+    map: true,
+  })
+  assert.equal(nearby.radius, 2000)
+  assert.equal(
+    nearby.places.filter((p) => p.kind === 'rival').length,
+    s.competition,
+  )
+  assert.equal(
+    nearby.places.filter((p) => ['shop', 'rival'].includes(p.kind)).length,
+    s.shops,
+  )
+  assert.ok(nearby.places.every((p) => p.metres <= 2000))
+  assert.ok(nearby.places.some((p) => p.metres > 500))
+  const old = await m.invoke('inspect_site', {
+    business: input.business,
+    id: s.id,
+  })
+  assert.ok(old.people < s.people && old.shops < s.shops)
+  for (const invalid of [
+    { radius: 0 },
+    { radius: -1 },
+    { limit: 31 },
+    { customWeights: [0, 0, 0, 0] },
+  ])
+    await assert.rejects(m.invoke('rank_sites', { ...input, ...invalid }))
+})
+
+test('radius changes preserve the search and carry through chat tool calls', async (t) => {
+  const m = await connect()
+  t.after(() => m.client.close())
+  const current = {
+    ...initialSearch,
+    business: 'Coffee shop',
+    mode: 'lease',
+    area: 'Kitsilano',
+    minSchool: 50,
+    customWeights: [40, 20, 10, 30],
+  }
+  const calls = []
+  const script = [
+    ['rank_sites', { radius: 2000 }],
+    ['inspect_site', { id: 'S3888', business: 'Coffee shop' }],
+    ['nearby_features', { id: 'S3888', business: 'Coffee shop' }],
+    ['compare_sites', { ids: ['S3888', 'S1484'], business: 'Coffee shop' }],
+  ]
+  const turn = await agent(
+    'make the buffer not 500m but 2km',
+    current,
+    [],
+    [],
+    m.tools,
+    async (name, args) => {
+      calls.push(args)
+      return m.invoke(name, args)
+    },
+    async () => {
+      const item = script.shift()
+      return Response.json({
+        output: item
+          ? [
+              {
+                type: 'function_call',
+                name: item[0],
+                arguments: JSON.stringify(item[1]),
+                call_id: 'step' + script.length,
+              },
+            ]
+          : [
+              {
+                type: 'message',
+                content: [{ type: 'output_text', text: 'Done' }],
+              },
+            ],
+      })
+    },
+  )
+  assert.deepEqual(turn.draft, { ...current, radius: 2000 })
+  assert.ok(calls.every((args) => args.radius === 2000))
+  assert.equal(calls.length, 4)
+  assert.deepEqual(calls[3].customWeights, current.customWeights)
+  assert.equal(updateSearch(turn.draft, { resetFilters: true }).radius, 500)
+})
+
+test('Broadway candidates share six storefronts and map each distance independently', async (t) => {
+  const m = await connect()
+  t.after(() => m.client.close())
+  const input = {
+    business: 'Coffee shop',
+    radius: 2000,
+    limit: 2,
+    priority: 'Low competition',
+  }
+  const { results } = await m.invoke('rank_sites', input)
+  assert.deepEqual(
+    results.map((s) => s.address),
+    ['3284 E Broadway', '3295 E Broadway'],
+  )
+  const ids = results.map((s) => s.id)
+  const layer = await m.invoke('map_competitors', {
+    ids,
+    business: input.business,
+    radius: 2000,
+  })
+  assert.equal(layer.places.length, 6)
+  assert.equal(layer.inside, 6)
+  assert.deepEqual(
+    layer.candidates.map((s) => s.inside),
+    [6, 6],
+  )
+  assert.deepEqual(
+    layer.places
+      .find((p) => p.name === 'Starbucks')
+      .distances.map((d) => d.metres),
+    [586, 600],
+  )
+  for (const p of layer.places) assert.equal(p.distances.length, 2)
+  const small = await m.invoke('map_competitors', {
+    ids,
+    business: input.business,
+    radius: 100,
+  })
+  assert.equal(small.inside, 0)
+  assert.equal(small.places.length, 1)
+  assert.ok(small.places[0].distances.every((d) => d.outside))
+})
+test('maximizing competitor distance is distinct from weighting counts', async (t) => {
+  const m = await connect()
+  t.after(() => m.client.close())
+  const input = {
+    business: 'Coffee shop',
+    orderBy: 'Farthest from competitors',
+    limit: 2,
+    radius: 2000,
+  }
+  const a = await m.invoke('rank_sites', input)
+  assert.deepEqual(
+    a.results.map((s) => s.nearestRivalMetres),
+    [1469, 1355],
+  )
+  assert.ok(a.results[0].score < a.results[1].score)
+  assert.ok(a.results[0].competition > a.results[1].competition)
+  const small = await m.invoke('rank_sites', { ...input, radius: 100 })
+  assert.deepEqual(
+    small.results.map((s) => s.id),
+    a.results.map((s) => s.id),
+  )
+  const empty = await m.invoke('rank_sites', {
+    ...input,
+    business: 'Bowling alley',
+  })
+  assert.equal(empty.orderBy, 'Suitability')
+  assert.equal(empty.mappedRivals, 0)
+  assert.equal(empty.results[0].nearestRivalMetres, null)
+})
+test('chat uses the active shortlist and radius for competitor map actions', async (t) => {
+  const m = await connect()
+  t.after(() => m.client.close())
+  const config = {
+    ...initialSearch,
+    business: 'Coffee shop',
+    radius: 2000,
+    limit: 2,
+  }
+  const previous = [{ id: 'P005097291' }, { id: 'P008597022' }]
+  let round = 0
+  const turn = await agent(
+    'Show my competitors on the map',
+    config,
+    previous,
+    [],
+    m.tools,
+    m.invoke,
+    async (_, opts) => {
+      const { input } = JSON.parse(opts.body)
+      if (!round++)
+        return Response.json({
+          output: [
+            {
+              type: 'function_call',
+              name: 'map_competitors',
+              arguments: '{"visible":true}',
+              call_id: 'layer',
+            },
+          ],
+        })
+      const mapped = JSON.parse(input.at(-1).output)
+      assert.equal(mapped.totalShown, 6)
+      assert.deepEqual(
+        mapped.candidates.map((c) => c.id),
+        previous.map((p) => p.id),
+      )
+      return Response.json({
+        output: [
+          {
+            type: 'message',
+            content: [
+              { type: 'output_text', text: 'Six possible competitors.' },
+            ],
+          },
+        ],
+      })
+    },
+  )
+  assert.deepEqual(turn.draft, config)
+})
+
+test('map overlays can stand alone, combine, narrow, and reject unavailable targets', async (t) => {
+  const m = await connect()
+  t.after(() => m.client.close())
+  const apply = (args) => m.invoke('set_map_view', args)
+  const city = await apply({
+    show: ['parks', 'population', 'schools'],
+    target: 'Kitsilano',
+  })
+  assert.deepEqual(city.view.layers, [
+    'radius',
+    'parks',
+    'population',
+    'schools',
+  ])
+  assert.equal(city.view.target, 'Kitsilano')
+  assert.ok((await apply({ current: city.view, target: 2 })).error)
+  assert.ok((await apply({ within: ['schools'] })).error)
+  await assert.rejects(apply({ show: ['unavailable'] }))
+  const ids = ['S3888']
+  const circles = await apply({ show: ['radius'], ids })
+  assert.equal(circles.view.allBuffers, true)
+  const local = await apply({
+    current: city.view,
+    ids,
+    target: 1,
+    within: ['stations', 'schools', 'businesses'],
+    show: ['buildings'],
+    hide: ['population'],
+  })
+  assert.deepEqual(local.view.layers, [
+    'radius',
+    'parks',
+    'schools',
+    'buildings',
+    'stations',
+    'businesses',
+  ])
+  assert.deepEqual(local.scopedCounts, {
+    stations: 1,
+    schools: 5,
+    businesses: 152,
+    buildings: 245,
+  })
+  const reset = await apply({
+    current: local.view,
+    ids,
+    replace: true,
+    target: 'city',
+    show: ['schools'],
+  })
+  assert.deepEqual(reset.view, {
+    layers: ['schools'],
+    within: [],
+    target: 'city',
+  })
+  assert.deepEqual(reset.scopedCounts, {})
+})
+
+test('same-round map and search calls bind to the new shortlist and ignore invented ids', async (t) => {
+  const m = await connect()
+  t.after(() => m.client.close())
+  const calls = []
+  const current = { layers: ['parks'], within: [], target: 'city' }
+  const actions = [
+    [
+      'set_map_view',
+      {
+        within: ['schools', 'stations'],
+        ids: ['missing'],
+        radius: 10,
+        target: 2,
+      },
+    ],
+    ['rank_sites', { business: 'Coffee shop', limit: 2, radius: 2000 }],
+    ['map_competitors', { visible: true }],
+  ]
+  let step = 0
+  await agent(
+    'Find two coffee shops, show schools, stations and rivals around #2',
+    initialSearch,
+    [],
+    [],
+    m.tools,
+    async (name, args) => {
+      const result = await m.invoke(name, args)
+      calls.push({ name, args, result })
+      return result
+    },
+    async (url, opts) => {
+      const params = JSON.parse(opts.body).tools.find(
+        (t) => t.name === 'set_map_view',
+      ).parameters
+      assert.equal(params.properties.ids, undefined)
+      return Response.json({
+        output: step++
+          ? [
+              {
+                type: 'message',
+                content: [{ type: 'output_text', text: 'Done' }],
+              },
+            ]
+          : actions.map(([name, args], i) => ({
+              type: 'function_call',
+              call_id: 'op' + i,
+              name,
+              arguments: JSON.stringify(args),
+            })),
+      })
+    },
+    { view: current },
+  )
+  assert.deepEqual(
+    calls.map((c) => c.name),
+    ['rank_sites', 'set_map_view', 'map_competitors'],
+  )
+  const ids = calls[0].result.results.map((s) => s.id)
+  assert.deepEqual(calls[1].args.ids, ids)
+  assert.equal(calls[1].result.radius, 2000)
+  assert.deepEqual(calls[1].result.view.layers, [
+    'parks',
+    'schools',
+    'stations',
+  ])
+  assert.equal(calls[1].result.view.target, 2)
+  assert.deepEqual(calls[2].args.ids, ids)
+  assert.deepEqual(calls[1].result.scopedCounts, { schools: 20, stations: 2 })
+})
+
+test('place searches rank and limit park geometry, heights and public recognition independently', async (t) => {
+  const m = await connect()
+  t.after(() => m.client.close())
+  const options = await m.invoke('list_layers', {})
+  assert.ok(
+    options.placeTypes.includes('library') &&
+      options.placeTypes.includes('roundabout'),
+  )
+  const { selections } = await m.invoke('set_map_view', {
+    places: [
+      { kind: 'park', sort: 'famous' },
+      { kind: 'skyscraper', sort: 'tallest', limit: 3 },
+      { kind: 'park', sort: 'largest' },
+      { kind: 'roundabout', sort: 'famous' },
+      { kind: 'park', sort: 'smallest', minArea: 10000, maxArea: 15000 },
+      { kind: 'missing_category', sort: 'nearest' },
+    ],
+  })
+  const [famous, high, large, unknown, small, missing] = selections
+  assert.equal(famous.examples[0].name, 'Stanley Park')
+  assert.equal(famous.examples[0].languages, 31)
+  assert.ok(famous.eligible < famous.matched)
+  assert.match(famous.note, /Proxy/)
+  assert.deepEqual(
+    high.examples.map((p) => p.height_m),
+    [201, 188, 178.6],
+  )
+  assert.equal(large.examples[0].sqm, 4180508)
+  assert.equal(unknown.displayed, 0)
+  assert.match(unknown.note, /have this measure/)
+  assert.ok(small.examples[0].sqm >= 10000 && small.examples[0].sqm <= 15000)
+  assert.equal(missing.displayed, 0)
+})
+test('nearest and farthest share the same projected radius and city selection is explicit', async (t) => {
+  const m = await connect()
+  t.after(() => m.client.close())
+  const { view, selections } = await m.invoke('set_map_view', {
+    ids: ['S3888'],
+    radius: 500,
+    show: ['parks'],
+    places: [
+      { kind: 'park', sort: 'nearest', range: 'buffer' },
+      { kind: 'park', sort: 'farthest' },
+      { kind: 'roundabout', sort: 'nearest' },
+      { kind: 'roundabout', sort: 'nearest', range: 'buffer' },
+      { kind: 'library', sort: 'nearest', range: 2000, minDistance: 700 },
+      { kind: 'building', sort: 'largest' },
+    ],
+  })
+  assert.ok(!view.layers.includes('parks'))
+  const [near, far, circle, empty, library, building] = selections
+  assert.equal(near.examples[0].name, 'Gaston Park')
+  assert.equal(near.examples[0].distances[0].metres, 135)
+  assert.equal(near.matched, far.matched)
+  assert.ok(
+    far.examples[0].distances[0].metres <= 500 &&
+      far.examples[0].distances[0].metres > 135,
+  )
+  assert.equal(circle.examples[0].distances[0].metres, 675)
+  assert.equal(empty.matched, 0)
+  assert.equal(library.examples[0].distances[0].metres, 1737)
+  assert.equal(building.matched, 245)
+  const overlay = await m.invoke('set_map_view', {
+    ids: ['S3888'],
+    radius: 500,
+    within: ['parks'],
+  })
+  assert.equal(overlay.scopedCounts.parks, near.matched)
+})
+test('new categories support intersecting site constraints and per-candidate queries', async (t) => {
+  const m = await connect()
+  t.after(() => m.client.close())
+  const { results } = await m.invoke('rank_sites', {
+    business: 'Coffee shop',
+    limit: 2,
+    distances: [
+      {
+        target: 'place',
+        category: 'pharmacy',
+        metres: 200,
+        relation: 'within',
+      },
+      {
+        target: 'place',
+        category: 'roundabout',
+        metres: 100,
+        relation: 'at least',
+      },
+    ],
+  })
+  assert.equal(results.length, 2)
+  const { selections } = await m.invoke('set_map_view', {
+    ids: results.map((r) => r.id),
+    places: [
+      { kind: 'pharmacy', sort: 'nearest', perSite: true },
+      { kind: 'roundabout', sort: 'nearest', perSite: true },
+    ],
+  })
+  for (let i = 0; i < 2; i++)
+    for (const [j, s] of selections.entries()) {
+      const hit = s.examples
+        .flatMap((p) => p.distances)
+        .find((d) => d.rank === i + 1)
+      assert.equal(hit.metres, results[i].proximity[j].metres)
+    }
+})
+
+test('named origins work without a ranked business and ambiguous matches stay unresolved', async (t) => {
+  const m = await connect()
+  t.after(() => m.client.close())
+  const {
+    selections: [cafes, ambiguous, lookup],
+  } = await m.invoke('set_map_view', {
+    places: [
+      { kind: 'cafe', near: 'Stanley Park', sort: 'nearest', limit: 3 },
+      { kind: 'pharmacy', near: 'Starbucks', sort: 'nearest' },
+      { kind: 'any', name: 'Helmcken Park' },
+    ],
+  })
+  assert.equal(cafes.displayed, 3)
+  assert.equal(cafes.origin.name, 'Stanley Park')
+  assert.equal(cafes.examples[0].distances[0].from, 'Stanley Park')
+  assert.ok(
+    cafes.examples[2].distances[0].metres >=
+      cafes.examples[0].distances[0].metres,
+  )
+  assert.equal(ambiguous.displayed, 0)
+  assert.match(ambiguous.note, /Several mapped/)
+  assert.equal(lookup.examples[0].kind, 'park')
+})
+
+test('switching rival visibility keeps the other searches, layers and target', async () => {
+  const { withCompetitors, competitorQueries, competitorMode, rankedView } =
+    await import('../shared/map.js')
+  const queries = [{ kind: 'park', sort: 'largest', limit: 2 }]
+  const view = {
+    layers: ['radius', 'schools'],
+    within: ['schools'],
+    target: 2,
+    places: queries,
+  }
+  const named = [
+    { kind: 'competitor', name: 'Tim Hortons', limit: 1, sort: 'nearest' },
+  ]
+  const selected = withCompetitors(view, 'selection', named)
+  const all = withCompetitors(selected, 'all')
+  assert.equal(competitorMode(all), 'all')
+  assert.deepEqual(all.places, queries)
+  assert.equal(competitorMode(selected), 'selection')
+  assert.deepEqual(withCompetitors(all, 'off'), view)
+  assert.deepEqual(
+    withCompetitors(all, 'selection', competitorQueries(selected)),
+    selected,
+  )
+  assert.deepEqual(
+    competitorQueries(rankedView(selected, { priority: 'Low competition' }, 2)),
+    named,
+  )
+})
+
+test('a request for the main rival uses a single combined nearest query', async (t) => {
+  const m = await connect()
+  t.after(() => m.client.close())
+  const config = {
+    ...initialSearch,
+    business: 'Coffee shop',
+    radius: 2000,
+    limit: 2,
+  }
+  const previous = [{ id: 'P005097291' }, { id: 'P008597022' }]
+  let round = 0
+  const calls = []
+  await agent(
+    'show me only 1 competitor that seems to be the main one',
+    config,
+    previous,
+    [],
+    m.tools,
+    async (name, args) => {
+      calls.push(name)
+      return m.invoke(name, args)
+    },
+    async (_, opts) => {
+      const { input, tools } = JSON.parse(opts.body)
+      assert.equal(
+        tools.find((t) => t.name === 'map_competitors').parameters.properties
+          .limit.minimum,
+        1,
+      )
+      if (!round++)
+        return Response.json({
+          output: [
+            {
+              type: 'function_call',
+              name: 'map_competitors',
+              arguments: '{"visible":true,"limit":1}',
+              call_id: 'one',
+            },
+          ],
+        })
+      const { view, selections } = JSON.parse(input.at(-1).output)
+      assert.deepEqual(view.layers, ['radius', 'zoning'])
+      assert.equal(selections.length, 2)
+      const group = selections.find((s) => s.kind === 'competitor')
+      assert.equal(group.displayed, 1)
+      assert.equal(group.examples[0].name, 'Starbucks')
+      assert.deepEqual(
+        group.examples[0].distances.map((d) => d.metres),
+        [586, 600],
+      )
+      return Response.json({
+        output: [
+          {
+            type: 'message',
+            content: [{ type: 'output_text', text: 'Showing Starbucks.' }],
+          },
+        ],
+      })
+    },
+    {
+      view: {
+        target: 'results',
+        layers: ['radius', 'zoning', 'competitors'],
+        within: [],
+        places: [{ kind: 'park', sort: 'nearest' }],
+      },
+    },
+  )
+  assert.deepEqual(calls, ['set_map_view'])
+})
+
+test('City peak hours are full observations and keep different dates at Rupert and Broadway', async (t) => {
+  const data = JSON.parse(
+    readFileSync(new URL('../public/data/traffic-peaks.json', import.meta.url)),
+  )
+  assert.ok(data.length > 500)
+  const bounds = { Morning: [5, 9], Afternoon: [12, 16], Evening: [16, 24] }
+  for (const point of data)
+    for (const [period, h] of Object.entries(point.periods)) {
+      const [start, end] = h.time
+        .split('–')
+        .map((s) => +s.slice(0, 2) * 60 + Number(s.slice(3)))
+      assert.equal(end - start, 60)
+      assert.ok(
+        start >= bounds[period][0] * 60 && end <= bounds[period][1] * 60,
+      )
+      assert.ok(h.pedestrians >= 0 && h.vehicles >= 0)
+      assert.match(h.url, /^https:\/\/maps\.vancouver\.ca\//)
+    }
+  const m = await connect()
+  t.after(() => m.client.close())
+  const ids = ['P005097291', 'P008597022']
+  const result = await m.invoke('set_map_view', {
+    ids,
+    radius: 2000,
+    show: ['zoning'],
+    flow: {
+      street: 'East Broadway & Rupert Street',
+      scope: 'buffer',
+      mode: 'Vehicles',
+      period: 'Evening',
+    },
+  })
+  assert.equal(result.flow.displayed, 1)
+  assert.equal(result.flow.examples[0].value, 5016)
+  assert.deepEqual(result.view.layers, ['radius', 'zoning', 'flow'])
+  const readings = result.flow.examples[0].periods
+  assert.equal(readings.Morning.pedestrians, 167)
+  assert.equal(readings.Morning.date, '2022-10-25')
+  assert.equal(readings.Afternoon.date, '2020-09-22')
+  assert.equal(readings.Afternoon.pedestrians, 135)
+  const updated = await m.invoke('set_map_view', {
+    ids,
+    radius: 2000,
+    current: result.view,
+    flow: { period: 'Morning' },
+  })
+  assert.equal(updated.flow.examples[0].value, 4388)
+  const absent = await m.invoke('set_map_view', {
+    ids,
+    radius: 10,
+    current: updated.view,
+  })
+  assert.equal(absent.flow.matched, 0)
+  const hide = await m.invoke('set_map_view', {
+    current: updated.view,
+    hide: ['flow'],
+  })
+  assert.equal(hide.view.flow, undefined)
+  assert.deepEqual(hide.view.layers, ['radius', 'zoning'])
+  const comparison = await m.invoke('compare_sites', {
+    ids,
+    radius: 2000,
+    business: 'Coffee shop',
+    trafficMode: 'Vehicles',
+    trafficPeriod: 'Evening',
+    trafficWeight: 40,
+  })
+  assert.deepEqual(
+    comparison.map((s) => s.flow.metres),
+    [56, 57],
+  )
+  for (const s of comparison) {
+    assert.equal(s.flow.value, 5016)
+    assert.equal(s.weights[4], 40)
+    assert.equal(
+      s.weights.reduce((sum, w) => sum + w, 0),
+      100,
+    )
+    assert.equal(s.components[4], 100)
+  }
+})
+
+test('traffic is opt-in, weighted against the base, filtered by coverage and sortable by actual counts', () => {
+  const base = { ...initialSearch, business: 'Coffee shop', limit: 15 }
+  const a = analyze(base)
+  assert.equal(a.excluded.trafficMissing, 0)
+  const weighted = analyze({
+    ...base,
+    trafficWeight: 35,
+    trafficPeriod: 'Afternoon',
+    minTraffic: 100,
+  })
+  assert.ok(
+    weighted.excluded.trafficMissing > 0 &&
+      weighted.excluded.trafficMinimum > 0,
+  )
+  assert.ok(weighted.results.length > 0)
+  for (const s of weighted.results) {
+    assert.equal(s.flow.period, 'Afternoon')
+    assert.equal(s.weights[4], 35)
+    assert.ok(s.flow.value >= 100 && s.flow.metres <= 500)
+    assert.ok(
+      Math.abs(
+        s.score -
+          s.components.reduce((sum, c, i) => sum + (c * s.weights[i]) / 100, 0),
+      ) <= 1,
+    )
+  }
+  const sorted = analyze({
+    ...base,
+    orderBy: 'Highest traffic',
+    trafficMode: 'Vehicles',
+  })
+  assert.equal(sorted.orderBy, 'Highest traffic')
+  assert.ok(
+    sorted.results.every(
+      (s, i) => i === 0 || s.flow.value <= sorted.results[i - 1].flow.value,
+    ),
+  )
+  const none = analyze({
+    ...base,
+    radius: 1,
+    trafficWeight: 100,
+    minTraffic: 99999,
+  })
+  assert.equal(none.results.length, 0)
+  assert.ok(none.excluded.trafficMissing > 0)
+})
