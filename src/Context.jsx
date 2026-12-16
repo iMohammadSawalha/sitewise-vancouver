@@ -1,3 +1,4 @@
+import { streetButton } from './streets'
 import { formatRadius } from './units.js'
 import React, { useState } from 'react'
 import {
@@ -188,7 +189,18 @@ export function contextLayer(map, context, picked, show) {
           : style,
       },
     )
-    shape.bindPopup(popup([p])).addTo(group)
+    const content = popup([p])
+    if (p.kind === 'street')
+      content.append(
+        streetButton(
+          {
+            geometry: p.geometry,
+            properties: { hblock: p.block, streetuse: p.roadClass },
+          },
+          (point) => map.fire('streetview', { point }),
+        ),
+      )
+    shape.bindPopup(content).addTo(group)
     const t = document.createElement('span')
     t.textContent = detail(p).join(' · ')
     shape.bindTooltip(t, { sticky: true })

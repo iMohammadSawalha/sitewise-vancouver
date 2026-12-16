@@ -41,6 +41,14 @@ Open [Sitewise](http://127.0.0.1:5173). For development, use `npm run dev` in pl
 - **GIS analyst** adds the MCP log, scoring weights, UTM coordinates and QGIS workflow. On small screens use Settings to change roles and the Map button to switch views.
 - Open [Sitewise.qgz](gis/Sitewise.qgz) with [Vancouver.gpkg](gis/Vancouver.gpkg) beside it. Both are available from the in-app project guide.
 
+## Explore a block in 3D or Street View
+
+Select **3D** to tilt, rotate and zoom around a shortlisted site or the city centre. Select a numbered pin to see its address and score. Click a building to inspect its height source. The scene loads on demand and requires WebGL 2. Buildings and the basemap are served locally. Street label fonts load from OpenFreeMap.
+
+Select **360°** to click a street or search for a block such as `3200 East Broadway`. A focused site starts on the nearest public street within 100 m. Reverse the heading to look the other way, use **3D** to inspect the block, or open **Google Street View**. The [panorama link](https://developers.google.com/maps/documentation/urls/get-started#street-view-action) opens Google Maps separately without an API key. Google chooses the nearest available imagery. It can be older or on a different block.
+
+For optional [inline panoramas](https://developers.google.com/maps/documentation/embed/embedding-map#streetview_mode), set `PUBLIC_MAPS_EMBED_KEY` on the server and restart. Use a dedicated browser key restricted to the Maps Embed API and your website origins. The key is visible to visitors through `/api/meta`. The map sends the selected position and direction to Google only when a visitor opens the link or requests the embed.
+
 ## Traffic counts
 
 Open **Layers → Traffic heatmap** or choose **Traffic** next to **Compare**. Use **Find a street** to filter the map, switch between pedestrian and vehicle counts, or list the busiest intersections. Click a point for all reported peak hours. Each time links to a City workbook. **Traffic studies** is the separate legacy index of 659 study locations.
@@ -95,6 +103,7 @@ The [QGIS launcher](scripts/qgis.sh) defaults to /Applications/QGIS-LTR.app/Cont
 | data/osm-places.json.gz and data/languages.json | Frozen OSM subset and optional Wikipedia language counts for the QGIS rebuild |
 | data/nearby.json.gz | Deduplicated geometries and per-site indexes for inspection |
 | public/data | Web layers in longitude and latitude, counts and storefront lookup |
+| public/buildings | Zoom 14 building tiles with height, base and source method for the 3D view |
 | public/base | Local vector tile extract, source endpoint and attribution |
 
 Refresh all derived layers together. Storefront lookup IDs are internal to one run. The web map uses EPSG:3857 for display, GeoJSON uses WGS 84 longitude and latitude, and analysis uses EPSG:26910.
@@ -114,6 +123,14 @@ python3 scripts/languages.py
 bash scripts/qgis.sh scripts/places.py
 bash scripts/qgis.sh scripts/check_project.py
 ```
+
+### Refresh the 3D view
+
+Use the City GeoJSON downloads from `scripts/download.sh`, the Vancouver PBF and Python environment above, and GDAL with the MVT driver (`ogr2ogr` on PATH). Run `data/raw/osm-env/bin/python scripts/buildings3d.py` before building the website. The checked-in tiles are sufficient to run it.
+
+The [builder](scripts/buildings3d.py) selects OpenStreetMap building polygons and parts by a point inside each geometry falling within Vancouver. It prefers numeric heights in metres and estimates missing heights from storey counts at 3 m per level. A spatial index removes 2015 City outlines with an interior point inside a retained OSM polygon. Other outlines use a neutral 6 m placeholder. Historical shapes and parts can overlap or be missing. The 3D view has no effect on site scores or zoning checks.
+
+The derived building tiles in `public/buildings` use © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via BBBike and City of Vancouver building footprints and boundaries. The tile database is available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
 
 ## Verification
 

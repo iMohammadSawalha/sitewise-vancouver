@@ -1,3 +1,4 @@
+import { streetButton } from './streets'
 import { useEffect, useState } from 'react'
 import L from 'leaflet'
 import { layers } from '../shared/map.js'
@@ -15,7 +16,7 @@ export function loadLayer(name) {
     }))
 }
 const fmt = (s) => s.toLocaleString('en-CA')
-function geo(layer, file, name, color) {
+function geo(layer, file, name, color, map) {
   const options = {
     style(f) {
       let p = f.properties,
@@ -64,15 +65,18 @@ function geo(layer, file, name, color) {
         a.textContent = 'Traffic study ↗'
         el.appendChild(a)
       }
+      if (name === 'streets') {
+        el.append(streetButton(f, (point) => map.fire('streetview', { point })))
+      }
       l.bindPopup(el)
     },
   }
   L.geoJSON(file, options).addTo(layer)
 }
 
-function draw(group, key, file) {
+function draw(group, key, file, map) {
   if (key !== 'businesses') {
-    geo(group, file, key, layers[key][1])
+    geo(group, file, key, layers[key][1], map)
     return file.features?.length ?? file.length
   }
   for (const [, title, category, lon, lat, address] of file) {
@@ -147,7 +151,11 @@ export function useOverlays(api, view, analysis, radius, site) {
           if (file.status === 'rejected') return { key, status: 'error' }
           const [features, rail] = file.value
           if (rail) geo(group, rail, key, layers[key][1])
-          return { key, count: draw(group, key, features), status: 'ready' }
+          return {
+            key,
+            count: draw(group, key, features, map),
+            status: 'ready',
+          }
         }),
       )
     })

@@ -1,3 +1,4 @@
+import StreetView from './StreetView'
 import { useFlow, TrafficMap } from './Traffic'
 import { defaultFlow } from '../shared/traffic'
 const emptySites = []
@@ -34,6 +35,7 @@ import {
   MapPin,
   Check,
 } from 'lucide-react'
+const City3D = React.lazy(() => import('./City3D'))
 const fmt = (n) => n.toLocaleString('en-CA')
 const here = (s) => [s.lat, s.lon]
 function CompetitionControls({ mode, selection, set, atLimit }) {
@@ -110,6 +112,72 @@ export function MapView({
     [query, setQuery] = useState(''),
     [search, setSearch] = useState(false)
   const [zoom, setZoom] = useState(12)
+  const [scene, setScene] = useState(null)
+  // Restore the original camera only on explicit exit. A new chat result
+  // supplies its own bounds, even if the picker was open when it arrived.
+  const closeScene = () => {
+    if (scene?.camera)
+      api.current.setView(scene.camera.center, scene.camera.zoom, {
+        animate: false,
+      })
+    setScene(null)
+  }
+  function openScene(kind, point) {
+    const map = api.current
+    const center = map.getCenter()
+    const site = focus || selected
+    const anchor = site || (map.getZoom() < 14 && results[0])
+    const downtown = !anchor && map.getZoom() < 13.5
+    const origin = point
+      ? { lat: point.lat, lng: point.lng, zoom: 16.8 }
+      : anchor
+        ? { lat: anchor.lat, lng: anchor.lon, zoom: 16.8 }
+        : downtown
+          ? { lat: 49.2826, lng: -123.116, zoom: 15.7 }
+          : {
+              lat: center.lat,
+              lng: center.lng,
+              zoom: Math.max(15.6, map.getZoom() - 1),
+            }
+    map.closePopup()
+    setMenu(false)
+    setSearch(false)
+    setScene({
+      kind,
+      point,
+      origin,
+      near: site && { lat: site.lat, lng: site.lon },
+      camera: scene?.camera ?? { center, zoom: map.getZoom() },
+    })
+  }
+  useEffect(() => {
+    const map = api.current
+    const choose = ({ point }) => {
+      map.closePopup()
+      setMenu(false)
+      setSearch(false)
+      setScene({
+        kind: 'street',
+        point,
+        camera: { center: map.getCenter(), zoom: map.getZoom() },
+      })
+    }
+    map.on('streetview', choose)
+    return () => {
+      map.off('streetview', choose)
+    }
+  }, [])
+  useEffect(() => {
+    if (!scene) return
+    const escape = (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        closeScene()
+      }
+    }
+    document.addEventListener('keydown', escape, true)
+    return () => document.removeEventListener('keydown', escape, true)
+  }, [scene])
   const shown = view.layers
   const filtered = new Set(
     view.places?.map((q) => fullLayers[q.kind]).filter(Boolean),
@@ -382,6 +450,7 @@ export function MapView({
   // Only navigations request new bounds. Layer visibility, marker loads and
   // resizing the workspace must respect the user's current pan and zoom.
   useEffect(() => {
+    setScene(null)
     waiting.current = true
     frame.current++
     api.current.closePopup()
@@ -515,7 +584,11 @@ export function MapView({
     .slice(0, 8)
   return (
     <section
-      className={'map' + (heatmap ? ' with-flow' : '')}
+      className={
+        'map' +
+        (heatmap ? ' with-flow' : '') +
+        (scene ? ' in-' + scene.kind : '')
+      }
       aria-label="Vancouver map"
     >
       <div ref={node} className="canvas" />
@@ -787,7 +860,60 @@ export function MapView({
           ))}
         </div>
       )}
+      {scene?.kind === 'street' && (
+        <StreetView
+          map={api.current}
+          initial={scene.point}
+          near={scene.near}
+          show3D={(point) => openScene('city', point)}
+          embedKey={meta.mapsEmbedKey}
+          close={closeScene}
+        />
+      )}
+      {scene?.kind === 'city' && (
+        <React.Suspense
+          fallback={
+            <div className="city-scene">
+              <button className="float" onClick={closeScene}>
+                Loading 3D… · Cancel
+              </button>
+            </div>
+          }
+        >
+          <City3D
+            origin={scene.origin}
+            street={scene.point}
+            sites={
+              focus && !results.some((s) => s.id === focus.id)
+                ? [focus]
+                : results
+            }
+            embedKey={meta.mapsEmbedKey}
+            close={() =>
+              scene.point ? openScene('street', scene.point) : closeScene()
+            }
+          />
+        </React.Suspense>
+      )}
       <div className="map-tools">
+        {!scene && (
+          <div className="float zoom scene-tools">
+            <button
+              title="Explore 3D buildings"
+              aria-label="Explore 3D buildings"
+              onClick={() => openScene('city')}
+            >
+              3D
+            </button>
+            <button
+              title="Select a street for Street View"
+              aria-label="Select a street for Street View"
+              onClick={() => openScene('street')}
+            >
+              360°
+            </button>
+          </div>
+        )}
         <button
           title={focus ? 'Fit analysis buffer' : 'Fit all results'}
           aria-label={focus ? 'Fit analysis buffer' : 'Fit all results'}

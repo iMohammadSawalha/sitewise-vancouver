@@ -874,3 +874,68 @@ test('classroom access stays in this browser and can be turned off', async ({
   await p.reload()
   await expect(p.locator('.agent')).toHaveText('GPT-6 Luna')
 })
+
+test('street search, reverse direction and returning to the same shortlist', async ({
+  page: p,
+}) => {
+  await ask(p, 'Broadway coffee comparison')
+  const pin = p.locator('.map-pin').first()
+  await expect(pin).toBeVisible()
+  await p.waitForTimeout(400)
+  const before = await pin.boundingBox()
+  await p.getByLabel('Select a street for Street View').click()
+  await p.getByLabel('Find a street or block').fill('3200 East Broadway')
+  await p.getByRole('button', { name: '3200 E BROADWAY', exact: true }).click()
+  const link = p.getByRole('link', { name: 'Google Street View' })
+  const a = new URL(await link.getAttribute('href'))
+  expect(a.origin).toBe('https://www.google.com')
+  expect(a.searchParams.get('map_action')).toBe('pano')
+  expect(a.searchParams.get('viewpoint')).toMatch(/^49\.26\d+,-123\.03/)
+  await p.getByLabel('Reverse direction').click()
+  const b = new URL(await link.getAttribute('href'))
+  expect(
+    Math.abs(
+      Number(a.searchParams.get('heading')) -
+        Number(b.searchParams.get('heading')),
+    ),
+  ).toBe(180)
+  await p.getByLabel('Exit street selection').click()
+  await expect(p.locator('.street-card')).toHaveCount(0)
+  await expect.poll(() => pin.boundingBox()).toEqual(before)
+  await p.locator('.top-site').click()
+  await p.getByLabel('Select a street for Street View').click()
+  await expect(link).toBeVisible()
+  await p.keyboard.press('Escape')
+  await p.getByRole('button', { name: /Explore surroundings/ }).click()
+  await p
+    .locator('.chips')
+    .getByText(/Streets/)
+    .click()
+  await p.locator('.place-row').nth(1).click()
+  await p.getByRole('button', { name: '360° Street View' }).click()
+  await expect(link).toBeVisible()
+  await p.keyboard.press('Escape')
+  await expect(link).toHaveCount(0)
+})
+
+test('mobile street view and 3D block inspection preserve the chosen street', async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 390, height: 815 })
+  await p.locator('.mobile-switch').click()
+  await p.getByLabel('Select a street for Street View').click()
+  await p.getByLabel('Find a street or block').fill('3200 E Broadway')
+  await p.getByRole('button', { name: '3200 E BROADWAY', exact: true }).click()
+  await p.getByLabel('Show this block in 3D').click()
+  await expect(p.locator('.city-info')).toContainText(
+    /Select a building|needs WebGL/,
+    { timeout: 15000 },
+  )
+  if (await p.locator('.city-canvas canvas').count()) {
+    await expect(p.locator('.city-canvas canvas')).toBeVisible()
+    await expect(p.locator('.city-info')).toContainText('3200 E BROADWAY')
+    await p.getByLabel('Rotate right').click()
+  }
+  await p.getByRole('button', { name: 'Back to 2D' }).click()
+  await expect(p.locator('.street-card')).toContainText('3200 E BROADWAY')
+})

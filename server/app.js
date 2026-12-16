@@ -73,7 +73,12 @@ async function serve(req, res) {
   }
   if (path === '/api/meta') {
     res.setHeader('Cache-Control', 'private, no-store')
-    return json({ ...meta, access: access.status(req.headers.cookie) })
+    return json({
+      ...meta,
+      access: access.status(req.headers.cookie),
+      // Maps Embed uses a public, website-restricted browser key.
+      mapsEmbedKey: process.env.PUBLIC_MAPS_EMBED_KEY?.trim() || undefined,
+    })
   }
   if (path === '/api/explore') {
     try {
