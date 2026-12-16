@@ -10,6 +10,23 @@ import {
 } from 'lucide-react'
 import { changeView, maxPlaceQueries } from '../shared/map'
 import { formatRadius } from './units'
+import {
+  t,
+  tp,
+  iso,
+  num,
+  metres,
+  kindLabel,
+  placeTitle,
+  placeDetail,
+  kindFromText,
+  kindInput,
+  kindLabels,
+  serverText,
+  useLanguage,
+  isArabic,
+  inputDir,
+} from './i18n.js'
 
 const colors = [
   '#067966',
@@ -19,8 +36,8 @@ const colors = [
   '#745328',
   '#404459',
 ]
-const text = (s) => s.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase())
-const number = (n) => n.toLocaleString('en-CA')
+const text = (s) => kindLabel(s)
+const number = num
 const sorts = {
   all: 'All matches',
   nearest: 'Closest',
@@ -32,16 +49,17 @@ const sorts = {
 }
 const info = (item) =>
   [
-    item.detail,
-    item.address || item.area,
-    item.sqm != null && number(item.sqm) + ' m²',
-    item.height_m && number(item.height_m) + ' m tall',
+    iso(placeDetail(item.detail)),
+    iso(item.address || item.area),
+    item.sqm != null && number(item.sqm) + ' ' + t('m²'),
+    item.height_m && t('{n} m tall', { n: number(item.height_m) }),
     item.languages &&
-      item.languages +
-        ' Wikipedia language' +
-        (item.languages === 1 ? '' : 's'),
+      tp(item.languages, '{n} Wikipedia language', '{n} Wikipedia languages'),
     ...(item.distances?.map(
-      (d) => (d.from ?? '#' + d.rank) + ' · ' + number(d.metres) + ' m',
+      (d) =>
+        (d.from != null ? iso(d.from) : '#' + d.rank) +
+        ' · ' +
+        metres(d.metres),
     ) ?? []),
   ]
     .filter(Boolean)
@@ -87,13 +105,14 @@ function popup(item) {
   node.className = 'feature-popup'
   const name = document.createElement('b'),
     details = document.createElement('p')
-  name.textContent = item.name
+  name.textContent = placeTitle(item)
+  name.dir = 'auto'
   details.textContent = text(item.kind) + ' · ' + info(item)
   node.append(name, details)
   for (const [label, url] of [
     ['OpenStreetMap', item.osm && 'https://www.openstreetmap.org/' + item.osm],
     [
-      'Wikipedia',
+      t('Wikipedia'),
       item.article &&
         'https://en.wikipedia.org/wiki/' + encodeURIComponent(item.article),
     ],
@@ -117,8 +136,18 @@ function Editor({ types, sites, initial, save, close, target }) {
   const [range, setRange] = useState(
     typeof q.range === 'number' ? 'custom' : (q.range ?? 'auto'),
   )
-  const [term, setTerm] = useState(q.kind.replaceAll('_', ' '))
-  const clean = term.trim().toLowerCase().replaceAll(' ', '_')
+  const lang = useLanguage()
+  const [term, setTerm] = useState(() => kindInput(q.kind))
+  // Category names in either language map back to the canonical OSM
+  // identifiers.
+  const clean = kindFromText(term)
+  // A recognized category follows a language switch. Free text and the other
+  // fields stay as typed.
+  const [termLang, setTermLang] = useState(lang)
+  if (termLang !== lang) {
+    setTermLang(lang)
+    if (types.includes(clean)) setTerm(kindInput(clean))
+  }
   return (
     <form
       className="place-editor"
@@ -145,21 +174,21 @@ function Editor({ types, sites, initial, save, close, target }) {
     >
       {sites > 0 && (
         <label>
-          Reference for all searches
+          {t('Reference for all searches')}
           <select
-            aria-label="Reference for all searches"
+            aria-label={t('Reference for all searches')}
             value={anchor}
             onChange={(e) =>
               setAnchor(Number(e.target.value) || e.target.value)
             }
           >
-            <option value="results">All candidates</option>
+            <option value="results">{t('All candidates')}</option>
             {Array.from({ length: sites }, (_, i) => (
               <option key={i} value={i + 1}>
-                Candidate #{i + 1}
+                {t('Candidate #{n}', { n: i + 1 })}
               </option>
             ))}
-            <option value="city">Vancouver</option>
+            <option value="city">{t('Vancouver')}</option>
             {typeof target === 'string' &&
               !['results', 'city'].includes(target) && (
                 <option value={target}>{target}</option>
@@ -168,9 +197,10 @@ function Editor({ types, sites, initial, save, close, target }) {
         </label>
       )}
       <label>
-        Place type
+        {t('Place type')}
         <input
-          aria-label="Place type"
+          aria-label={t('Place type')}
+          dir={inputDir(term)}
           list="place-types"
           value={term}
           onFocus={(e) => e.target.select()}
@@ -179,52 +209,57 @@ function Editor({ types, sites, initial, save, close, target }) {
         />
       </label>
       <datalist id="place-types">
-        {types.map((t) => (
-          <option key={t} value={t.replaceAll('_', ' ')} />
+        {types.map((kind) => (
+          <option key={kind} value={kindInput(kind)} />
         ))}
       </datalist>
       {!types.includes(clean) && (
         <small>
           {types
-            .filter((t) => t.includes(clean))
+            .filter(
+              (kind) =>
+                kind.includes(clean) || kindLabels[kind]?.includes(term.trim()),
+            )
             .slice(0, 6)
-            .map((t) => (
+            .map((kind) => (
               <button
-                key={t}
+                key={kind}
                 type="button"
-                onClick={() => setTerm(t.replaceAll('_', ' '))}
+                onClick={() => setTerm(kindInput(kind))}
               >
-                {text(t)}
+                {text(kind)}
               </button>
             ))}{' '}
-          Choose a mapped category.
+          {t('Choose a mapped category.')}
         </small>
       )}
       <label>
-        Name or detail
+        {t('Name or detail')}
         <input
-          aria-label="Name or detail"
+          aria-label={t('Name or detail')}
+          dir={inputDir(q.name)}
           maxLength={90}
           value={q.name ?? ''}
-          placeholder="Any · e.g. sushi"
+          placeholder={t('Any · e.g. sushi')}
           onChange={(e) => patch({ name: e.target.value || undefined })}
         />
       </label>
       <label>
-        Near a named place
+        {t('Near a named place')}
         <input
-          aria-label="Near a named place"
+          aria-label={t('Near a named place')}
+          dir={inputDir(q.near)}
           maxLength={100}
           value={q.near ?? ''}
-          placeholder="Optional · e.g. Stanley Park"
+          placeholder={t('Optional · e.g. Stanley Park')}
           onChange={(e) => patch({ near: e.target.value || undefined })}
         />
       </label>
       <div className="place-fields">
         <label>
-          Order by
+          {t('Order by')}
           <select
-            aria-label="Place order"
+            aria-label={t('Place order')}
             value={q.sort}
             onChange={(e) => patch({ sort: e.target.value })}
           >
@@ -236,20 +271,20 @@ function Editor({ types, sites, initial, save, close, target }) {
                   !sites && !q.near && ['nearest', 'farthest'].includes(id)
                 }
               >
-                {label}
+                {t(label)}
               </option>
             ))}
           </select>
         </label>
         <label>
-          Results
+          {t('Results')}
           <input
             type="number"
             min={1}
             max={500}
-            aria-label="Place result limit"
+            aria-label={t('Place result limit')}
             value={q.limit ?? ''}
-            placeholder={q.sort === 'all' ? 'All' : '1'}
+            placeholder={q.sort === 'all' ? t('All') : '1'}
             onChange={(e) =>
               patch({ limit: Number(e.target.value) || undefined })
             }
@@ -260,9 +295,9 @@ function Editor({ types, sites, initial, save, close, target }) {
         <>
           <div className="place-fields">
             <label>
-              Search range
+              {t('Search range')}
               <select
-                aria-label="Place search range"
+                aria-label={t('Place search range')}
                 value={range}
                 onChange={(e) => {
                   const r = e.target.value
@@ -272,15 +307,15 @@ function Editor({ types, sites, initial, save, close, target }) {
                   })
                 }}
               >
-                <option value="auto">Automatic</option>
-                <option value="buffer">Analysis buffer</option>
-                <option value="city">Citywide</option>
-                <option value="custom">Custom</option>
+                <option value="auto">{t('Automatic')}</option>
+                <option value="buffer">{t('Analysis buffer')}</option>
+                <option value="city">{t('Citywide')}</option>
+                <option value="custom">{t('Custom')}</option>
               </select>
             </label>
             {range === 'custom' && (
               <label>
-                Metres
+                {t('Metres')}
                 <input
                   type="number"
                   value={q.range ?? ''}
@@ -301,16 +336,16 @@ function Editor({ types, sites, initial, save, close, target }) {
                 checked={!!q.perSite}
                 onChange={(e) => patch({ perSite: e.target.checked })}
               />
-              Rank separately for each site
+              {t('Rank separately for each site')}
             </label>
           )}
         </>
       )}
       <details className="place-criteria">
-        <summary>More filters</summary>
+        <summary>{t('More filters')}</summary>
         {sites > 0 && (
           <label>
-            Minimum distance (m)
+            {t('Minimum distance (m)')}
             <input
               type="number"
               min={0}
@@ -326,7 +361,7 @@ function Editor({ types, sites, initial, save, close, target }) {
           <div className="place-fields dimensions">
             {['minArea', 'maxArea'].map((k, i) => (
               <label key={k}>
-                {i ? 'Max' : 'Min'} area (m²)
+                {i ? t('Max area (m²)') : t('Min area (m²)')}
                 <input
                   type="number"
                   min={0}
@@ -341,7 +376,7 @@ function Editor({ types, sites, initial, save, close, target }) {
         )}
         {['tower', 'skyscraper'].includes(clean) && (
           <label>
-            Minimum height (m)
+            {t('Minimum height (m)')}
             <input
               type="number"
               min={clean === 'tower' ? 50 : 150}
@@ -354,20 +389,21 @@ function Editor({ types, sites, initial, save, close, target }) {
           </label>
         )}
         <small>
-          Area covers parks and 2015 building footprints. Height uses mapped
-          towers. Wikipedia coverage is an estimate of public recognition.
+          {t(
+            'Area covers parks and 2015 building footprints. Height uses mapped towers. Wikipedia coverage is an estimate of public recognition.',
+          )}
         </small>
       </details>
       <div className="line">
         <button type="button" onClick={close}>
-          Cancel
+          {t('Cancel')}
         </button>
         <button
           type="submit"
           className="place-go"
           disabled={!types.includes(clean)}
         >
-          Show on map
+          {t('Show on map')}
         </button>
       </div>
     </form>
@@ -386,6 +422,7 @@ export function PlaceExplorer({
   navigation,
   candidates,
 }) {
+  const lang = useLanguage()
   const [open, setOpen] = useState(false),
     [edit, setEdit] = useState(null)
   const refs = useRef(new Map())
@@ -406,6 +443,7 @@ export function PlaceExplorer({
       if (g.origin) {
         const label = document.createElement('span')
         label.textContent = g.origin.name
+        label.dir = 'auto'
         L.circleMarker([g.origin.lat, g.origin.lon], {
           radius: 9,
           color: '#5c4ae8',
@@ -452,7 +490,9 @@ export function PlaceExplorer({
               })
         ).addTo(group)
         const tag = document.createElement('span')
-        tag.textContent = p.name + (p.height_m ? ' · ' + p.height_m + ' m' : '')
+        tag.textContent =
+          placeTitle(p) + (p.height_m ? ' · ' + metres(p.height_m) : '')
+        tag.dir = 'auto'
         // Put a short list's labels on the side facing away from the sites.
         const nearest = candidates[p.distances?.[0]?.rank - 1]
         const left = nearest && nearest.lon > p.lon
@@ -476,7 +516,7 @@ export function PlaceExplorer({
       group.remove()
       refs.current.clear()
     }
-  }, [data, api])
+  }, [data, api, lang])
   const opened = useRef(null)
   useEffect(() => {
     if (!replay?.single || opened.current === replay || count !== 1) return
@@ -530,16 +570,20 @@ export function PlaceExplorer({
   const active = queries.length > 0
   const title = active
     ? data?.error
-      ? 'Unavailable'
+      ? t('Unavailable')
       : !data
-        ? 'Finding places…'
-        : count +
-          ' ' +
-          (queries.length === 1
-            ? queries[0].kind.replaceAll('_', ' ') +
+        ? t('Finding places…')
+        : queries.length === 1
+          ? isArabic()
+            ? text(queries[0].kind) +
+              ' · ' +
+              tp(count, '{n} match', '{n} matches')
+            : count +
+              ' ' +
+              queries[0].kind.replaceAll('_', ' ') +
               (count === 1 ? '' : ' matches')
-            : 'place results')
-    : 'Explore places'
+          : tp(count, '{n} place result', '{n} place results')
+    : t('Explore places')
   return (
     <div
       className={
@@ -554,7 +598,7 @@ export function PlaceExplorer({
       <div className="line">
         <button
           className="places-trigger"
-          aria-label="Explore places"
+          aria-label={t('Explore places')}
           aria-expanded={open}
           onClick={() => {
             setEdit(!active ? 0 : null)
@@ -566,7 +610,10 @@ export function PlaceExplorer({
           <ChevronDown size={14} />
         </button>
         {active && (
-          <button aria-label="Clear place searches" onClick={() => update([])}>
+          <button
+            aria-label={t('Clear place searches')}
+            onClick={() => update([])}
+          >
             <X size={15} />
           </button>
         )}
@@ -592,7 +639,7 @@ export function PlaceExplorer({
             />
           ) : (
             <>
-              {data?.error && <p>{data.error}</p>}
+              {data?.error && <p>{serverText(t(data.error))}</p>}
               {queries.map((q, i) => {
                 const g = groups[i]
                 return (
@@ -608,13 +655,17 @@ export function PlaceExplorer({
                         {text(q.kind)}
                       </b>
                       <button
-                        aria-label={'Edit ' + q.kind}
+                        aria-label={t('Edit {kind}', {
+                          kind: isArabic() ? text(q.kind) : q.kind,
+                        })}
                         onClick={() => setEdit(i)}
                       >
                         <SlidersHorizontal size={14} />
                       </button>
                       <button
-                        aria-label={'Remove ' + q.kind}
+                        aria-label={t('Remove {kind}', {
+                          kind: isArabic() ? text(q.kind) : q.kind,
+                        })}
                         onClick={() =>
                           update(queries.filter((_, j) => j !== i))
                         }
@@ -625,21 +676,31 @@ export function PlaceExplorer({
                     {g && (
                       <>
                         <small>
-                          {sorts[g.sort]} ·{' '}
-                          {g.range === 'city'
-                            ? typeof view.target === 'string' &&
-                              !['city', 'results'].includes(view.target)
-                              ? view.target
-                              : 'Citywide'
-                            : formatRadius(g.range)}{' '}
-                          · {g.items.length} of {g.matched}
+                          {t(sorts[g.sort])} ·{' '}
+                          {g.range === 'city' ? (
+                            typeof view.target === 'string' &&
+                            !['city', 'results'].includes(view.target) ? (
+                              <bdi>{view.target}</bdi>
+                            ) : (
+                              t('Citywide')
+                            )
+                          ) : (
+                            formatRadius(g.range)
+                          )}{' '}
+                          ·{' '}
+                          {t('{shown} of {matched}', {
+                            shown: g.items.length,
+                            matched: g.matched,
+                          })}
                         </small>
-                        {g.note && <p>{g.note}</p>}
+                        {g.note && <p>{serverText(g.note)}</p>}
                         <div className="place-hits">
                           {g.items.map((p, j) => (
                             <button key={j} onClick={() => locate(p)}>
                               <span>
-                                <strong>{p.name}</strong>
+                                <strong>
+                                  <bdi>{placeTitle(p)}</bdi>
+                                </strong>
                                 <small>{info(p)}</small>
                               </span>
                               <LocateFixed size={14} />
@@ -656,7 +717,7 @@ export function PlaceExplorer({
                   className="place-add"
                   onClick={() => setEdit(queries.length)}
                 >
-                  <Plus size={14} /> Add another search
+                  <Plus size={14} /> {t('Add another search')}
                 </button>
               )}
             </>

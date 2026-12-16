@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useRef } from 'react'
 import L from 'leaflet'
 import { Atlas } from './base'
 import { bearing, destination } from './streets'
+import { t } from './i18n.js'
 
 // Independent north-up reference. The embed exposes the requested starting
 // camera only. Never present this as a live position supplied by Google.
@@ -105,17 +106,19 @@ export default function Viewfinder({ point, heading, fov, aim, rank }) {
       <div
         ref={node}
         className="aim-map"
-        aria-label="Starting camera position and field of view"
-        title="Click to set the viewing direction"
+        aria-label={t('Starting camera position and field of view')}
+        title={t('Click to set the viewing direction')}
       />
-      <span className="view-origin">Starting viewpoint</span>
-      <span className="north">↑ N</span>
+      <span className="view-origin">{t('Starting viewpoint')}</span>
+      <span className="north">{t('↑ N')}</span>
       <span className="view-angle">
-        {heading}° · {fov}° FOV
+        {t('{heading}° · {fov}° FOV', { heading, fov })}
       </span>
       <div className="view-key">
-        <span>Camera</span>
-        {point.target && <span>{rank ? 'Site #' + rank : 'Target'}</span>}
+        <span>{t('Camera')}</span>
+        {point.target && (
+          <span>{rank ? t('Site #{n}', { n: rank }) : t('Target')}</span>
+        )}
       </div>
     </div>
   )

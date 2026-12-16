@@ -1,5 +1,21 @@
+/* Arabic glyphs only. Latin text keeps DM Sans and Manrope. */
+@font-face {
+  font-family: 'Sitewise Arabic';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  size-adjust: 108%;
+  src: url('../node_modules/@fontsource-variable/noto-sans-arabic/files/noto-sans-arabic-arabic-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1,
+    U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF,
+    U+FE70-FE74, U+FE76-FEFC;
+}
 :root {
-  font-family: 'DM Sans Variable', sans-serif;
+  --sans: 'DM Sans Variable', 'Sitewise Arabic', sans-serif;
+  --display: 'Manrope Variable', 'Sitewise Arabic', sans-serif;
+  font-family: var(--sans);
   color: #1b1f30;
   background: #fff;
   font-size: 14px;
@@ -10,6 +26,11 @@
   --tint: #efedff;
   --pad: 24px;
   --shadow: 0 2px 5px #20233a0c, 0 5px 18px #20233a0e;
+  /* Width of the phone map switch. Headers beneath it keep this space free. */
+  --switch-w: 80px;
+}
+html[lang='ar'] {
+  --switch-w: 96px;
 }
 * {
   box-sizing: border-box;
@@ -79,7 +100,7 @@ h1,
 h2,
 h3,
 .brand {
-  font-family: 'Manrope Variable', sans-serif;
+  font-family: var(--display);
 }
 h1 {
   font-size: 22px;
@@ -146,7 +167,9 @@ header {
 header {
   height: 72px;
   flex-shrink: 0;
-  padding: 0 26px 0 22px;
+  gap: 12px;
+  padding-block: 0;
+  padding-inline: 22px 26px;
   border-bottom: 1px solid var(--border);
   position: relative;
   z-index: 6;
@@ -168,12 +191,20 @@ header {
   background: var(--border);
   margin: 0 21px;
 }
+.brand-side,
+.selector,
+.city-btn {
+  min-width: 0;
+}
 .city-btn {
   font-size: 14px;
   font-weight: 600;
   color: #454b5a;
   gap: 8px;
   height: 36px;
+}
+.city-btn svg {
+  flex-shrink: 0;
 }
 .city-btn span {
   max-width: 142px;
@@ -218,6 +249,7 @@ header > .role {
 nav {
   gap: 18px;
   color: #4f5566;
+  flex-shrink: 0;
 }
 nav .divider {
   margin: 0 2px;
@@ -304,7 +336,7 @@ aside {
 .question {
   width: fit-content;
   max-width: 85%;
-  margin-left: auto;
+  margin-inline-start: auto;
   background: #efedff;
   color: #302953;
   font-size: 14.5px;
@@ -355,7 +387,7 @@ aside {
   gap: 9px;
 }
 .result-head h2 span {
-  font: 600 12px 'DM Sans Variable';
+  font: 600 12px var(--sans);
   padding: 2px 7px;
   background: #f0f1f6;
   color: #5a6070;
@@ -370,7 +402,7 @@ aside {
 .site {
   border: 1px solid var(--border);
   border-radius: 13px;
-  padding-right: 10px;
+  padding-inline-end: 10px;
   gap: 8px;
   margin: 9px 0;
   box-shadow: 0 1px 3px #1c234007;
@@ -385,10 +417,11 @@ aside {
 .row {
   gap: 12px;
   justify-content: flex-start;
-  text-align: left;
+  text-align: start;
   min-width: 0;
   flex: 1;
-  padding: 14px 0 14px 14px;
+  padding-block: 14px;
+  padding-inline: 14px 0;
 }
 .rank {
   display: grid;
@@ -433,7 +466,7 @@ aside {
   flex-shrink: 0;
   background: #e3f7ec;
   color: #10784d;
-  margin-left: auto;
+  margin-inline-start: auto;
   font-size: 13px;
   font-weight: 740;
   padding: 4px 8px;
@@ -469,7 +502,8 @@ aside {
   box-shadow:
     0 2px 8px #2325480c,
     0 0 0 3px #f8f8fb;
-  padding: 13px 12px 10px 15px;
+  padding-block: 13px 10px;
+  padding-inline: 15px 12px;
 }
 .composer:focus-within,
 .search:focus-within {
@@ -563,9 +597,9 @@ aside {
 }
 .map-controls {
   position: absolute;
-  left: 23px;
+  inset-inline-start: 23px;
   top: 22px;
-  right: 23px;
+  inset-inline-end: 23px;
   pointer-events: none;
   gap: 12px;
   align-items: flex-start;
@@ -642,11 +676,11 @@ aside {
   padding: 10px;
 }
 .dropdown > button svg:last-child:not(:first-child) {
-  margin-left: auto;
+  margin-inline-start: auto;
   color: var(--accent);
 }
 .layers {
-  right: 0;
+  inset-inline-end: 0;
   width: 258px;
 }
 .layers .line button {
@@ -662,7 +696,7 @@ aside {
   border: 1px solid #c6cad7;
   width: 16px;
   height: 16px;
-  margin-left: auto;
+  margin-inline-start: auto;
   border-radius: 5px;
 }
 .tick.checked {
@@ -690,7 +724,7 @@ aside {
 .map-tools {
   position: absolute;
   bottom: 42px;
-  right: 22px;
+  inset-inline-end: 22px;
   display: grid;
   gap: 11px;
 }
@@ -706,7 +740,7 @@ aside {
 }
 .legend {
   position: absolute;
-  left: 23px;
+  inset-inline-start: 23px;
   bottom: 43px;
   padding: 12px 15px;
   gap: 18px;
@@ -737,7 +771,7 @@ aside {
 .attribution {
   position: absolute;
   bottom: 0;
-  right: 0;
+  inset-inline-end: 0;
   font-size: 10px;
   background: #ffffffbe;
   padding: 3px 6px;
@@ -970,7 +1004,7 @@ dialog::backdrop {
 }
 .metrics svg {
   position: absolute;
-  right: 12px;
+  inset-inline-end: 12px;
   color: #7462d5;
 }
 .metrics b {
@@ -1067,7 +1101,7 @@ table {
   font-size: 13px;
   border-collapse: collapse;
   width: 100%;
-  text-align: left;
+  text-align: start;
 }
 td,
 th {
@@ -1137,11 +1171,11 @@ th {
     width: 220px;
   }
   .map-controls {
-    left: 16px;
-    right: 16px;
+    inset-inline-start: 16px;
+    inset-inline-end: 16px;
   }
   .legend {
-    left: 16px;
+    inset-inline-start: 16px;
   }
   .city-btn span {
     max-width: 115px;
@@ -1160,15 +1194,15 @@ th {
   .legend {
     gap: 10px;
     font-size: 11px;
-    left: 11px;
+    inset-inline-start: 11px;
     padding: 10px;
   }
   .map-tools {
-    right: 12px;
+    inset-inline-end: 12px;
   }
   .map-controls {
-    left: 10px;
-    right: 10px;
+    inset-inline-start: 10px;
+    inset-inline-end: 10px;
   }
   .search {
     width: 175px;
@@ -1214,7 +1248,7 @@ th {
     height: 17px;
   }
   .city-btn span {
-    max-width: 105px;
+    max-width: 160px;
   }
   aside {
     width: 100%;
@@ -1230,13 +1264,19 @@ th {
   }
   .mobile-switch {
     display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     position: absolute;
-    right: 14px;
+    inset-inline-end: var(--pad);
     top: 72px;
+    min-width: var(--switch-w);
+    height: 34px;
+    white-space: nowrap;
     background: #211f3a;
     border-radius: 18px;
     color: white;
-    padding: 8px 14px;
+    padding: 0 14px;
     z-index: 5;
     font-size: 12px;
   }
@@ -1246,15 +1286,30 @@ th {
   .side-head {
     padding-block: 14px;
   }
+  .side-head > .line {
+    gap: 8px;
+    min-height: 34px;
+    margin-inline-end: calc(var(--switch-w) + 10px);
+  }
   .side-head .inline {
-    margin-right: 83px;
     gap: 6px;
+    flex-shrink: 0;
+  }
+  .side-head h1 {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
   .side-head h1 {
     font-size: 20px;
   }
   .details > .line:first-child {
-    margin-right: 90px;
+    margin-inline-end: calc(var(--switch-w) + 10px);
+    min-height: 34px;
+  }
+  .details > .line:first-child > button {
+    min-height: 32px;
   }
   .details {
     padding-top: 14px;
@@ -1268,8 +1323,8 @@ th {
   .show-map .mobile-switch {
     top: auto;
     bottom: 40px;
-    left: 14px;
-    right: auto;
+    inset-inline-start: 14px;
+    inset-inline-end: auto;
   }
   .legend {
     display: none;
@@ -1277,8 +1332,15 @@ th {
   .map-controls {
     top: 12px;
   }
+  .search-wrap {
+    flex: 0 1 250px;
+    min-width: 0;
+  }
   .search {
-    width: min(56vw, 250px);
+    width: 100%;
+  }
+  .layer-wrap {
+    flex-shrink: 0;
   }
   .search-wrap .dropdown {
     width: 235px;
@@ -1301,7 +1363,7 @@ th {
   }
   .row {
     gap: 10px;
-    padding-left: 10px;
+    padding-inline-start: 10px;
   }
   .feed {
     padding-top: 15px;
@@ -1312,14 +1374,15 @@ th {
   .results {
     margin-top: 18px;
   }
+  /* Keep the area list on screen wherever the city button sits. */
   .areas {
-    left: -100px;
+    position: fixed;
+    top: 54px;
+    inset-inline-start: 8px;
+    width: min(255px, calc(100vw - 16px));
   }
 }
 @media (max-width: 375px) {
-  .city-btn span {
-    max-width: 74px;
-  }
   .modal-content .inline {
     flex-wrap: wrap;
   }
@@ -1331,7 +1394,7 @@ th {
   width: 100%;
   background: #f3f1ff;
   padding: 13px;
-  text-align: left;
+  text-align: start;
   color: #4937d4;
   border-radius: 12px;
   justify-content: flex-start;
@@ -1345,7 +1408,7 @@ th {
   font-weight: 460;
 }
 .explore svg:last-child {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .context {
   margin-top: 12px;
@@ -1353,7 +1416,7 @@ th {
 .place-row {
   display: flex;
   justify-content: flex-start;
-  text-align: left;
+  text-align: start;
   width: 100%;
   padding: 12px 0;
   gap: 9px;
@@ -1369,7 +1432,7 @@ th {
   border-radius: 10px;
 }
 .place-row > small {
-  margin-left: auto;
+  margin-inline-start: auto;
   white-space: nowrap;
 }
 .context .outline,
@@ -1401,7 +1464,7 @@ th {
 .context-key {
   position: absolute;
   bottom: 40px;
-  left: 18px;
+  inset-inline-start: 18px;
   max-width: calc(100% - 100px);
   display: flex;
   gap: 7px 14px;
@@ -1434,7 +1497,7 @@ th {
 }
 @media (max-width: 750px) {
   .context-key {
-    left: 10px;
+    inset-inline-start: 10px;
     bottom: 90px;
     max-width: calc(100% - 80px);
     gap: 7px 10px;
@@ -1460,7 +1523,7 @@ th {
   display: block;
   text-overflow: ellipsis;
   overflow: hidden;
-  padding-left: 1px;
+  padding-inline-start: 1px;
 }
 
 .agent span.offline {
@@ -1500,7 +1563,7 @@ th {
 .welcome button {
   display: flex;
   width: 100%;
-  text-align: left;
+  text-align: start;
   padding: 15px 14px;
   gap: 12px;
   line-height: 1.45;
@@ -1517,7 +1580,7 @@ th {
   color: var(--accent);
 }
 .welcome button svg:last-child {
-  margin-left: auto;
+  margin-inline-start: auto;
   color: #848a9a;
 }
 .search-summary {
@@ -1570,7 +1633,7 @@ th {
   border-radius: 8px;
   background: var(--tint);
   padding: 5px 8px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .radius-control i {
   height: 12px;
@@ -1689,7 +1752,7 @@ th {
   color: var(--muted);
   gap: 6px;
   font-weight: 580;
-  text-align: left;
+  text-align: start;
 }
 .activity > button:first-child small {
   color: #84899b;
@@ -1713,9 +1776,11 @@ th {
   font-weight: 660;
 }
 .activity-list {
-  padding: 2px 0 3px 11px;
-  border-left: 1px solid #dcd8fb;
-  margin: 5px 0 12px 3px;
+  padding-block: 2px 3px;
+  padding-inline: 11px 0;
+  border-inline-start: 1px solid #dcd8fb;
+  margin-block: 5px 12px;
+  margin-inline: 3px 0;
   animation: chat-in 0.2s ease both;
 }
 .tool-step {
@@ -1756,7 +1821,8 @@ th {
 }
 .streaming > p:after {
   content: '';
-  margin: 0 0 1px 4px;
+  margin-block: 0 1px;
+  margin-inline: 4px 0;
 }
 .activity-list .inspect-call {
   font-size: 12px;
@@ -1823,7 +1889,7 @@ th {
 .past-view button {
   color: var(--accent);
   font-weight: 680;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .results {
   margin-top: 17px;
@@ -1936,7 +2002,7 @@ th {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  text-align: left;
+  text-align: start;
   font-size: 12.5px;
   color: #70768a;
   font-weight: 450;
@@ -1955,7 +2021,7 @@ th {
 .competitor-key {
   position: absolute;
   top: 78px;
-  left: 23px;
+  inset-inline-start: 23px;
   max-width: calc(100% - 46px);
   z-index: 2;
   overflow: hidden;
@@ -1972,7 +2038,7 @@ th {
 .competitor-key .line .rival-count {
   color: #43495b;
   font-weight: 600;
-  padding-left: 13px;
+  padding-inline-start: 13px;
 }
 .rival-list {
   border-top: 1px solid var(--border);
@@ -1995,7 +2061,7 @@ th {
   gap: 3px;
   border-top: 1px solid #f0efeb;
   font-size: 13px;
-  text-align: left;
+  text-align: start;
   width: 100%;
   padding: 10px 13px;
 }
@@ -2033,9 +2099,7 @@ th {
 .rival-dot > span {
   position: absolute;
   white-space: nowrap;
-  font:
-    700 11px/20px 'DM Sans Variable',
-    sans-serif;
+  font: 700 11px/20px var(--sans);
   letter-spacing: -0.1px;
   text-align: center;
   text-overflow: ellipsis;
@@ -2058,7 +2122,7 @@ th {
 @media (max-width: 750px) {
   .competitor-key {
     top: 67px;
-    left: 10px;
+    inset-inline-start: 10px;
     max-width: calc(100vw - 20px);
   }
 }
@@ -2066,7 +2130,7 @@ th {
 .other-places {
   position: absolute;
   bottom: 90px;
-  left: 14px;
+  inset-inline-start: 14px;
   padding: 10px 12px;
   color: var(--accent);
   font-size: 12.5px;
@@ -2074,8 +2138,8 @@ th {
 
 .map-overlays {
   position: absolute;
-  left: 22px;
-  right: 78px;
+  inset-inline-start: 22px;
+  inset-inline-end: 78px;
   bottom: 102px;
   display: flex;
   flex-wrap: wrap;
@@ -2113,8 +2177,8 @@ th {
 }
 @media (max-width: 750px) {
   .map-overlays {
-    left: 8px;
-    right: 60px;
+    inset-inline-start: 8px;
+    inset-inline-end: 60px;
     bottom: 92px;
     max-height: 81px;
     flex-wrap: nowrap;
@@ -2127,7 +2191,7 @@ th {
 
 .place-panel {
   position: absolute;
-  right: 23px;
+  inset-inline-end: 23px;
   top: 78px;
   z-index: 2;
   max-width: calc(100% - 46px);
@@ -2159,10 +2223,11 @@ th {
 }
 .places-trigger svg:last-child,
 .place-body .line b {
-  margin-right: auto;
+  margin-inline-end: auto;
 }
 .places-trigger svg:last-child {
-  margin: 0 0 0 auto;
+  margin-block: 0;
+  margin-inline: auto 0;
 }
 .place-body {
   overflow: auto;
@@ -2208,7 +2273,7 @@ th {
 .place-hits button {
   font-size: 13px;
   justify-content: space-between;
-  text-align: left;
+  text-align: start;
   padding: 9px 5px;
   width: 100%;
   gap: 10px;
@@ -2285,7 +2350,7 @@ th {
 @media (max-width: 1000px) {
   .place-panel {
     top: 78px;
-    right: 12px;
+    inset-inline-end: 12px;
   }
   .place-panel.with-rivals {
     top: 132px;
@@ -2294,7 +2359,7 @@ th {
 @media (max-width: 750px) {
   .place-panel {
     top: 66px;
-    right: 10px;
+    inset-inline-end: 10px;
   }
   .place-panel.with-rivals {
     top: 125px;
@@ -2335,13 +2400,13 @@ th {
   border: 1px solid var(--edge);
   border-radius: 12px;
   min-height: 54px;
-  text-align: left;
+  text-align: start;
   transition:
     background 0.16s,
     border-color 0.16s;
 }
 .turn .answer-action {
-  margin-left: 40px;
+  margin-inline-start: 40px;
   width: calc(100% - 40px);
 }
 .answer-action.action-competitor {
@@ -2390,7 +2455,7 @@ th {
   margin-top: 2px;
 }
 .turn .turn-actions {
-  margin-left: 40px;
+  margin-inline-start: 40px;
 }
 .answer-action + .turn-actions {
   margin-top: 7px;
@@ -2446,7 +2511,7 @@ th {
 @media (max-width: 430px), (min-width: 751px) and (max-width: 1100px) {
   .turn .answer-action,
   .turn .turn-actions {
-    margin-left: 0;
+    margin-inline-start: 0;
     width: 100%;
   }
 }
@@ -2473,7 +2538,7 @@ th {
 }
 .flow-panel {
   position: absolute;
-  left: 22px;
+  inset-inline-start: 22px;
   bottom: 40px;
   width: 282px;
   max-width: calc(100% - 92px);
@@ -2508,7 +2573,7 @@ th {
   font-weight: 740;
 }
 .flow-header > span {
-  margin-left: auto;
+  margin-inline-start: auto;
   font-size: 11px;
   color: var(--muted);
 }
@@ -2567,7 +2632,7 @@ th {
 }
 .flow-search span {
   flex: 1;
-  text-align: left;
+  text-align: start;
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
@@ -2618,13 +2683,13 @@ th {
   width: 100%;
   font-size: 12px;
   gap: 7px;
-  text-align: left;
+  text-align: start;
   justify-content: flex-start;
   padding: 8px 3px;
   border-top: 1px solid #edf0f4;
 }
 .flow-list button > b {
-  margin-left: auto;
+  margin-inline-start: auto;
   color: #06695e;
 }
 .flow-list small,
@@ -2683,13 +2748,13 @@ th {
   display: grid;
   grid-template-columns: 1.45fr 1fr 1fr;
   align-items: center;
-  text-align: right;
+  text-align: end;
   gap: 3px;
   padding: 6px;
   border-radius: 7px;
 }
 .peak-table > div > :first-child {
-  text-align: left;
+  text-align: start;
   min-width: 0;
 }
 .peak-table a {
@@ -2731,7 +2796,7 @@ th {
 }
 @media (max-width: 1000px) {
   .flow-panel {
-    left: 12px;
+    inset-inline-start: 12px;
   }
   .flow-panel.expanded {
     max-height: calc(100% - 126px);
@@ -2740,7 +2805,7 @@ th {
 @media (max-width: 750px) {
   .flow-panel {
     bottom: 90px;
-    left: 10px;
+    inset-inline-start: 10px;
     max-width: calc(100% - 72px);
     padding: 10px;
   }
@@ -2853,7 +2918,7 @@ th {
 .city-bar {
   position: absolute;
   z-index: 4;
-  left: 20px;
+  inset-inline-start: 20px;
 }
 .street-search {
   top: 18px;
@@ -2879,7 +2944,7 @@ th {
 .street-search > button {
   width: 100%;
   justify-content: flex-start;
-  text-align: left;
+  text-align: start;
 }
 .street-search > button:hover {
   background: var(--tint);
@@ -2965,9 +3030,7 @@ th {
   color: white;
   border: 2px solid white;
   box-shadow: 0 2px 8px #27264242;
-  font:
-    700 14px 'DM Sans Variable',
-    sans-serif;
+  font: 700 14px var(--sans);
 }
 .city-scene .city-pin:hover {
   color: white;
@@ -3014,12 +3077,12 @@ th {
   color: #26293b;
   gap: 5px;
   font-size: 14px;
-  padding-right: 20px;
+  padding-inline-end: 20px;
 }
 .city-dismiss {
   position: absolute;
   top: 8px;
-  right: 7px;
+  inset-inline-end: 7px;
 }
 .city-key {
   display: flex;
@@ -3035,7 +3098,7 @@ th {
   height: 9px;
   border-radius: 3px;
   background: #89aac4;
-  margin-right: 4px;
+  margin-inline-end: 4px;
 }
 .city-key span:nth-child(2):before {
   background: #b2c7da;
@@ -3048,7 +3111,7 @@ th {
   .street-card,
   .city-info,
   .city-bar {
-    left: 10px;
+    inset-inline-start: 10px;
   }
   .street-search,
   .city-bar {
@@ -3096,6 +3159,9 @@ th {
   align-items: center;
   gap: 8px;
 }
+.site-actions {
+  flex-wrap: wrap;
+}
 .site-actions .outline {
   margin: 0;
   padding: 9px 12px;
@@ -3112,9 +3178,7 @@ th {
   border-radius: 8px;
   color: #47516a;
   padding: 8px;
-  font:
-    600 12px 'DM Sans Variable',
-    sans-serif;
+  font: 600 12px var(--sans);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -3144,7 +3208,7 @@ th {
 .street-card {
   margin: 0;
   top: auto;
-  right: auto;
+  inset-inline-end: auto;
   width: 345px;
   container-type: inline-size;
 }
@@ -3153,7 +3217,7 @@ th {
   padding: 12px 14px;
 }
 .street-actions .open-maps {
-  margin-right: auto;
+  margin-inline-end: auto;
   font-size: 12px;
   font-weight: 640;
   text-decoration: none;
@@ -3201,25 +3265,23 @@ th {
   border-radius: 6px;
   background: #fffffff2;
   padding: 4px 6px;
-  font:
-    650 11px 'DM Sans Variable',
-    sans-serif;
+  font: 650 11px var(--sans);
 }
 .viewfinder .north {
   top: 7px;
-  right: 7px;
+  inset-inline-end: 7px;
 }
 .view-origin {
   top: 7px;
-  left: 7px;
+  inset-inline-start: 7px;
 }
 .view-angle {
   bottom: 7px;
-  right: 7px;
+  inset-inline-end: 7px;
 }
 .view-key {
   bottom: 7px;
-  left: 7px;
+  inset-inline-start: 7px;
 }
 .view-key span:before {
   content: '';
@@ -3228,7 +3290,7 @@ th {
   width: 8px;
   height: 8px;
   background: #136cc0;
-  margin-right: 4px;
+  margin-inline-end: 4px;
 }
 .view-key span + span:before {
   background: #6039e8;
@@ -3448,5 +3510,171 @@ th {
       max(10px, env(safe-area-inset-right))
       max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
     gap: 7px;
+  }
+}
+
+/* Language switch and right-to-left layout */
+.lang-toggle {
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 620;
+  color: #303547;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: #f2f3f7;
+}
+.lang-toggle span:lang(ar) {
+  font-family: 'Sitewise Arabic', var(--sans);
+  font-size: 14px;
+}
+@media (max-width: 750px) {
+  .lang-toggle {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .lang-toggle svg {
+    display: none;
+  }
+}
+html[lang='ar'] body {
+  line-height: 1.6;
+}
+/* Tracking breaks connected Arabic letters. */
+html[lang='ar'] *:not(.brand) {
+  letter-spacing: normal !important;
+}
+html[lang='ar'] small,
+html[lang='ar'] .note {
+  font-size: 12.5px;
+}
+[dir='rtl'] aside {
+  box-shadow: -2px 0 9px #1b1d320d;
+}
+/* Directional icons point the reading direction. Physical turns do not flip. */
+[dir='rtl']
+  :is(
+    .lucide-chevron-right,
+    .lucide-chevron-left,
+    .lucide-arrow-left,
+    .lucide-arrow-up-right,
+    .lucide-external-link
+  ) {
+  transform: scaleX(-1);
+}
+[dir='rtl'] .street-actions :is(.lucide-chevron-left, .lucide-chevron-right) {
+  transform: none;
+}
+/* Leaflet and MapLibre measure from the left edge. Keep their canvases LTR
+   and set direction again for text inside popups and labels. */
+.canvas,
+.aim-map,
+.city-canvas {
+  direction: ltr;
+}
+[dir='rtl'] :is(.leaflet-popup-content, .leaflet-tooltip) {
+  direction: rtl;
+  text-align: right;
+}
+[dir='rtl'] .leaflet-tooltip.place-label,
+[dir='rtl'] .place-label {
+  text-align: start;
+}
+code[dir='ltr'],
+pre[dir='ltr'] {
+  text-align: left;
+}
+
+/* Phone header and assistant toolbar. Every control stays visible: the
+   wordmark, labels and padding give way before any button does. */
+.lang-short {
+  display: none;
+}
+@media (max-width: 750px) {
+  nav button {
+    min-width: 32px;
+    justify-content: center;
+  }
+  .lang-toggle {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 440px) {
+  header {
+    gap: 8px;
+  }
+  .brand-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .brand {
+    flex-shrink: 0;
+  }
+  .brand-side > .divider {
+    margin-inline: 8px;
+  }
+  nav {
+    gap: 5px;
+  }
+}
+.title-short {
+  display: none;
+}
+/* Arabic labels run wider, so the History label folds into its icon sooner. */
+@media (max-width: 370px) {
+  .history-trigger span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .history-trigger {
+    min-width: 32px;
+    justify-content: center;
+  }
+  .side-head h1 {
+    font-size: 18px;
+  }
+}
+@media (max-width: 420px) {
+  html[lang='ar'] .history-trigger span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  html[lang='ar'] .history-trigger {
+    min-width: 32px;
+    justify-content: center;
+  }
+}
+@media (max-width: 345px) {
+  header {
+    padding-inline: 10px;
+  }
+  .brand-side > .divider {
+    display: none;
+  }
+  .city-btn {
+    margin-inline-start: 4px;
+  }
+  nav {
+    gap: 3px;
+  }
+  .lang-full,
+  .title-full {
+    display: none;
+  }
+  .lang-short,
+  .title-short {
+    display: inline;
   }
 }

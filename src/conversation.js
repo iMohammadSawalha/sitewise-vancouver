@@ -10,6 +10,7 @@ import {
 } from '../shared/map.js'
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { lines } from '../shared/lines'
+import { language } from './i18n.js'
 
 const key = 'sitewise-conversation-v1'
 const empty = { items: [], active: null }
@@ -322,6 +323,7 @@ export function useConversation(defaults) {
           config: c,
           view: activeView,
           message,
+          language: language(),
           previous: analysis?.results.map(({ id, address }) => ({
             id,
             address,

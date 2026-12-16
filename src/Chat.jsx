@@ -18,6 +18,7 @@ import {
   TriangleAlert,
 } from 'lucide-react'
 import { formatRadius } from './units'
+import { t, tp, num, iso, isArabic, inputDir } from './i18n.js'
 
 const actions = {
   set_map_view: ['Updating map layers', 'Map view updated'],
@@ -30,36 +31,44 @@ const actions = {
   compare_sites: ['Comparing candidates', 'Sites compared'],
   explain_score: ['Checking scoring factors', 'Score reviewed'],
 }
-const elapsed = (ms) => (ms / 1000).toFixed(1) + 's'
-const count = (n) => n.toLocaleString('en-CA')
+const elapsed = (ms) => (ms / 1000).toFixed(1) + t('s')
+const count = num
 function label(entry) {
   const { name, running, error, args, output } = entry
-  if (error) return 'Couldn’t complete ' + name
+  if (error) return t('Couldn’t complete {name}', { name })
   if (name === 'set_map_view' && !running) {
     if (output.flow && args.flow)
-      return output.flow.displayed + ' measured intersections'
+      return tp(
+        output.flow.displayed,
+        '{n} measured intersection',
+        '{n} measured intersections',
+      )
     if (output.selections?.length) {
       const total = output.selections.reduce((n, s) => n + s.displayed, 0)
-      return total + (total === 1 ? ' place result' : ' place results')
+      return tp(total, '{n} place result', '{n} place results')
     }
     const n = output.view.layers.length - (output.note ? 1 : 0)
-    return 'Map updated · ' + n + (n === 1 ? ' layer' : ' layers')
+    return t('Map updated') + ' · ' + tp(n, '{n} layer', '{n} layers')
   }
   if (name === 'map_competitors' && !running)
     return output.visible
-      ? output.places.length + ' possible competitors mapped'
-      : 'Competitor layer hidden'
+      ? tp(
+          output.places.length,
+          '{n} possible competitor mapped',
+          '{n} possible competitors mapped',
+        )
+      : t('Competitor layer hidden')
   if (name === 'rank_sites') {
     if (running)
-      return 'Ranking sites · ' + formatRadius(args.radius) + ' buffer'
-    return (
-      count(output.eligible) +
-      ' matched · ' +
-      output.ids.length +
-      ' shortlisted'
-    )
+      return t('Ranking sites · {radius} buffer', {
+        radius: formatRadius(args.radius),
+      })
+    return t('{matched} matched · {shortlisted} shortlisted', {
+      matched: count(output.eligible),
+      shortlisted: output.ids.length,
+    })
   }
-  return actions[name]?.[running ? 0 : 1] ?? name
+  return actions[name] ? t(actions[name][running ? 0 : 1]) : name
 }
 // A model summary is optional. Describe measured GIS work from the receipt
 // when there is no summary, without attributing this text to the model.
@@ -70,37 +79,54 @@ function searchSummary(turn) {
   if (!ranking || !turn.analysis) return ''
   const { area, radius, mode, business } = ranking.args
   const { total, eligible, results } = turn.analysis
-  const inventory =
-    mode === 'lease' ? 'storefronts' : mode === 'build' ? 'parcels' : 'sites'
   const scored =
     turn.analysis.orderBy === 'Highest traffic'
-      ? ' Ordered by observed peak-hour counts.'
+      ? ' ' + t('Ordered by observed peak-hour counts.')
       : turn.config.trafficWeight
-        ? ' Traffic contributes ' +
-          turn.config.trafficWeight +
-          '% of the score at the nearest measured intersection in range.'
+        ? ' ' +
+          t(
+            'Traffic contributes {n}% of the score at the nearest measured intersection in range.',
+            { n: turn.config.trafficWeight },
+          )
         : turn.analysis.orderBy === 'Farthest from competitors'
-          ? ' Ordered by distance to the nearest mapped rival.'
+          ? ' ' + t('Ordered by distance to the nearest mapped rival.')
           : results.length
-            ? ' Ranked matches using residents, storefront activity, rail access and possible rivals.'
+            ? ' ' +
+              t(
+                'Ranked matches using residents, storefront activity, rail access and possible rivals.',
+              )
             : ''
+  const vars = {
+    eligible: count(eligible),
+    total: count(total),
+  }
   return (
-    business +
+    t(business) +
     ' · ' +
-    area +
+    (area === 'All Vancouver' ? t(area) : iso(area)) +
     ' · ' +
-    formatRadius(radius) +
-    ' buffer. ' +
-    count(eligible) +
-    ' of ' +
-    count(total) +
+    t('{radius} buffer.', { radius: formatRadius(radius) }) +
     ' ' +
-    inventory +
-    ' matched.' +
+    (mode === 'lease'
+      ? t('{eligible} of {total} storefronts matched.', vars)
+      : mode === 'build'
+        ? t('{eligible} of {total} parcels matched.', vars)
+        : t('{eligible} of {total} sites matched.', vars)) +
     scored
   )
 }
+const hasArabic = (text) => /[\u0600-\u06FF]/.test(text ?? '')
 
+// Latin names and addresses inside Arabic text, such as "1130 Mainland St",
+// keep their own reading order when isolated.
+const latinRun =
+  /((?:\d+[ ,.-]*)*[A-Za-z\u00C0-\u024F][\w\u00C0-\u024F.'’&#/+-]*(?:[ ,-]+[\w\u00C0-\u024F.'’&#/+-]+)*)/
+function isolate(text, key) {
+  if (!hasArabic(text)) return text
+  return text
+    .split(latinRun)
+    .map((part, i) => (i % 2 ? <bdi key={key + '-' + i}>{part}</bdi> : part))
+}
 function Reply({ content }) {
   return (
     <p dir="auto">
@@ -108,7 +134,15 @@ function Reply({ content }) {
         .split(/(\*\*[^*]+\*\*)/g)
         .map((chunk, i) =>
           chunk.startsWith('**') ? (
-            <strong key={i}>{chunk.slice(2, -2)}</strong>
+            <strong key={i}>
+              {hasArabic(content) ? (
+                <bdi>{chunk.slice(2, -2)}</bdi>
+              ) : (
+                chunk.slice(2, -2)
+              )}
+            </strong>
+          ) : hasArabic(content) ? (
+            isolate(chunk, i)
           ) : (
             chunk
           ),
@@ -126,21 +160,25 @@ function Activity({ turn, live, inspect }) {
   }, [live, turn.at])
   const { trace, summary, reply, phase } = turn
   const last = trace.at(-1)
-  const description = summary?.trim() || searchSummary(turn)
+  // Reasoning summaries come from the model and may be English. In Arabic,
+  // prefer the measured search summary unless the model wrote Arabic.
+  const modelSummary =
+    isArabic() && !hasArabic(summary) && searchSummary(turn)
+      ? ''
+      : summary?.trim()
+  const description = modelSummary || searchSummary(turn)
   const status = reply
-    ? 'Writing answer'
+    ? t('Writing answer')
     : last?.running
       ? label(last)
       : phase === 'filters'
-        ? 'Updating locations'
+        ? t('Updating locations')
         : phase === 'review'
-          ? 'Reviewing results'
-          : 'Thinking'
+          ? t('Reviewing results')
+          : t('Thinking')
   const done =
-    'Activity' +
-    (trace.length
-      ? ' · ' + trace.length + (trace.length === 1 ? ' tool' : ' tools')
-      : '')
+    t('Activity') +
+    (trace.length ? ' · ' + tp(trace.length, '{n} tool', '{n} tools') : '')
   return (
     <div className={'activity' + (live ? ' live' : '')}>
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}>
@@ -175,20 +213,22 @@ function Activity({ turn, live, inspect }) {
           ))}
           {open && description && (
             <div className="summary-copy">
-              <b>{summary?.trim() ? 'Thinking summary' : 'Search summary'}</b>
+              <b>
+                {modelSummary ? t('Thinking summary') : t('Search summary')}
+              </b>
               <Reply content={description} />
             </div>
           )}
           {open && !summary?.trim() && !trace.length && (
             <small>
               {live
-                ? 'Waiting for Luna’s response…'
-                : 'Answered without a GIS tool call.'}
+                ? t('Waiting for Luna’s response…')
+                : t('Answered without a GIS tool call.')}
             </small>
           )}
           {open && !live && trace.length > 0 && (
             <button className="inspect-call" onClick={() => inspect(turn)}>
-              <Terminal size={14} /> Inspect tool inputs and outputs
+              <Terminal size={14} /> {t('Inspect tool inputs and outputs')}
             </button>
           )}
         </div>
@@ -243,13 +283,15 @@ function ResultsLink({ turn, restore, disabled }) {
             </span>
             <span className="action-text">
               <strong>
-                {mapOnly && action.accent === 'map' ? 'View map' : action.title}
+                {mapOnly && action.accent === 'map'
+                  ? t('View map')
+                  : action.title}
               </strong>
               {(action.detail || mapOnly) && (
                 <small>
                   {mapOnly && action.accent === 'map'
                     ? [action.title, action.detail].filter(Boolean).join(' · ')
-                    : action.detail || 'View map'}
+                    : action.detail || t('View map')}
                 </small>
               )}
             </span>
@@ -266,14 +308,12 @@ function ResultsLink({ turn, restore, disabled }) {
           >
             {sites || mapOnly ? <MapIcon size={14} /> : <History size={14} />}
             {edited
-              ? 'View edited map'
+              ? t('View edited map')
               : sites?.length
-                ? 'View ' +
-                  sites.length +
-                  (sites.length === 1 ? ' site' : ' sites')
+                ? tp(sites.length, 'View {n} site', 'View {n} sites')
                 : sites
-                  ? 'View search'
-                  : 'Resume here'}
+                  ? t('View search')
+                  : t('Resume here')}
             {sites && <span>· {formatRadius(turn.config.radius)}</span>}
           </button>
           {featured && (
@@ -281,10 +321,12 @@ function ResultsLink({ turn, restore, disabled }) {
               disabled={disabled}
               className="top-site"
               onClick={() => restore(turn, featured)}
-              title={'Open ' + featured.address}
+              title={t('Open {address}', { address: iso(featured.address) })}
             >
               <MapPin size={13} />
-              <span>{featured.address}</span>
+              <span>
+                <bdi>{featured.address}</bdi>
+              </span>
               <ArrowUpRight size={13} />
             </button>
           )}
@@ -303,8 +345,9 @@ export function Turn({ turn, live, restore, inspect, disabled }) {
         </div>
       ) : (
         <div className="manual-update">
-          <Check size={15} /> {live ? 'Updating results' : 'Updated results'} ·{' '}
-          {formatRadius(turn.config.radius)} buffer
+          <Check size={15} />{' '}
+          {live ? t('Updating results') : t('Updated results')} ·{' '}
+          {t('{radius} buffer', { radius: formatRadius(turn.config.radius) })}
         </div>
       )}
       <div className="answer">
@@ -352,8 +395,9 @@ export function HistoryList({
       <div className="type-search">
         <Search size={16} />
         <input
-          aria-label="Search history"
-          placeholder="Search messages or addresses"
+          aria-label={t('Search history')}
+          placeholder={t('Search messages or addresses')}
+          dir={inputDir(query)}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -361,24 +405,26 @@ export function HistoryList({
       <div className="archive-notice">
         {confirm ? (
           <>
-            <span>Delete all chat history on this device?</span>
-            <button onClick={() => setConfirm(false)}>Cancel</button>
+            <span>{t('Delete all chat history on this device?')}</span>
+            <button onClick={() => setConfirm(false)}>{t('Cancel')}</button>
             <button className="danger" onClick={clear}>
-              Delete
+              {t('Delete')}
             </button>
           </>
         ) : (
           <>
             <span>
               {unavailable
-                ? 'Storage unavailable · Session only'
-                : 'Recent searches on this device'}
+                ? t('Storage unavailable · Session only')
+                : t('Recent searches on this device')}
             </span>
-            <button onClick={() => setConfirm(true)}>Clear history</button>
+            <button onClick={() => setConfirm(true)}>
+              {t('Clear history')}
+            </button>
           </>
         )}
       </div>
-      {!matches.length && <p>No matching answers.</p>}
+      {!matches.length && <p>{t('No matching answers.')}</p>}
       {matches.map((turn) => (
         <section
           key={turn.id}
@@ -387,24 +433,30 @@ export function HistoryList({
           }
         >
           <div className="history-time">
-            {turn.id === journal.active && <b>Current · </b>}
-            {new Date(turn.at).toLocaleString(undefined, {
-              month: 'short',
-              day: 'numeric',
-              hour: 'numeric',
-              minute: '2-digit',
-            })}
+            {turn.id === journal.active && <b>{t('Current')} · </b>}
+            {new Date(turn.at).toLocaleString(
+              isArabic() ? 'ar-u-nu-latn' : undefined,
+              {
+                month: 'short',
+                day: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit',
+              },
+            )}
           </div>
-          <div className="msg user">
-            {turn.question || 'Updated filters · ' + turn.config.business}
+          <div className="msg user" dir="auto">
+            {turn.question ||
+              t('Updated filters') + ' · ' + t(turn.config.business)}
           </div>
           <div className="msg assistant">
             <Reply
               content={
                 turn.reply ||
-                'Updated results · ' +
-                  formatRadius(turn.config.radius) +
-                  ' buffer'
+                t('Updated results') +
+                  ' · ' +
+                  t('{radius} buffer', {
+                    radius: formatRadius(turn.config.radius),
+                  })
               }
             />
           </div>

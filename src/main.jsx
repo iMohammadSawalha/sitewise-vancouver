@@ -2,6 +2,16 @@ import { useLegacyTraffic } from './Traffic'
 import { changeView } from '../shared/map'
 import { trafficActive, defaultFlow } from '../shared/traffic'
 import { formatRadius } from './units.js'
+import {
+  t,
+  tp,
+  num,
+  iso,
+  serverText,
+  setLanguage,
+  useLanguage,
+  inputDir,
+} from './i18n.js'
 import { useConversation } from './conversation'
 import { Turn, HistoryList } from './Chat'
 import React, { useEffect, useLayoutEffect, useState, useRef } from 'react'
@@ -35,6 +45,7 @@ import {
   CircleHelp,
   Square,
   ShoppingCart,
+  Languages,
 } from 'lucide-react'
 import { MapView } from './Map'
 import {
@@ -89,26 +100,72 @@ function Welcome({ start, chat }) {
       <span className="spark">
         <Sparkles size={23} />
       </span>
-      <h2>What would you like to open?</h2>
+      <h2>{t('What would you like to open?')}</h2>
       <p>
         {chat
-          ? 'A business name is enough. I’ll map the top locations across Vancouver. You can narrow the results anytime.'
-          : 'Start with a Vancouver site search, then use Filters to adjust how locations are ranked. Chat is unavailable.'}
+          ? t(
+              'A business name is enough. I’ll map the top locations across Vancouver. You can narrow the results anytime.',
+            )
+          : t(
+              'Start with a Vancouver site search, then use Filters to adjust how locations are ranked. Chat is unavailable.',
+            )}
       </p>
-      <h3>{chat ? 'Try a question' : 'Explore a sample search'}</h3>
+      <h3>{chat ? t('Try a question') : t('Explore a sample search')}</h3>
       {(chat ? examples : sampleSearches).map(([Icon, prompt, sample]) => (
-        <button key={prompt} onClick={() => start(prompt, sample)}>
+        <button key={prompt} onClick={() => start(t(prompt), sample)}>
           <Icon size={18} />
-          <span>{prompt}</span>
+          <span>{t(prompt)}</span>
           <ChevronRight size={15} />
         </button>
       ))}
     </section>
   )
 }
+// Show the other language in its own script so either reader can find it.
+function LanguageToggle() {
+  const lang = useLanguage()
+  const next = lang === 'ar' ? 'en' : 'ar'
+  return (
+    <button
+      className="lang-toggle"
+      lang={next}
+      aria-label={lang === 'ar' ? 'English' : 'العربية'}
+      title={lang === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'}
+      onClick={() => setLanguage(next)}
+    >
+      <Languages size={18} />
+      <span className="lang-full">{lang === 'ar' ? 'English' : 'العربية'}</span>
+      <span className="lang-short" aria-hidden="true">
+        {lang === 'ar' ? 'EN' : 'عربي'}
+      </span>
+    </button>
+  )
+}
+function LanguageChoice() {
+  const lang = useLanguage()
+  return (
+    <div className="role" role="group" aria-label={t('Language')}>
+      {[
+        ['en', 'English'],
+        ['ar', 'العربية'],
+      ].map(([code, name]) => (
+        <button
+          key={code}
+          lang={code}
+          className={lang === code ? 'on' : ''}
+          aria-pressed={lang === code}
+          onClick={() => setLanguage(code)}
+        >
+          {name}
+        </button>
+      ))}
+    </div>
+  )
+}
 const isMapCommand = (t) =>
   !t.running && !t.error && ['set_map_view', 'map_competitors'].includes(t.name)
 function App({ meta }) {
+  const lang = useLanguage()
   const {
     config,
     analysis,
@@ -381,14 +438,20 @@ function App({ meta }) {
   const bookmark = (s, c = config) => (
     <button
       className={'bookmark ' + (isSaved(s) ? 'saved' : '')}
-      title={isSaved(s) ? 'Remove from saved' : 'Save site'}
-      aria-label={(isSaved(s) ? 'Unsave ' : 'Save ') + s.address}
+      title={isSaved(s) ? t('Remove from saved') : t('Save site')}
+      aria-label={
+        isSaved(s)
+          ? t('Unsave {address}', { address: iso(s.address) })
+          : t('Save {address}', { address: iso(s.address) })
+      }
       onClick={() => store(s, c)}
     >
       <Bookmark size={17} fill={isSaved(s) ? 'currentColor' : 'none'} />
     </button>
   )
   const setArea = (area) => patch({ area })
+  const areaName =
+    config.area === 'All Vancouver' ? t('Vancouver, BC') : t(config.area)
   const mode = (
     <div className="role">
       <button
@@ -396,11 +459,11 @@ function App({ meta }) {
         onClick={() => setAnalyst(false)}
       >
         <BriefcaseBusiness size={16} />
-        Business owner
+        {t('Business owner')}
       </button>
       <button className={analyst ? 'on' : ''} onClick={() => setAnalyst(true)}>
         <Layers size={16} />
-        GIS analyst
+        {t('GIS analyst')}
       </button>
     </div>
   )
@@ -414,26 +477,28 @@ function App({ meta }) {
       <header>
         <div className="brand-side">
           <div className="brand">
-            <img width="38" height="38" src="/logo.svg" />
-            Sitewise
+            <img width="38" height="38" src="/logo.svg" alt="" />
+            <span className="brand-name">Sitewise</span>
           </div>
           <div className="divider" />
           <div className="selector">
-            <button className="city-btn" onClick={() => toggle('area')}>
+            <button
+              className="city-btn"
+              title={areaName}
+              aria-haspopup="true"
+              aria-expanded={menu === 'area'}
+              onClick={() => toggle('area')}
+            >
               <MapPin size={17} />
-              <span>
-                {config.area === 'All Vancouver'
-                  ? 'Vancouver, BC'
-                  : config.area}
-              </span>
+              <span>{areaName}</span>
               <ChevronDown size={14} />
             </button>
             {menu === 'area' && (
               <div className="float dropdown areas">
-                <small>VANCOUVER, CANADA</small>
+                <small>{t('VANCOUVER, CANADA')}</small>
                 {['All Vancouver', ...meta.areas].map((a) => (
                   <button key={a} onClick={() => setArea(a)}>
-                    {a}
+                    {t(a)}
                     {config.area === a && <Check size={14} />}
                   </button>
                 ))}
@@ -443,22 +508,27 @@ function App({ meta }) {
         </div>
         {mode}
         <nav>
-          <button className="saved-nav" onClick={() => setModal('saved')}>
+          <LanguageToggle />
+          <button
+            className="saved-nav"
+            aria-label={t('Saved')}
+            onClick={() => setModal('saved')}
+          >
             <Bookmark size={18} />
-            <span>Saved</span>
+            <span>{t('Saved')}</span>
             {saved.length > 0 && <b>{saved.length}</b>}
           </button>
           <div className="divider" />
           <button
-            title="Project guide"
-            aria-label="Project guide"
+            title={t('Project guide')}
+            aria-label={t('Project guide')}
             onClick={() => setModal('guide')}
           >
             <CircleHelp size={20} />
           </button>
           <button
-            title="Settings"
-            aria-label="Settings"
+            title={t('Settings')}
+            aria-label={t('Settings')}
             onClick={() => setModal('settings')}
           >
             <Settings size={19} />
@@ -510,20 +580,24 @@ function App({ meta }) {
             <>
               <div className="side-head">
                 <div className="line">
-                  <h1>Site assistant</h1>
+                  <h1>
+                    <span className="title-full">{t('Site assistant')}</span>
+                    <span className="title-short">{t('Assistant')}</span>
+                  </h1>
                   <div className="inline">
                     <button
                       className="history-trigger"
                       disabled={!journal.items.length || busy}
-                      title="Chat history"
-                      aria-label="Chat history"
+                      title={t('Chat history')}
+                      aria-label={t('Chat history')}
                       onClick={() => setModal('history')}
                     >
-                      <History size={16} /> History
+                      <History size={16} /> <span>{t('History')}</span>
                     </button>
                     <button
-                      title="Start a new chat"
-                      aria-label="Reset analysis"
+                      className="new-chat"
+                      title={t('Start a new chat')}
+                      aria-label={t('Reset analysis')}
                       onClick={() => resetSearch()}
                     >
                       <SquarePen size={18} />
@@ -533,19 +607,21 @@ function App({ meta }) {
                 {preview && (
                   <div className="search-summary">
                     <span>
-                      {displayConfig.business} ·{' '}
+                      {t(displayConfig.business)} ·{' '}
                       {displayConfig.mode === 'lease'
-                        ? 'Lease'
+                        ? t('Lease')
                         : displayConfig.mode === 'build'
-                          ? 'New construction'
-                          : 'All sites'}
+                          ? t('New construction')
+                          : t('All sites')}
                     </span>
                     <button
                       className="radius-control"
-                      aria-label={
-                        'Change buffer radius, currently ' +
-                        formatRadius(displayConfig.radius)
-                      }
+                      aria-label={t(
+                        'Change buffer radius, currently {radius}',
+                        {
+                          radius: formatRadius(displayConfig.radius),
+                        },
+                      )}
                       onClick={() => setModal('filters')}
                       disabled={busy}
                     >
@@ -553,7 +629,7 @@ function App({ meta }) {
                       {formatRadius(displayConfig.radius)}
                     </button>
                     <button onClick={() => setModal('filters')} disabled={busy}>
-                      <SlidersHorizontal size={15} /> Filters
+                      <SlidersHorizontal size={15} /> {t('Filters')}
                       {filterCount > 0 ? ' (' + filterCount + ')' : ''}
                     </button>
                   </div>
@@ -563,9 +639,9 @@ function App({ meta }) {
                 journal.active !== journal.items.at(-1)?.id &&
                 !busy && (
                   <div className="past-view">
-                    <History size={14} /> Viewing an earlier answer{' '}
+                    <History size={14} /> {t('Viewing an earlier answer')}{' '}
                     <button onClick={() => restore(journal.items.at(-1))}>
-                      Latest <ChevronRight size={14} />
+                      {t('Latest')} <ChevronRight size={14} />
                     </button>
                   </div>
                 )}
@@ -582,15 +658,16 @@ function App({ meta }) {
                   <div className="lab-bar">
                     <button onClick={() => setModal('trace')}>
                       <Terminal size={15} />
-                      MCP log ({(pending?.trace ?? trace).length})
+                      {t('MCP log')} ({(pending?.trace ?? trace).length})
                     </button>
                     <button onClick={() => setModal('guide')}>
                       <BookOpen size={15} />
-                      QGIS workflow
+                      {t('QGIS workflow')}
                     </button>
                     <button
                       disabled={!analysis || busy}
-                      title="Export ranked sites"
+                      title={t('Export ranked sites')}
+                      aria-label={t('Export ranked sites')}
                       onClick={() => download(analysis)}
                     >
                       <Download size={16} />
@@ -622,20 +699,23 @@ function App({ meta }) {
                         className="trace"
                         onClick={() => setModal('trace')}
                       >
-                        {analysis && trace.some((t) => t.name === 'rank_sites')
-                          ? 'Analyzed ' +
-                            analysis.total.toLocaleString('en-CA') +
-                            (analysis.config.mode === 'lease'
-                              ? ' storefronts'
+                        {analysis && trace.some((s) => s.name === 'rank_sites')
+                          ? (analysis.config.mode === 'lease'
+                              ? t('Analyzed {n} storefronts', {
+                                  n: num(analysis.total),
+                                })
                               : analysis.config.mode === 'build'
-                                ? ' parcels'
-                                : ' sites') +
+                                ? t('Analyzed {n} parcels', {
+                                    n: num(analysis.total),
+                                  })
+                                : t('Analyzed {n} sites', {
+                                    n: num(analysis.total),
+                                  })) +
                             (analysis.eligible < analysis.total
                               ? ' · ' +
-                                analysis.eligible.toLocaleString('en-CA') +
-                                ' matched'
+                                t('{n} matched', { n: num(analysis.eligible) })
                               : '')
-                          : 'Analysis details'}
+                          : t('Analysis details')}
                         <ChevronRight size={14} />
                       </button>
                     )}
@@ -643,13 +723,13 @@ function App({ meta }) {
                       <div className="results">
                         <div className="line result-head">
                           <h2>
-                            Top locations <span>{result.length}</span>
+                            {t('Top locations')} <span>{result.length}</span>
                           </h2>
                           <div className="inline result-tools">
                             {result.length > 0 && (
                               <button
                                 className="flow-quick"
-                                aria-label="Traffic"
+                                aria-label={t('Traffic')}
                                 aria-pressed={!!view.flow}
                                 onClick={() => {
                                   const mobile = window.innerWidth <= 750
@@ -671,7 +751,7 @@ function App({ meta }) {
                                   if (mobile) setMobileMap(true)
                                 }}
                               >
-                                <Footprints size={15} /> Traffic
+                                <Footprints size={15} /> {t('Traffic')}
                               </button>
                             )}
                             <button
@@ -679,7 +759,7 @@ function App({ meta }) {
                               disabled={!result.length}
                             >
                               <ChartNoAxesColumn size={15} />
-                              Compare
+                              {t('Compare')}
                             </button>
                           </div>
                         </div>
@@ -687,31 +767,35 @@ function App({ meta }) {
                           analysis.orderBy === 'Farthest from competitors' &&
                           analysis.mappedRivals > 0 && (
                             <p className="note">
-                              Farthest from competitors first
+                              {t('Farthest from competitors first')}
                             </p>
                           )}
                         {config.orderBy === 'Farthest from competitors' &&
                           analysis.mappedRivals === 0 && (
                             <p className="note">
-                              No competitor names matched. Showing suitability
-                              order.
+                              {t(
+                                'No competitor names matched. Showing suitability order.',
+                              )}
                             </p>
                           )}
                         {trafficActive(config) && (
                           <p className="traffic-note">
-                            {config.trafficPeriod} · {config.trafficMode}
+                            {t(config.trafficPeriod)} · {t(config.trafficMode)}
                             {config.trafficWeight > 0
-                              ? ' · ' + config.trafficWeight + '% of score'
+                              ? ' · ' +
+                                t('{n}% of score', { n: config.trafficWeight })
                               : ''}
                             {config.orderBy === 'Highest traffic'
-                              ? ' · Highest first'
+                              ? ' · ' + t('Highest first')
                               : ''}
                             <br />
-                            {(
-                              analysis.excluded.trafficMissing ?? 0
-                            ).toLocaleString('en-CA')}{' '}
-                            sites excluded without counts inside{' '}
-                            {formatRadius(config.radius)}.
+                            {t(
+                              '{n} sites excluded without counts inside {radius}.',
+                              {
+                                n: num(analysis.excluded.trafficMissing ?? 0),
+                                radius: formatRadius(config.radius),
+                              },
+                            )}
                           </p>
                         )}
                         {result.map((s, i) => (
@@ -730,40 +814,63 @@ function App({ meta }) {
                             >
                               <span className="rank">{i + 1}</span>
                               <span className="location">
-                                <strong>{s.address}</strong>
+                                <strong>
+                                  <bdi>{s.address}</bdi>
+                                </strong>
                                 <small>
-                                  {s.mode === 'lease' ? 'Storefront' : 'Parcel'}{' '}
-                                  · {s.area}
-                                  {analyst
-                                    ? ' · ' + s.zone
-                                    : s.rule.status === 'Needs review'
-                                      ? ' · Check zoning'
-                                      : ' '}
+                                  {s.mode === 'lease'
+                                    ? t('Storefront')
+                                    : t('Parcel')}{' '}
+                                  · <bdi>{s.area}</bdi>
+                                  {analyst ? (
+                                    <>
+                                      {' · '}
+                                      <bdi>{s.zone}</bdi>
+                                    </>
+                                  ) : s.rule.status === 'Needs review' ? (
+                                    ' · ' + t('Check zoning')
+                                  ) : (
+                                    ' '
+                                  )}
                                 </small>
                                 <small>
-                                  {s.people.toLocaleString('en-CA')} residents ·{' '}
-                                  {Math.round(s.transit)} m to rail
+                                  {t(
+                                    '{people} residents · {metres} m to rail',
+                                    {
+                                      people: num(s.people),
+                                      metres: Math.round(s.transit),
+                                    },
+                                  )}
                                 </small>
                                 {s.flow && (
                                   <small className="site-flow">
-                                    {s.flow.value.toLocaleString('en-CA')}{' '}
                                     {s.flow.mode === 'Pedestrians'
-                                      ? 'crossings'
-                                      : 'vehicles'}{' '}
-                                    · {s.flow.period.toLowerCase()} peak
+                                      ? t('{n} crossings', {
+                                          n: num(s.flow.value),
+                                        })
+                                      : t('{n} vehicles', {
+                                          n: num(s.flow.value),
+                                        })}{' '}
+                                    ·{' '}
+                                    {t('{period} peak', {
+                                      period: t(s.flow.period.toLowerCase()),
+                                    })}
                                     <br />
-                                    {s.flow.metres} m to survey ·{' '}
-                                    {s.flow.periods[s.flow.period].date}
+                                    {t('{n} m to survey', {
+                                      n: s.flow.metres,
+                                    })}{' '}
+                                    ·{' '}
+                                    <bdi>
+                                      {s.flow.periods[s.flow.period].date}
+                                    </bdi>
                                   </small>
                                 )}
                                 {competition.mode === 'all' &&
                                   s.nearestRival && (
                                     <small className="nearest-rival">
-                                      Nearest · {s.nearestRival} ·{' '}
-                                      {s.nearestRivalMetres.toLocaleString(
-                                        'en-CA',
-                                      )}{' '}
-                                      m
+                                      {t('Nearest')} ·{' '}
+                                      <bdi>{s.nearestRival}</bdi> ·{' '}
+                                      {num(s.nearestRivalMetres)} {t('m')}
                                     </small>
                                   )}
                                 {(competition.mode !== 'off' ||
@@ -773,23 +880,31 @@ function App({ meta }) {
                                   <small className="buffer-totals">
                                     <span>
                                       {formatRadius(config.radius)} ·{' '}
-                                      {s.shops.toLocaleString('en-CA')} shops
+                                      {tp(s.shops, '{n} shop', '{n} shops')}
                                     </span>
                                     {' · '}
                                     <span>
-                                      {s.competition} possible{' '}
-                                      {s.competition === 1 ? 'rival' : 'rivals'}
+                                      {tp(
+                                        s.competition,
+                                        '{n} possible rival',
+                                        '{n} possible rivals',
+                                      )}
                                     </span>
                                   </small>
                                 )}
                                 {config.minSchool > 0 && (
                                   <small>
-                                    {Math.round(s.school)} m to nearest school
+                                    {t('{n} m to nearest school', {
+                                      n: Math.round(s.school),
+                                    })}
                                   </small>
                                 )}
                                 {s.proximity?.map((hit, i) => (
                                   <small key={i}>
-                                    {hit.metres} m to {hit.name}
+                                    {t('{n} m to {name}', {
+                                      n: hit.metres,
+                                      name: iso(hit.name),
+                                    })}
                                   </small>
                                 ))}
                               </span>
@@ -800,12 +915,12 @@ function App({ meta }) {
                         ))}
                         {!result.length && (
                           <div className="stack">
-                            <p>No sites match these filters.</p>
+                            <p>{t('No sites match these filters.')}</p>
                             <button
                               className="primary"
                               onClick={() => setModal('filters')}
                             >
-                              Adjust filters
+                              {t('Adjust filters')}
                             </button>
                             {config.mode !== 'build' &&
                               config.zoning !== 'All districts' && (
@@ -815,19 +930,26 @@ function App({ meta }) {
                                     patch({ zoning: 'All districts' })
                                   }
                                 >
-                                  Include unchecked districts
+                                  {t('Include unchecked districts')}
                                 </button>
                               )}
                           </div>
                         )}
                         <p className="note">
-                          Residents are estimates within{' '}
-                          {formatRadius(config.radius)}.{' '}
+                          {t('Residents are estimates within {radius}.', {
+                            radius: formatRadius(config.radius),
+                          })}{' '}
                           {config.mode === 'all'
-                            ? 'Includes surveyed storefronts and potential redevelopment parcels. Verify availability and permitted use.'
+                            ? t(
+                                'Includes surveyed storefronts and potential redevelopment parcels. Verify availability and permitted use.',
+                              )
                             : config.mode === 'lease'
-                              ? 'Vacant in the spring 2026 survey. Confirm availability and approved use.'
-                              : 'Redevelopment scenarios only. Check acquisition, occupancy and setbacks.'}
+                              ? t(
+                                  'Vacant in the spring 2026 survey. Confirm availability and approved use.',
+                                )
+                              : t(
+                                  'Redevelopment scenarios only. Check acquisition, occupancy and setbacks.',
+                                )}
                         </p>
                       </div>
                     )}
@@ -838,18 +960,18 @@ function App({ meta }) {
                 {error && (
                   <div role="alert">
                     <span>
-                      {error}{' '}
+                      {serverText(error)}{' '}
                       {access?.enabled &&
                         /chat.*(limit|busy)|Other searches are running/i.test(
                           error,
                         ) && (
                           <button onClick={() => setModal('settings')}>
-                            Enter access code
+                            {t('Enter access code')}
                           </button>
                         )}
                     </span>
                     <button
-                      aria-label="Dismiss error"
+                      aria-label={t('Dismiss error')}
                       onClick={() => setError('')}
                     >
                       <X size={15} />
@@ -867,15 +989,16 @@ function App({ meta }) {
                   <textarea
                     rows="2"
                     maxLength={2000}
-                    aria-label="Ask Sitewise"
+                    aria-label={t('Ask Sitewise')}
+                    dir={inputDir(text)}
                     ref={field}
                     disabled={!meta.openai}
                     placeholder={
                       meta.openai
                         ? path.length
-                          ? 'Refine your search or ask about a site…'
-                          : 'Describe your business or ask a question…'
-                        : 'Connect an OpenAI API key to chat'
+                          ? t('Refine your search or ask about a site…')
+                          : t('Describe your business or ask a question…')
+                        : t('Connect an OpenAI API key to chat')
                     }
                     value={text}
                     onChange={(e) => setText(e.target.value)}
@@ -897,18 +1020,18 @@ function App({ meta }) {
                       onClick={() => setModal('settings')}
                     >
                       <span className={meta.openai ? '' : 'offline'} />
-                      GPT-6 Luna
+                      <bdi>GPT-6 Luna</bdi>
                       {!meta.openai
-                        ? ' · Key required'
+                        ? ' · ' + t('Key required')
                         : access?.until
-                          ? ' · Unlimited'
+                          ? ' · ' + t('Unlimited')
                           : ''}
                     </button>
                     {busy ? (
                       <button
                         type="button"
                         key="stop"
-                        aria-label="Stop response"
+                        aria-label={t('Stop response')}
                         className="send stop"
                         onClick={stopReply}
                       >
@@ -920,7 +1043,7 @@ function App({ meta }) {
                         className="send"
                         type="submit"
                         key="send"
-                        aria-label="Send question"
+                        aria-label={t('Send question')}
                       >
                         <ArrowUp size={20} />
                       </button>
@@ -961,11 +1084,11 @@ function App({ meta }) {
         onClick={() => setMobileMap(!mobileMap)}
       >
         {mobileMap ? <MessageCircle size={17} /> : <MapIcon size={17} />}
-        {mobileMap ? 'Assistant' : 'Map'}
+        {mobileMap ? t('Assistant') : t('Map')}
       </button>
       {modal && (
         <Modal
-          title={
+          title={t(
             {
               settings: 'Settings',
               guide: 'Project guide',
@@ -975,14 +1098,15 @@ function App({ meta }) {
               saved: 'Saved locations',
               compare: 'Compare locations',
               trace: 'Analysis details',
-            }[modal]
-          }
+            }[modal],
+          )}
           wide={modal === 'compare' || modal === 'guide'}
           close={close}
         >
           {modal === 'settings' && (
             <Config
               {...{ meta, mode, access }}
+              language={<LanguageChoice />}
               onAccess={(updated) => {
                 setAccess(updated)
                 setError('')
@@ -1015,8 +1139,8 @@ function App({ meta }) {
               {!saved.length && (
                 <div className="empty">
                   <Bookmark size={32} />
-                  <h3>Your shortlist is empty</h3>
-                  <p>Bookmark a location to keep it on this device.</p>
+                  <h3>{t('Your shortlist is empty')}</h3>
+                  <p>{t('Bookmark a location to keep it on this device.')}</p>
                 </div>
               )}
               {saved.map(({ site: s, config: c }) => (
@@ -1028,9 +1152,11 @@ function App({ meta }) {
                     }}
                   >
                     <span className="location">
-                      <strong>{s.address}</strong>
+                      <strong>
+                        <bdi>{s.address}</bdi>
+                      </strong>
                       <small>
-                        {c.business} · {s.mode} · {s.area}
+                        {t(c.business)} · {t(s.mode)} · <bdi>{s.area}</bdi>
                       </small>
                     </span>
                     <Score value={s.score} />
@@ -1061,6 +1187,8 @@ fetch('/api/meta')
   .then((meta) => root.render(<App meta={meta} />))
   .catch(() =>
     root.render(
-      <p>Sitewise could not load the map data. Please reload in a moment.</p>,
+      <p>
+        {t('Sitewise could not load the map data. Please reload in a moment.')}
+      </p>,
     ),
   )

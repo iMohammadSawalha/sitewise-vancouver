@@ -15,6 +15,7 @@ import { useOverlays, loadLayer } from './Overlays'
 import { Competitors, useCompetitors } from './Competitors'
 import { formatRadius } from './units.js'
 import { contextLayer, ContextLegend } from './Context'
+import { t, iso, num, useLanguage, inputDir } from './i18n.js'
 import React, {
   useEffect,
   useLayoutEffect,
@@ -37,12 +38,12 @@ import {
   Check,
 } from 'lucide-react'
 const City3D = React.lazy(() => import('./City3D'))
-const fmt = (n) => n.toLocaleString('en-CA')
+const fmt = num
 const here = (s) => [s.lat, s.lon]
 function CompetitionControls({ mode, selection, set, atLimit }) {
   const query = selection[0]
   const limitHint = atLimit
-    ? 'Remove a place search to make room for this selection.'
+    ? t('Remove a place search to make room for this selection.')
     : undefined
   const nearest =
     !query ||
@@ -55,17 +56,17 @@ function CompetitionControls({ mode, selection, set, atLimit }) {
     <div
       className="competitor-layer"
       role="group"
-      aria-label="Competitors on map"
+      aria-label={t('Competitors on map')}
     >
       <span>
         <i style={{ background: layers.competitors[1] }} />
-        {layers.competitors[0]}
+        {t(layers.competitors[0])}
       </span>
       <div>
         {[
-          ['off', 'Off'],
-          ['selection', nearest ? 'Nearest only' : 'Selection'],
-          ['all', 'All'],
+          ['off', t('Off')],
+          ['selection', nearest ? t('Nearest only') : t('Selection')],
+          ['all', t('All')],
         ].map(([id, label]) => (
           <button
             key={id}
@@ -105,6 +106,7 @@ export function MapView({
   filterArea,
   editRadius,
 }) {
+  const lang = useLanguage()
   const node = useRef(),
     api = useRef(),
     show = useRef(),
@@ -183,7 +185,7 @@ export function MapView({
       const action = aimButton(map, () => ({
         ...popup.getLatLng(),
         label:
-          content.querySelector('b,strong')?.textContent || 'Selected point',
+          content.querySelector('b,strong')?.textContent || t('Selected point'),
         kind: 'point',
       }))
       action.classList.add('popup-aim')
@@ -572,7 +574,8 @@ export function MapView({
       const title = document.createElement('b')
       title.textContent = s.address
       const score = document.createElement('span')
-      score.textContent = s.score + ' / 100'
+      score.textContent = t('{score} / 100', { score: s.score })
+      title.dir = 'auto'
       tag.append(title, score)
       marker.bindTooltip(tag, {
         direction: 'top',
@@ -592,6 +595,7 @@ export function MapView({
     selected,
     showAllBuffers,
     zoom,
+    lang,
   ])
   useEffect(() => {
     if (overlay || specific || heatmap || !focus || context?.site !== focus.id)
@@ -610,6 +614,7 @@ export function MapView({
     specific,
     heatmap,
     overlay,
+    lang,
   ])
   const hits = [
     ...results.map((s) => ({ label: s.address, site: s })),
@@ -624,7 +629,7 @@ export function MapView({
         (heatmap ? ' with-flow' : '') +
         (scene ? ' in-' + scene.kind : '')
       }
-      aria-label="Vancouver map"
+      aria-label={t('Vancouver map')}
     >
       <div ref={node} className="canvas" />
       <div className="map-controls">
@@ -632,8 +637,9 @@ export function MapView({
           <div className="float search">
             <Search size={18} />
             <input
-              aria-label="Find a neighbourhood or result"
-              placeholder="Search map"
+              aria-label={t('Find a neighbourhood or result')}
+              placeholder={t('Search map')}
+              dir={inputDir(query)}
               value={query}
               onFocus={() => {
                 setSearch(true)
@@ -649,6 +655,7 @@ export function MapView({
             />
             {(query || search) && (
               <button
+                aria-label={t('Clear map search')}
                 onClick={() => {
                   setQuery('')
                   setSearch(false)
@@ -660,7 +667,7 @@ export function MapView({
           </div>
           {search && (
             <div className="float dropdown">
-              <small>GO TO SITE OR FILTER BY AREA</small>
+              <small>{t('GO TO SITE OR FILTER BY AREA')}</small>
               {hits.map((h) => (
                 <button
                   key={h.label}
@@ -672,16 +679,16 @@ export function MapView({
                   }}
                 >
                   <MapPin size={15} />
-                  {h.label}
+                  <bdi>{h.label}</bdi>
                 </button>
               ))}
-              {!hits.length && <p>No matching area or ranked site</p>}
+              {!hits.length && <p>{t('No matching area or ranked site')}</p>}
             </div>
           )}
         </div>
         <div className="layer-wrap">
           <button
-            aria-label="Layers"
+            aria-label={t('Layers')}
             aria-expanded={menu}
             className={'float layer-button ' + (menu ? 'open' : '')}
             onClick={() => {
@@ -690,7 +697,7 @@ export function MapView({
             }}
           >
             <Layers size={18} />
-            Layers
+            {t('Layers')}
             {(layerCount > 1 ||
               (layerCount === 1 &&
                 (!shown.includes('radius') || !results.length))) && (
@@ -701,13 +708,13 @@ export function MapView({
           {menu && (
             <div className="float dropdown layers">
               <div className="line">
-                <b>Map layers</b>
+                <b>{t('Map layers')}</b>
                 <button
                   onClick={() => {
                     setView(defaultView)
                   }}
                 >
-                  Reset
+                  {t('Reset')}
                 </button>
               </div>
               {(!focus || (focusedRank > 0 && !picked)) &&
@@ -726,9 +733,9 @@ export function MapView({
                   >
                     <i style={{ background: color }} />
                     {key === 'radius'
-                      ? formatRadius(radius) + ' radius'
-                      : label}
-                    {filtered.has(key) ? ' · Selection' : ''}
+                      ? t('{radius} radius', { radius: formatRadius(radius) })
+                      : t(label)}
+                    {filtered.has(key) ? ' · ' + t('Selection') : ''}
                     <span
                       className={
                         'tick ' +
@@ -745,13 +752,15 @@ export function MapView({
                 ))}
               {expandable.length > 0 && (
                 <>
-                  <small>EXPAND SELECTION</small>
+                  <small>{t('EXPAND SELECTION')}</small>
                   {expandable.map((k) => (
                     <button
                       key={k}
                       onClick={() => setView(changeView(view, { show: [k] }))}
                     >
-                      Show all {layers[k][0].toLowerCase()}
+                      {t('Show all {layer}', {
+                        layer: t(layers[k][0].toLowerCase()),
+                      })}
                     </button>
                   ))}
                 </>
@@ -759,7 +768,11 @@ export function MapView({
               {!!results.length &&
                 bufferLayers.some((key) => shown.includes(key)) && (
                   <>
-                    <small>LIMIT TO {formatRadius(radius)} BUFFERS</small>
+                    <small>
+                      {t('LIMIT TO {radius} BUFFERS', {
+                        radius: formatRadius(radius),
+                      })}
+                    </small>
                     {bufferLayers
                       .filter((key) => shown.includes(key))
                       .map((key) => (
@@ -777,8 +790,12 @@ export function MapView({
                             )
                           }
                         >
-                          {key === 'stations' ? 'Stations' : layers[key][0]} in
-                          buffer
+                          {t('{layer} in buffer', {
+                            layer:
+                              key === 'stations'
+                                ? t('Stations')
+                                : t(layers[key][0]),
+                          })}
                           <span
                             className={
                               'tick ' +
@@ -793,14 +810,16 @@ export function MapView({
                 )}
               {shown.includes('population') && (
                 <p>
-                  Residents/km² · Light to dark
+                  {t('Residents/km² · Light to dark')}
                   <br />
-                  Under 6k · 6–12k · Over 12k
+                  {t('Under 6k · 6–12k · Over 12k')}
                 </p>
               )}
               {shown.includes('zoning') && (
                 <p>
-                  Purple marks the four reviewed districts. Grey needs review.
+                  {t(
+                    'Purple marks the four reviewed districts. Grey needs review.',
+                  )}
                 </p>
               )}
             </div>
@@ -852,20 +871,26 @@ export function MapView({
         />
       )}
       {!focus && (overlays.length > 0 || target !== 'results') && (
-        <div className="map-overlays" aria-label="Active map layers">
+        <div className="map-overlays" aria-label={t('Active map layers')}>
           {target !== 'results' && (
             <button
               className="float frame-chip"
               onClick={() => setView(changeView(view, { target: 'results' }))}
-              title="Return to results"
+              title={t('Return to results')}
             >
               <Scan size={13} />
-              {frameError ||
-                (selected
-                  ? '#' + target + ' · ' + selected.address
-                  : target === 'city'
-                    ? 'Vancouver'
-                    : target)}
+              {frameError ? (
+                t(frameError)
+              ) : selected ? (
+                <>
+                  {'#' + target + ' · '}
+                  <bdi>{selected.address}</bdi>
+                </>
+              ) : target === 'city' ? (
+                t('Vancouver')
+              ) : (
+                <bdi>{target}</bdi>
+              )}
               <X size={12} />
             </button>
           )}
@@ -873,20 +898,24 @@ export function MapView({
             <button
               className="float"
               key={key}
-              aria-label={'Hide ' + layers[key][0]}
-              title={'Hide ' + layers[key][0]}
+              aria-label={t('Hide {layer}', { layer: t(layers[key][0]) })}
+              title={t('Hide {layer}', { layer: t(layers[key][0]) })}
               onClick={() => toggle(key)}
             >
               <i style={{ background: layers[key][1] }} />
               {view.within.includes(key) && key === 'stations'
-                ? 'Stations'
-                : layers[key][0]}
+                ? t('Stations')
+                : t(layers[key][0])}
               {status === 'loading'
                 ? '…'
                 : status === 'error'
-                  ? ' · Unavailable'
+                  ? ' · ' + t('Unavailable')
                   : view.within.includes(key)
-                    ? ' · ' + fmt(count) + ' in ' + formatRadius(radius)
+                    ? ' · ' +
+                      t('{n} in {radius}', {
+                        n: fmt(count),
+                        radius: formatRadius(radius),
+                      })
                     : key === 'buildings'
                       ? ' · ' + fmt(count)
                       : ''}
@@ -913,7 +942,7 @@ export function MapView({
           fallback={
             <div className="city-scene">
               <button className="float" onClick={closeScene}>
-                Loading 3D… · Cancel
+                {t('Loading 3D… · Cancel')}
               </button>
             </div>
           }
@@ -937,15 +966,15 @@ export function MapView({
         {!scene && (
           <div className="float zoom scene-tools">
             <button
-              title="Explore 3D buildings"
-              aria-label="Explore 3D buildings"
+              title={t('Explore 3D buildings')}
+              aria-label={t('Explore 3D buildings')}
               onClick={() => openScene('city')}
             >
               3D
             </button>
             <button
-              title="Select a street for Street View"
-              aria-label="Select a street for Street View"
+              title={t('Select a street for Street View')}
+              aria-label={t('Select a street for Street View')}
               onClick={() => openScene('street')}
             >
               360°
@@ -953,8 +982,8 @@ export function MapView({
           </div>
         )}
         <button
-          title={focus ? 'Fit analysis buffer' : 'Fit all results'}
-          aria-label={focus ? 'Fit analysis buffer' : 'Fit all results'}
+          title={focus ? t('Fit analysis buffer') : t('Fit all results')}
+          aria-label={focus ? t('Fit analysis buffer') : t('Fit all results')}
           className="float"
           onClick={() =>
             focus && !overlay
@@ -970,10 +999,16 @@ export function MapView({
           <Scan size={20} />
         </button>
         <div className="float zoom">
-          <button aria-label="Zoom in" onClick={() => api.current.zoomIn()}>
+          <button
+            aria-label={t('Zoom in')}
+            onClick={() => api.current.zoomIn()}
+          >
             <Plus size={19} />
           </button>
-          <button aria-label="Zoom out" onClick={() => api.current.zoomOut()}>
+          <button
+            aria-label={t('Zoom out')}
+            onClick={() => api.current.zoomOut()}
+          >
             <Minus size={19} />
           </button>
         </div>
@@ -985,7 +1020,7 @@ export function MapView({
             setView(changeView(view, { hide: ['competitors'], places: [] }))
           }
         >
-          Explore all nearby features
+          {t('Explore all nearby features')}
         </button>
       ) : focus ? (
         <ContextLegend visible={visible} change={setVisible} />
@@ -994,22 +1029,22 @@ export function MapView({
           <div className="float legend">
             <span>
               <i>{selected ? target : 1}</i>
-              {selected ? 'Selected site' : 'Ranked site'}
+              {selected ? t('Selected site') : t('Ranked site')}
             </span>
             {shown.includes('radius') && (
-              <button onClick={editRadius} title="Edit analysis buffer">
+              <button onClick={editRadius} title={t('Edit analysis buffer')}>
                 <em />
                 {formatRadius(radius)}{' '}
                 {showAllBuffers && !selected
-                  ? 'buffers'
-                  : 'radius · #' + (radiusIndex + 1)}
+                  ? t('buffers')
+                  : t('radius · #{n}', { n: radiusIndex + 1 })}
               </button>
             )}
             {analyst && <span>EPSG:3857</span>}
           </div>
         )
       )}
-      <div className="attribution">
+      <div className="attribution" dir="ltr">
         <a href="https://openfreemap.org/" target="_blank">
           OpenFreeMap
         </a>{' '}

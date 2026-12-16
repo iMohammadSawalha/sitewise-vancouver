@@ -15,6 +15,7 @@ import {
 import L from 'leaflet'
 import { loadLayer } from './Overlays'
 import Viewfinder from './Viewfinder'
+import { t, iso, inputDir } from './i18n.js'
 import {
   nearestStreet,
   streetCenter,
@@ -55,12 +56,12 @@ export function StreetCard({
   const view = { ...point, heading, fov: camera.fov }
   const face =
     target?.kind === 'building'
-      ? 'Recenter on building'
+      ? t('Recenter on building')
       : target?.kind === 'site'
-        ? 'Recenter on site'
+        ? t('Recenter on site')
         : target
-          ? 'Recenter on target'
-          : 'Recenter'
+          ? t('Recenter on target')
+          : t('Recenter')
   const resize = (full) => {
     // Keep the same iframe mounted so dragging or walking survives resizing.
     const card = dialog.current
@@ -73,7 +74,8 @@ export function StreetCard({
   const [unavailable, setUnavailable] = useState('')
   const move = async (step) => {
     const streets = await loadLayer('streets').catch(() => null)
-    if (!streets) return setUnavailable('Street data unavailable. Try again.')
+    if (!streets)
+      return setUnavailable(t('Street data unavailable. Try again.'))
     for (let n = 1; n <= sites.length; n++) {
       const next =
         ((rank < 0 && step < 0 ? 0 : rank) + step * n + sites.length) %
@@ -87,15 +89,15 @@ export function StreetCard({
         return
       }
     }
-    setUnavailable('No other candidate has a public street within 100 m.')
+    setUnavailable(t('No other candidate has a public street within 100 m.'))
   }
-  const fullscreenLabel = inspection ? 'Exit full screen' : 'Full screen'
+  const fullscreenLabel = inspection ? t('Exit full screen') : t('Full screen')
   const Toggle = inspection ? Minimize2 : Maximize2
   return (
     <dialog
       ref={dialog}
       open
-      aria-label="Street View inspection"
+      aria-label={t('Street View inspection')}
       className={'street-card float' + (embed ? ' expanded' : '')}
       onCancel={(event) => {
         event.preventDefault()
@@ -104,16 +106,21 @@ export function StreetCard({
     >
       <div className="line inspection-head">
         <div className="street-title" aria-live="polite">
-          <b title={target?.label || point.block}>
-            {target?.label || point.block}
+          <b title={target?.label || t(point.block)}>
+            <bdi>{target?.label || t(point.block)}</bdi>
           </b>
           <small>
-            {target
-              ? point.block +
-                ' · ' +
-                Math.round(point.metres) +
-                (embed ? ' m' : ' m to target')
-              : point.roadClass || 'Public street'}
+            {target ? (
+              <>
+                <bdi>{t(point.block)}</bdi>
+                {' · ' +
+                  (embed
+                    ? t('{n} m', { n: Math.round(point.metres) })
+                    : t('{n} m to target', { n: Math.round(point.metres) }))}
+              </>
+            ) : (
+              t(point.roadClass || 'Public street')
+            )}
             {!embed && ' · ' + heading + '°'}
           </small>
         </div>
@@ -121,19 +128,21 @@ export function StreetCard({
           <div
             className="site-stepper"
             role="group"
-            aria-label="Compare candidates"
+            aria-label={t('Compare candidates')}
           >
             <button
-              aria-label="Previous candidate"
-              title="Previous candidate"
+              aria-label={t('Previous candidate')}
+              title={t('Previous candidate')}
               onClick={() => move(-1)}
             >
               <ChevronLeft size={17} />
             </button>
-            <span>{rank >= 0 ? rank + 1 + ' / ' + sites.length : 'Sites'}</span>
+            <span dir="ltr">
+              {rank >= 0 ? rank + 1 + ' / ' + sites.length : t('Sites')}
+            </span>
             <button
-              aria-label="Next candidate"
-              title="Next candidate"
+              aria-label={t('Next candidate')}
+              title={t('Next candidate')}
               onClick={() => move(1)}
             >
               <ChevronRight size={17} />
@@ -153,8 +162,8 @@ export function StreetCard({
           </button>
         )}
         <button
-          aria-label="Close street view"
-          title="Close street view"
+          aria-label={t('Close street view')}
+          title={t('Close street view')}
           onClick={close}
         >
           <X size={17} />
@@ -167,7 +176,7 @@ export function StreetCard({
             key={[point.lat, point.lng, target?.siteId, camera.revision].join(
               ',',
             )}
-            title="360° street panorama"
+            title={t('360° street panorama')}
             src={streetURL(view, embedKey)}
             allowFullScreen
             referrerPolicy="strict-origin-when-cross-origin"
@@ -189,19 +198,19 @@ export function StreetCard({
           </button>
         )}
         <button onClick={() => aim(point.roadHeading ?? point.heading, 85)}>
-          Along street
+          {t('Along street')}
         </button>
         <button
           aria-pressed={camera.fov === 100}
           onClick={() => aim(heading, camera.fov === 100 ? 85 : 100)}
         >
-          Wide view
+          {t('Wide view')}
         </button>
       </div>
       <div className="street-actions">
         {embedKey && !embed ? (
           <button className="primary" onClick={() => setOpened(point)}>
-            Show 360° panorama
+            {t('Show 360° panorama')}
           </button>
         ) : (
           <a
@@ -210,13 +219,13 @@ export function StreetCard({
             target="_blank"
             rel="noopener noreferrer"
           >
-            Google Street View <ExternalLink size={14} />
+            <bdi>Google Street View</bdi> <ExternalLink size={14} />
           </a>
         )}
         {show3D && (
           <button
-            title="Show this block in 3D"
-            aria-label="Show this block in 3D"
+            title={t('Show this block in 3D')}
+            aria-label={t('Show this block in 3D')}
             onClick={() => show3D(point)}
           >
             3D
@@ -224,24 +233,24 @@ export function StreetCard({
         )}
         {embed && (
           <button
-            aria-label="Turn left 15 degrees"
-            title="Turn left 15°"
+            aria-label={t('Turn left 15 degrees')}
+            title={t('Turn left 15°')}
             onClick={() => aim(heading - 15)}
           >
             <ChevronLeft size={18} />
           </button>
         )}
         <button
-          title="Reverse direction"
-          aria-label="Reverse direction"
+          title={t('Reverse direction')}
+          aria-label={t('Reverse direction')}
           onClick={() => aim(heading + 180)}
         >
           <RotateCw size={17} />
         </button>
         {embed && (
           <button
-            aria-label="Turn right 15 degrees"
-            title="Turn right 15°"
+            aria-label={t('Turn right 15 degrees')}
+            title={t('Turn right 15°')}
             onClick={() => aim(heading + 15)}
           >
             <ChevronRight size={18} />
@@ -250,10 +259,15 @@ export function StreetCard({
       </div>
       <small className="view-note">
         {embed
-          ? 'Drag to look around or tap the map to aim. The map shows the estimated starting view only.'
-          : 'Google opens the nearest available panorama. Coverage varies by street.'}
+          ? t(
+              'Drag to look around or tap the map to aim. The map shows the estimated starting view only.',
+            )
+          : t(
+              'Google opens the nearest available panorama. Coverage varies by street.',
+            )}
         {inspection && (
           <a
+            dir="ltr"
             href="https://www.openstreetmap.org/copyright"
             target="_blank"
             rel="noopener noreferrer"
@@ -318,7 +332,7 @@ export default function StreetView({
           facingStreet(streets, {
             lat: latlng.lat,
             lng: latlng.lng,
-            label: 'Selected point',
+            label: t('Selected point'),
             kind: 'point',
           }),
         )
@@ -407,15 +421,16 @@ export default function StreetView({
         <div className="inline">
           <Search size={17} />
           <input
-            placeholder="Find a street or block"
-            aria-label="Find a street or block"
+            placeholder={t('Find a street or block')}
+            aria-label={t('Find a street or block')}
+            dir={inputDir(query)}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value)
               setError('')
             }}
           />
-          <button aria-label="Exit street selection" onClick={close}>
+          <button aria-label={t('Exit street selection')} onClick={close}>
             <X size={17} />
           </button>
         </div>
@@ -429,11 +444,11 @@ export default function StreetView({
               }}
             >
               <Crosshair size={14} />
-              {aiming ? 'Cancel aim' : 'Aim at map'}
+              {aiming ? t('Cancel aim') : t('Aim at map')}
             </button>
             {!!sites.length && (
               <select
-                aria-label="View a candidate in 360°"
+                aria-label={t('View a candidate in 360°')}
                 value={currentSite < 0 ? '' : currentSite}
                 onChange={(e) =>
                   select(
@@ -446,11 +461,11 @@ export default function StreetView({
                 }
               >
                 <option value="" disabled>
-                  View candidate…
+                  {t('View candidate…')}
                 </option>
                 {sites.map((s, i) => (
                   <option key={s.id} value={i}>
-                    #{i + 1} · {s.address}
+                    {'#' + (i + 1) + ' · ' + iso(s.address)}
                   </option>
                 ))}
               </select>
@@ -467,22 +482,22 @@ export default function StreetView({
                 }}
               >
                 <MapPin size={14} />
-                {f.properties.hblock}
+                <bdi>{f.properties.hblock}</bdi>
               </button>
             ))
           ) : (
-            <p>No matching blocks</p>
+            <p>{t('No matching blocks')}</p>
           )
         ) : (
           (!point || aiming) && (
             <p>
-              {error ||
+              {t(error) ||
                 (aiming
-                  ? 'Click a building or point to face it from the street.'
+                  ? t('Click a building or point to face it from the street.')
                   : '') ||
                 (!streets
-                  ? 'Loading public streets…'
-                  : 'Click a street on the map to explore it in 360°.')}
+                  ? t('Loading public streets…')
+                  : t('Click a street on the map to explore it in 360°.'))}
             </p>
           )
         )}

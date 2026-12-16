@@ -1,7 +1,18 @@
 import { layers } from '../shared/map.js'
 import { formatRadius } from './units.js'
+import {
+  t,
+  tp,
+  iso,
+  kindLabel,
+  placeTitle,
+  metres,
+  num,
+  isArabic,
+} from './i18n.js'
 
 function countLabel(n, kind) {
+  if (isArabic()) return kindLabel(kind) + ' · ' + num(n)
   const label = kind.replaceAll('_', ' ')
   if (n === 1 || label.endsWith('s')) return n + ' ' + label
   return (
@@ -10,20 +21,17 @@ function countLabel(n, kind) {
     (/[^aeiou]y$/.test(label) ? label.slice(0, -1) + 'ies' : label + 's')
   )
 }
-const names = (keys) => keys.map((k) => layers[k]?.[0] ?? k).join(' · ')
+const names = (keys) =>
+  keys.map((k) => (layers[k] ? t(layers[k][0]) : k)).join(' · ')
 const measure = (p) =>
   [
     p.distances
       ?.map(
-        (d) =>
-          (d.from || '#' + d.rank) +
-          ' · ' +
-          d.metres.toLocaleString('en-CA') +
-          ' m',
+        (d) => (d.from ? iso(d.from) : '#' + d.rank) + ' · ' + metres(d.metres),
       )
       .join('   /   '),
-    p.height_m && p.height_m + ' m tall',
-    p.sqm && p.sqm.toLocaleString('en-CA') + ' m²',
+    p.height_m && t('{n} m tall', { n: num(p.height_m) }),
+    p.sqm && num(p.sqm) + ' ' + t('m²'),
   ]
     .filter(Boolean)
     .join(' · ')
@@ -40,7 +48,7 @@ export function answerActions(turn) {
   const actions = []
   if (map) {
     const { output, args } = map
-    let title = 'Restore map',
+    let title = t('Restore map'),
       detail = '',
       accent = 'map',
       single = false
@@ -51,17 +59,17 @@ export function answerActions(turn) {
     const p = n === 1 ? group.examples?.[0] : null
     if (output.flow && (args.flow || args.show?.includes('flow'))) {
       const { settings, displayed } = output.flow
-      title =
-        'Show ' +
-        settings.period.toLowerCase() +
-        ' ' +
-        (settings.mode === 'Pedestrians' ? 'foot' : 'vehicle') +
-        ' traffic'
+      title = t(
+        settings.mode === 'Pedestrians'
+          ? 'Show {period} foot traffic'
+          : 'Show {period} vehicle traffic',
+        { period: t(settings.period.toLowerCase()) },
+      )
       detail = [
-        settings.street,
-        displayed + ' intersection' + (displayed === 1 ? '' : 's'),
+        iso(settings.street),
+        tp(displayed, '{n} intersection', '{n} intersections'),
         settings.scope === 'buffer' &&
-          formatRadius(turn.config.radius) + ' buffer',
+          t('{radius} buffer', { radius: formatRadius(turn.config.radius) }),
       ]
         .filter(Boolean)
         .join(' · ')
@@ -70,28 +78,37 @@ export function answerActions(turn) {
       const all = output.visible
       title = all
         ? output.places.length
-          ? 'Show ' + countLabel(output.places.length, 'competitor')
-          : 'View competitor search'
-        : 'Restore map without competitors'
+          ? isArabic()
+            ? tp(
+                output.places.length,
+                'Show {n} competitor',
+                'Show {n} competitors',
+              )
+            : 'Show ' + countLabel(output.places.length, 'competitor')
+          : t('View competitor search')
+        : t('Restore map without competitors')
       detail = all
-        ? formatRadius(output.radius) +
-          ' buffer · ' +
-          output.candidates.length +
-          (output.candidates.length === 1 ? ' site' : ' sites')
+        ? t('{radius} buffer', { radius: formatRadius(output.radius) }) +
+          ' · ' +
+          tp(output.candidates.length, '{n} site', '{n} sites')
         : ''
       accent = all ? 'competitor' : 'map'
     } else if (selections.length && args.places?.length) {
       title = p
-        ? 'Show ' + p.name
+        ? t('Show {name}', { name: iso(placeTitle(p)) })
         : !n
-          ? 'View empty search'
+          ? t('View empty search')
           : shown.length === 1
-            ? 'Show ' + countLabel(n, group.kind)
-            : 'Show ' + n + ' places'
+            ? t('Show {label}', { label: countLabel(n, group.kind) })
+            : tp(n, 'Show {n} place', 'Show {n} places')
       single = !!p
       detail = p
-        ? measure(p) || p.address || p.area
-        : selections.map((g) => g.kind.replaceAll('_', ' ')).join(' · ')
+        ? measure(p) || iso(p.address || p.area)
+        : selections
+            .map((g) =>
+              isArabic() ? kindLabel(g.kind) : g.kind.replaceAll('_', ' '),
+            )
+            .join(' · ')
       if (group?.kind === 'competitor') accent = 'competitor'
       else accent = 'place'
     } else {
@@ -99,19 +116,24 @@ export function answerActions(turn) {
       if (added.length) {
         title =
           added.length === 1
-            ? 'Show ' + names(added)
-            : 'Show ' + added.length + ' layers'
+            ? t('Show {label}', { label: names(added) })
+            : tp(added.length, 'Show {n} layer', 'Show {n} layers')
         detail =
           added.length > 1
             ? names(added)
             : args.within?.length
-              ? 'Within ' + formatRadius(turn.config.radius)
+              ? t('Within {radius}', {
+                  radius: formatRadius(turn.config.radius),
+                })
               : ''
-      } else if (args.hide?.length) detail = 'Hidden · ' + names(args.hide)
+      } else if (args.hide?.length)
+        detail = t('Hidden') + ' · ' + names(args.hide)
       else if (typeof view?.target === 'number')
-        title = 'Show site #' + view.target
+        title = t('Show site #{n}', { n: view.target })
       else if (view?.target && view.target !== 'results')
-        title = 'Show ' + (view.target === 'city' ? 'Vancouver' : view.target)
+        title = t('Show {label}', {
+          label: view.target === 'city' ? t('Vancouver') : iso(view.target),
+        })
     }
     actions.push({ type: 'map', title, detail, accent, single })
   }
@@ -124,11 +146,11 @@ export function answerActions(turn) {
     actions.push({
       type: 'map',
       accent: 'traffic',
-      title: 'Show traffic heatmap',
+      title: t('Show traffic heatmap'),
       detail:
-        view.flow.period +
+        t(view.flow.period) +
         ' · ' +
-        view.flow.mode +
+        t(view.flow.mode) +
         ' · ' +
         formatRadius(turn.config.radius),
     })
@@ -141,9 +163,9 @@ export function answerActions(turn) {
     if (rows.length >= 2)
       actions.push({
         type: 'compare',
-        title: 'Compare ' + rows.length + ' sites',
+        title: tp(rows.length, 'Compare {n} site', 'Compare {n} sites'),
         rows,
-        detail: rows.map((s) => s.address).join(' · '),
+        detail: rows.map((s) => iso(s.address)).join(' · '),
       })
   }
   const nearby = trace.findLast((t) => t.name === 'nearby_features')
@@ -152,8 +174,8 @@ export function answerActions(turn) {
     actions.push({
       type: 'nearby',
       site,
-      title: 'Explore surroundings',
-      detail: site.address,
+      title: t('Explore surroundings'),
+      detail: iso(site.address),
     })
   const inspected = trace.findLast((t) => t.name === 'inspect_site')
   const candidate = sites.find((s) => s.id === inspected?.args.id)
@@ -161,16 +183,16 @@ export function answerActions(turn) {
     actions.push({
       type: 'site',
       site: candidate,
-      title: 'Inspect site #' + (sites.indexOf(candidate) + 1),
-      detail: candidate.address,
+      title: t('Inspect site #{n}', { n: sites.indexOf(candidate) + 1 }),
+      detail: iso(candidate.address),
     })
   if (!actions.length && !trace.some((t) => t.name === 'rank_sites')) {
     if (trace.some((t) => t.name === 'zoning_rules'))
-      actions.push({ type: 'rules', title: 'View zoning rules' })
-    else if (trace.some((t) => t.name === 'explain_score'))
-      actions.push({ type: 'trace', title: 'See score calculation' })
-    else if (trace.some((t) => t.name === 'list_layers'))
-      actions.push({ type: 'layers', title: 'Explore map layers' })
+      actions.push({ type: 'rules', title: t('View zoning rules') })
+    else if (trace.some((step) => step.name === 'explain_score'))
+      actions.push({ type: 'trace', title: t('See score calculation') })
+    else if (trace.some((step) => step.name === 'list_layers'))
+      actions.push({ type: 'layers', title: t('Explore map layers') })
   }
   return actions
 }

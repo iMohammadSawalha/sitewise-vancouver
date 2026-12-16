@@ -40,6 +40,7 @@ const bodySchema = z.object({
   config: draftSchema,
   view: viewSchema.optional(),
   message: z.string().trim().max(2000).optional(),
+  language: z.enum(['en', 'ar']).default('en'),
   previous: z
     .array(z.object({ id: z.string().max(40), address: z.string().max(160) }))
     .max(30)
@@ -168,9 +169,8 @@ async function serve(req, res) {
         res.setHeader('Set-Cookie', result.cookie)
         return json(result.access)
       }
-      const { message, config, previous, history, view } = bodySchema.parse(
-        JSON.parse(body),
-      )
+      const { message, config, previous, history, view, language } =
+        bodySchema.parse(JSON.parse(body))
       const trace = []
       let analysis
       const call = async (name, args) => {
@@ -258,7 +258,7 @@ async function serve(req, res) {
           mcp.tools,
           call,
           fetch,
-          { emit, signal: abort.signal, view },
+          { emit, signal: abort.signal, view, language },
         )
         reply = turn.reply
         draft = turn.draft

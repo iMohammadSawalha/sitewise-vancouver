@@ -1,5 +1,6 @@
 import { streetButton, aimButton, viewTarget } from './streets'
 import { formatRadius } from './units.js'
+import { t, iso, num, metres, serverText, inputDir } from './i18n.js'
 import React, { useState } from 'react'
 import {
   ArrowUpRight,
@@ -22,27 +23,31 @@ const kinds = {
   building: ['2015 footprint', '#86674a', Building2],
   parcel: ['Site parcel', '#5b47e9', LandPlot],
 }
-const number = (n) => n.toLocaleString('en-CA')
+const number = num
 function detail(item) {
   const { kind, block, roadClass, length, id, sqm, address, name, category } =
     item
   if (kind === 'street')
-    return [block, roadClass + ' · ' + length + ' m segment']
+    return [block, t(roadClass) + ' · ' + t('{n} m segment', { n: length })]
   if (kind === 'building')
-    return ['Building ' + id, number(sqm) + ' m² footprint · 2015']
-  if (kind === 'parcel') return [address, number(sqm) + ' m² parcel · ID ' + id]
+    return [
+      t('Building {id}', { id }),
+      t('{n} m² footprint · 2015', { n: number(sqm) }),
+    ]
+  if (kind === 'parcel')
+    return [address, t('{n} m² parcel · ID {id}', { n: number(sqm), id })]
   return [
     name,
-    (kind === 'rival' ? 'Possible rival · ' : category + ' · ') +
-      (address || 'Vancouver'),
+    (kind === 'rival' ? t('Possible rival') + ' · ' : t(category) + ' · ') +
+      (address ? iso(address) : t('Vancouver')),
   ]
 }
 export function Nearby({ context, pick, analyst }) {
   const [filter, set] = useState('Places'),
     [term, search] = useState(''),
     [limit, more] = useState(8)
-  if (!context) return <p>Loading nearby features…</p>
-  if (context.error) return <p>{context.error}</p>
+  if (!context) return <p>{t('Loading nearby features…')}</p>
+  if (context.error) return <p>{serverText(t(context.error))}</p>
   const categories = {
     Places: context.places,
     Rivals: context.places.filter((p) => p.kind === 'rival'),
@@ -64,10 +69,12 @@ export function Nearby({ context, pick, analyst }) {
           <Icon size={16} />
         </span>
         <span>
-          <b>{title}</b>
+          <b>
+            <bdi>{title}</bdi>
+          </b>
           <small>{sub}</small>
         </span>
-        <small>{p.metres} m</small>
+        <small>{metres(p.metres)}</small>
         <ArrowUpRight size={14} />
       </button>
     )
@@ -76,8 +83,9 @@ export function Nearby({ context, pick, analyst }) {
     <div className="context">
       {context.parcels.map(row)}
       <p>
-        Parcel area includes the land under buildings. Individual unit sizes are
-        unknown.
+        {t(
+          'Parcel area includes the land under buildings. Individual unit sizes are unknown.',
+        )}
       </p>
       <div className="chips">
         {Object.entries(categories).map(([label, list]) => (
@@ -90,39 +98,45 @@ export function Nearby({ context, pick, analyst }) {
               search('')
             }}
           >
-            {label} {list.length}
+            {t(label)} {list.length}
           </button>
         ))}
       </div>
       <p>
         {filter === 'Buildings'
-          ? 'City outlines within 200 m, measured from 2015 imagery. Buildings may have changed.'
+          ? t(
+              'City outlines within 200 m, measured from 2015 imagery. Buildings may have changed.',
+            )
           : filter === 'Streets'
-            ? 'Public street segments within 250 m. Distances are to the closest part of each segment.'
-            : 'Mapped places within ' +
-              formatRadius(context.radius) +
-              '. Distances are approximate. Shops may share a parcel centre.'}
+            ? t(
+                'Public street segments within 250 m. Distances are to the closest part of each segment.',
+              )
+            : t(
+                'Mapped places within {radius}. Distances are approximate. Shops may share a parcel centre.',
+                { radius: formatRadius(context.radius) },
+              )}
       </p>
       <div className="type-search">
         <Search size={16} />
         <input
-          aria-label="Filter nearby features"
+          aria-label={t('Filter nearby features')}
           value={term}
-          placeholder="Filter features"
+          dir={inputDir(term)}
+          placeholder={t('Filter features')}
           onChange={(e) => search(e.target.value)}
         />
       </div>
       {matches.slice(0, limit).map(row)}
-      {!matches.length && <p>No matching features here.</p>}
+      {!matches.length && <p>{t('No matching features here.')}</p>}
       {matches.length > limit && (
         <button className="outline" onClick={() => more(limit + 16)}>
-          Show more
+          {t('Show more')}
         </button>
       )}
       {analyst && (
         <details>
           <summary>nearby_features · MCP</summary>
-          <pre>
+          <pre dir="ltr">
             {JSON.stringify(
               {
                 id: context.site,
@@ -151,10 +165,12 @@ function popup(items) {
     const h = document.createElement('b'),
       p = document.createElement('p')
     h.textContent = title
-    p.textContent = sub + ' · ' + item.metres + ' m from site'
-    if (item.kind === 'building') p.textContent += ' · Historical outline only'
+    h.dir = 'auto'
+    p.textContent = sub + ' · ' + t('{n} m from site', { n: item.metres })
+    if (item.kind === 'building')
+      p.textContent += ' · ' + t('Historical outline only')
     if (item.kind === 'parcel')
-      p.textContent += ' · Whole parcel, unit size unknown'
+      p.textContent += ' · ' + t('Whole parcel, unit size unknown')
     root.append(h, p)
   }
   return root
@@ -202,9 +218,9 @@ export function contextLayer(map, context, picked, show) {
       )
     else content.append(aimButton(map, () => viewTarget(p)))
     shape.bindPopup(content).addTo(group)
-    const t = document.createElement('span')
-    t.textContent = detail(p).join(' · ')
-    shape.bindTooltip(t, { sticky: true })
+    const tip = document.createElement('span')
+    tip.textContent = detail(p).map(iso).join(' · ')
+    shape.bindTooltip(tip, { sticky: true })
     if (selected) {
       const latlng = shape.getBounds().getCenter()
       map.setView(latlng, Math.max(17, map.getZoom()), { animate: false })
@@ -246,10 +262,11 @@ export function contextLayer(map, context, picked, show) {
       fillColor: kinds[p.kind][1],
       fillOpacity: 1,
     }).addTo(group)
-    const t = document.createElement('span')
-    t.textContent =
-      p.name + (items.length > 1 ? ' + ' + (items.length - 1) + ' more' : '')
-    marker.bindTooltip(t)
+    const tip = document.createElement('span')
+    tip.textContent =
+      iso(p.name) +
+      (items.length > 1 ? ' ' + t('+ {n} more', { n: items.length - 1 }) : '')
+    marker.bindTooltip(tip)
     const content = popup([p, ...items.filter((x) => x !== p)])
     content.append(aimButton(map, () => viewTarget(p)))
     marker.bindPopup(content)
@@ -280,6 +297,7 @@ export function contextLayer(map, context, picked, show) {
     slots.push({ x, y, w: width / 2, h: 26 })
     const span = document.createElement('span')
     span.textContent = p.name
+    span.dir = 'auto'
     span.style.color = kinds[p.kind][1]
     L.marker([p.lat, p.lon], {
       interactive: false,
@@ -311,7 +329,7 @@ export function ContextLegend({ visible, change }) {
           }
         >
           <i style={{ background: color }} />
-          {name}
+          {t(name)}
         </button>
       ))}
     </div>

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { ChevronDown, Store, X } from 'lucide-react'
 import L from 'leaflet'
 import { formatRadius } from './units'
+import { t, tp, iso, metres, useLanguage } from './i18n.js'
 
 export function useCompetitors(analysis, enabled, received) {
   const [loaded, setLoaded] = useState(null)
@@ -43,21 +44,21 @@ const distance = (d) =>
   '#' +
   d.rank +
   ' · ' +
-  d.metres.toLocaleString('en-CA') +
-  ' m' +
-  (d.outside ? ' (outside buffer)' : '')
+  metres(d.metres) +
+  (d.outside ? ' ' + t('(outside buffer)') : '')
 function popup(items, results) {
   const box = document.createElement('div')
   box.className = 'feature-popup competitor-popup'
   for (const item of items) {
     const title = document.createElement('b')
     title.textContent = item.name
+    title.dir = 'auto'
     const address = document.createElement('p')
-    address.textContent = item.address + ' · Possible competitor'
+    address.textContent = iso(item.address) + ' · ' + t('Possible competitor')
     box.append(title, address)
     for (const d of item.distances) {
       const line = document.createElement('div')
-      line.textContent = distance(d) + ' · ' + results[d.rank - 1].address
+      line.textContent = distance(d) + ' · ' + iso(results[d.rank - 1].address)
       box.append(line)
     }
   }
@@ -65,6 +66,7 @@ function popup(items, results) {
 }
 
 export function Competitors({ api, layer, analysis, onHide }) {
+  const lang = useLanguage()
   const [open, setOpen] = useState(false)
   const markers = useRef(new Map())
   const places = layer?.places
@@ -159,7 +161,7 @@ export function Competitors({ api, layer, analysis, onHide }) {
       group.remove()
       markers.current.clear()
     }
-  }, [places, analysis, api])
+  }, [places, analysis, api, lang])
   function locate(place) {
     const marker = markers.current.get(place.id)
     if (!marker) return
@@ -182,35 +184,47 @@ export function Competitors({ api, layer, analysis, onHide }) {
         >
           <Store size={16} />
           {layer?.error
-            ? 'Competitors unavailable'
+            ? t('Competitors unavailable')
             : !places
-              ? 'Locating competitors…'
-              : places.length +
-                ' possible competitor' +
-                (places.length === 1 ? '' : 's')}
+              ? t('Locating competitors…')
+              : tp(
+                  places.length,
+                  '{n} possible competitor',
+                  '{n} possible competitors',
+                )}
           <ChevronDown size={14} />
         </button>
-        <button onClick={onHide} aria-label="Hide competitors">
+        <button onClick={onHide} aria-label={t('Hide competitors')}>
           <X size={15} />
         </button>
       </div>
       {places && layer.inside !== places.length && (
         <small>
-          {layer.inside} within buffers · {places.length - layer.inside} outside
+          {t('{inside} within buffers · {outside} outside', {
+            inside: layer.inside,
+            outside: places.length - layer.inside,
+          })}
         </small>
       )}
       {open && (
         <div className="rival-list">
           <p>
-            Name matches in the Vancouver survey. Distances are from each
-            numbered site. The nearest match is marked outside if none fall
-            within {formatRadius(layer.radius)}.
+            {t(
+              'Name matches in the Vancouver survey. Distances are from each numbered site. The nearest match is marked outside if none fall within {radius}.',
+              { radius: formatRadius(layer.radius) },
+            )}
           </p>
-          {!places.length && <p>No matching storefront names were found.</p>}
+          {!places.length && (
+            <p>{t('No matching storefront names were found.')}</p>
+          )}
           {places.map((p) => (
             <button key={p.id} onClick={() => locate(p)}>
-              <b>{p.name}</b>
-              <small>{p.address}</small>
+              <b>
+                <bdi>{p.name}</bdi>
+              </b>
+              <small>
+                <bdi>{p.address}</bdi>
+              </small>
               <small>{p.distances.map(distance).join('  /  ')}</small>
             </button>
           ))}

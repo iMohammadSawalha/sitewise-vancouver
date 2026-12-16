@@ -1,3 +1,5 @@
+import { t, language } from './i18n.js'
+
 // Project to metres around the click for small distances in Vancouver.
 function lines(geometry) {
   return geometry.type === 'LineString'
@@ -49,7 +51,13 @@ export function streetCenter(feature) {
 export function streetURL(point, embedKey) {
   const position = point.lat.toFixed(6) + ',' + point.lng.toFixed(6)
   const params = embedKey
-    ? { key: embedKey, location: position, radius: 50, source: 'outdoor' }
+    ? {
+        key: embedKey,
+        language: language(),
+        location: position,
+        radius: 50,
+        source: 'outdoor',
+      }
     : { api: 1, map_action: 'pano', viewpoint: position }
   const url = embedKey
     ? 'https://www.google.com/maps/embed/v1/streetview?'
@@ -68,7 +76,7 @@ export function streetURL(point, embedKey) {
 export function streetButton(feature, open) {
   const button = document.createElement('button')
   button.className = 'street-action'
-  button.textContent = '360° Street View'
+  button.textContent = t('360° Street View')
   button.onclick = () => open(streetCenter(feature))
   return button
 }
@@ -97,8 +105,8 @@ export function viewTarget(item) {
       item.name ||
       item.address ||
       (item.kind === 'building'
-        ? 'Building ' + (item.id ?? '')
-        : 'Selected point'),
+        ? t('Building {id}', { id: item.id ?? '' })
+        : t('Selected point')),
     address: item.address,
     kind: item.kind || 'site',
     siteId: item.kind && item.kind !== 'site' ? undefined : item.id,
@@ -166,7 +174,7 @@ export function facingStreet(streets, target) {
 export function aimButton(map, getTarget) {
   const button = document.createElement('button')
   button.className = 'street-action'
-  button.textContent = 'View in 360°'
+  button.textContent = t('View in 360°')
   button.onclick = () =>
     map.fire('streetview', { near: getTarget(), panorama: true })
   return button

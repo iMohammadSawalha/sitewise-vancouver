@@ -27,6 +27,7 @@ test.beforeEach(async ({ page }) => {
         distances: [{ target: 'park', relation: 'within', metres: 200 }],
       },
       'Find a coffee shop to lease': { business: 'Coffee shop', mode: 'lease' },
+      'بدي كوفي للإيجار': { business: 'Coffee shop', mode: 'lease' },
       'Lease a coffee shop in reviewed districts with 2 km spacing': {
         business: 'Coffee shop',
         mode: 'lease',
@@ -45,7 +46,10 @@ test.beforeEach(async ({ page }) => {
     await route.fulfill({
       json: {
         ...(await response.json()),
-        reply: 'Here are the ranked locations.',
+        reply:
+          payload.language === 'ar'
+            ? 'هذه أفضل المواقع، وأولها **1130 Mainland St** قرب Yaletown.'
+            : 'Here are the ranked locations.',
       },
     })
   })
@@ -1028,4 +1032,386 @@ test('site-facing panoramas, clickable field of view and nearby buildings', asyn
   await map.click({ position: { x: size.width / 2, y: size.height / 2 - 40 } })
   await expect(title).toContainText('Selected point')
   await expect(p.getByText('Recenter on target')).toBeVisible()
+})
+
+const toArabic = async (p) => {
+  await p.getByRole('button', { name: 'العربية', exact: true }).click()
+  await expect(p.locator('html')).toHaveAttribute('dir', 'rtl')
+  await expect(p.locator('html')).toHaveAttribute('lang', 'ar')
+}
+test('English is the default and the language switch persists without losing history', async ({
+  page: p,
+}) => {
+  await expect(p.locator('html')).toHaveAttribute('lang', 'en')
+  await expect(p.locator('html')).toHaveAttribute('dir', 'ltr')
+  await ask(p, 'Find a coffee shop')
+  const rows = await p.locator('.site .row').count()
+  expect(rows).toBeGreaterThan(0)
+  await toArabic(p)
+  expect(
+    await p.evaluate(() => localStorage.getItem('sitewise-language')),
+  ).toBe('ar')
+  // The English question, results and map stay in place.
+  await expect(p.locator('.question').last()).toHaveText('Find a coffee shop')
+  await expect(p.locator('.site .row')).toHaveCount(rows)
+  await expect(p.locator('.map-pin').first()).toBeVisible()
+  await expect(
+    p.getByRole('button', { name: 'الإعدادات', exact: true }),
+  ).toBeVisible()
+  await expect(p.getByLabel('اسأل Sitewise')).toBeVisible()
+  await p.reload()
+  await expect(p.locator('html')).toHaveAttribute('dir', 'rtl')
+  await expect(p.locator('.question').last()).toHaveText('Find a coffee shop')
+  await expect(p.locator('.site .row')).toHaveCount(rows)
+  await p.getByRole('button', { name: 'الإعدادات', exact: true }).click()
+  await p
+    .getByRole('group', { name: 'اللغة' })
+    .getByRole('button', { name: 'English' })
+    .click()
+  await expect(p.locator('html')).toHaveAttribute('dir', 'ltr')
+  await expect(p.getByRole('dialog')).toContainText('Language')
+  await p.reload()
+  await expect(p.locator('html')).toHaveAttribute('lang', 'en')
+  await expect(p.getByLabel('Ask Sitewise')).toBeVisible()
+})
+
+test('Arabic chat keeps canonical settings and isolates Latin names in replies', async ({
+  page: p,
+}) => {
+  await toArabic(p)
+  await expect(p.locator('.welcome')).toContainText('مشروع')
+  const sent = []
+  await p.route('**/api/search', async (route) => {
+    sent.push(route.request().postDataJSON())
+    await route.fallback()
+  })
+  await p.getByLabel('اسأل Sitewise').fill('بدي كوفي للإيجار')
+  await p.getByLabel('اسأل Sitewise').press('Enter')
+  await expect(p.locator('.pending')).toHaveCount(0)
+  expect(sent.at(-1).language).toBe('ar')
+  expect(sent.at(-1).message).toBe('بدي كوفي للإيجار')
+  // Arabic summary text, canonical English values in later requests.
+  await expect(p.locator('.answer').last()).toContainText('المواقع')
+  await expect(p.locator('.answer bdi').first()).toHaveText('1130 Mainland St')
+  await expect(p.locator('.answer bdi', { hasText: 'Yaletown' })).toHaveCount(1)
+  await p.getByLabel('اسأل Sitewise').fill('Only new construction')
+  await p.getByLabel('اسأل Sitewise').press('Enter')
+  await expect(p.locator('.pending')).toHaveCount(0)
+  expect(sent.at(-1).config.business).toBe('Coffee shop')
+  expect(sent.at(-1).config.mode).toBe('lease')
+  await p.locator('.site .row').first().click()
+  await expect(p.getByText('ما حوله', { exact: true })).toBeVisible()
+})
+
+test('Arabic phone layout stays right to left without horizontal overflow', async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 390, height: 844 })
+  const toggle = p.getByRole('button', { name: 'العربية', exact: true })
+  await expect(toggle).toBeInViewport()
+  await toArabic(p)
+  await expect(
+    p.getByRole('button', { name: 'English', exact: true }),
+  ).toBeInViewport()
+  await p.getByLabel('اسأل Sitewise').fill('بدي كوفي للإيجار')
+  await p.getByLabel('اسأل Sitewise').press('Enter')
+  await expect(p.locator('.pending')).toHaveCount(0)
+  const overflow = await p.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  )
+  expect(overflow).toBeLessThanOrEqual(0)
+  // Text starts on the right and the map control reads in Arabic.
+  const composer = await p.getByLabel('اسأل Sitewise').boundingBox()
+  expect(composer.x + composer.width).toBeGreaterThan(300)
+  await expect(p.locator('.mobile-switch')).toHaveText('الخريطة')
+  await p.locator('.mobile-switch').click()
+  await expect(p.locator('.map')).toBeVisible()
+  await expect(p.locator('.mobile-switch')).toHaveText('المساعد')
+  // The map canvas keeps its left-to-right coordinate space.
+  expect(
+    await p
+      .locator('.canvas')
+      .first()
+      .evaluate((el) => getComputedStyle(el).direction),
+  ).toBe('ltr')
+})
+
+// Phone widths in both languages. Each control must be inside the viewport,
+// on top at its centre, large enough to tap, readable and clear of the
+// others. Then it must open what it names.
+const phoneControls = (lang) => ({
+  language: ['.lang-toggle', lang === 'ar' ? 'English' : 'العربية'],
+  city: ['.city-btn', lang === 'ar' ? 'فانكوفر، كندا' : 'Vancouver, BC'],
+  saved: ['.saved-nav', lang === 'ar' ? 'المحفوظة' : 'Saved'],
+  guide: ['header nav', lang === 'ar' ? 'دليل المشروع' : 'Project guide'],
+  settings: ['header nav', lang === 'ar' ? 'الإعدادات' : 'Settings'],
+  history: [
+    '.history-trigger',
+    lang === 'ar' ? 'سجل المحادثات' : 'Chat history',
+  ],
+  newChat: [
+    '.new-chat',
+    lang === 'ar' ? 'ابدأ تحليلًا جديدًا' : 'Reset analysis',
+  ],
+  map: ['.mobile-switch', lang === 'ar' ? 'الخريطة' : 'Map'],
+})
+const controlLocator = (p, [scope, name]) =>
+  scope === 'header nav'
+    ? p.locator(scope).getByRole('button', { name, exact: true })
+    : p.locator(scope)
+async function expectUsable(p, locator, label) {
+  await expect(locator, label).toBeVisible()
+  await expect(locator, label).toBeInViewport({ ratio: 1 })
+  const report = await locator.evaluate((el) => {
+    const box = el.getBoundingClientRect()
+    const x = box.left + box.width / 2,
+      y = box.top + box.height / 2
+    const top = document.elementFromPoint(x, y)
+    // Visible text, ignoring visually hidden labels.
+    const texts = [...el.querySelectorAll('span, b'), el]
+      .filter((node) => {
+        const r = node.getBoundingClientRect()
+        return r.width > 2 && r.height > 2 && node.textContent.trim()
+      })
+      .map((node) => parseFloat(getComputedStyle(node).fontSize))
+    return {
+      box: [box.left, box.top, box.right, box.bottom],
+      width: box.width,
+      height: box.height,
+      onTop: !!top && (top === el || el.contains(top)),
+      font: texts.length ? Math.min(...texts) : null,
+      clipped: [...el.querySelectorAll('span')].some(
+        (s) =>
+          s.getBoundingClientRect().width > 2 &&
+          !s.closest('.city-btn') &&
+          s.scrollWidth > s.clientWidth + 1,
+      ),
+    }
+  })
+  expect(report.onTop, label + ' is covered').toBe(true)
+  expect(report.width, label + ' width').toBeGreaterThanOrEqual(24)
+  expect(report.height, label + ' height').toBeGreaterThanOrEqual(24)
+  if (report.font !== null)
+    expect(report.font, label + ' font').toBeGreaterThanOrEqual(11)
+  expect(report.clipped, label + ' clips its label').toBe(false)
+  return report.box
+}
+const overlaps = (a, b) =>
+  a[0] < b[2] - 0.5 &&
+  b[0] < a[2] - 0.5 &&
+  a[1] < b[3] - 0.5 &&
+  b[1] < a[3] - 0.5
+async function expectNoOffscreen(p, where) {
+  // Scrolling regions may hide overflow, so check element boxes, not only
+  // the document width.
+  const offscreen = await p.evaluate(() => {
+    const vw = window.innerWidth
+    return [
+      ...document.querySelectorAll(
+        'header *, aside *, .mobile-switch, .map-controls *, .map-tools *, dialog *',
+      ),
+    ]
+      .filter((el) => {
+        if (el.closest('.canvas, .city-canvas, .aim-map')) return false
+        const b = el.getBoundingClientRect()
+        return b.width > 2 && b.height > 2 && (b.left < -1 || b.right > vw + 1)
+      })
+      .slice(0, 5)
+      .map(
+        (el) =>
+          el.tagName + '.' + el.className + ' ' + el.textContent.slice(0, 30),
+      )
+  })
+  expect(offscreen, where).toEqual([])
+  expect(
+    await p.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    ),
+    where + ' document overflow',
+  ).toBeLessThanOrEqual(0)
+}
+for (const lang of ['en', 'ar'])
+  for (const width of [320, 360, 375, 390])
+    test(`${lang} phone at ${width}px keeps every control usable`, async ({
+      page: p,
+    }) => {
+      await p.setViewportSize({ width, height: 740 })
+      if (lang === 'ar') await toArabic(p)
+      await expectNoOffscreen(p, 'welcome')
+      const field = p.getByLabel(
+        lang === 'ar' ? 'اسأل Sitewise' : 'Ask Sitewise',
+      )
+      await field.fill(
+        lang === 'ar' ? 'بدي كوفي للإيجار' : 'Find a coffee shop',
+      )
+      await field.press('Enter')
+      await expect(p.locator('.pending')).toHaveCount(0)
+      await expect(p.locator('.site').first()).toBeVisible()
+      await expectNoOffscreen(p, 'results')
+      const controls = phoneControls(lang)
+      const boxes = {}
+      for (const [key, control] of Object.entries(controls))
+        boxes[key] = await expectUsable(p, controlLocator(p, control), key)
+      const keys = Object.keys(boxes)
+      for (const [i, a] of keys.entries())
+        for (const b of keys.slice(i + 1))
+          expect(overlaps(boxes[a], boxes[b]), `${a} overlaps ${b}`).toBe(false)
+      // Accessible names match what each control does.
+      for (const [key, [scope, name]] of Object.entries(controls))
+        if (scope !== '.city-btn')
+          await expect(
+            controlLocator(p, [scope, name]),
+            key,
+          ).toHaveAccessibleName(name)
+      // The site title in the sidebar is not clipped by the map switch.
+      const heading = p.locator('.side-head h1')
+      expect(
+        await heading.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      ).toBe(true)
+      // The chat box sits fully on screen and accepts text.
+      const composer = p.locator('.composer')
+      await expect(composer).toBeInViewport({ ratio: 1 })
+      await expectUsable(p, p.locator('.composer .send'), 'send')
+
+      // Each header control opens its own panel, and the panel fits.
+      for (const [key, title] of [
+        ['saved', lang === 'ar' ? 'المواقع المحفوظة' : 'Saved locations'],
+        ['guide', lang === 'ar' ? 'دليل المشروع' : 'Project guide'],
+        ['settings', lang === 'ar' ? 'الإعدادات' : 'Settings'],
+        ['history', lang === 'ar' ? 'سجل المحادثات' : 'Chat history'],
+      ]) {
+        await controlLocator(p, controls[key]).click()
+        const dialog = p.getByRole('dialog')
+        await expect(dialog).toBeVisible()
+        await expect(dialog.locator('h2').first()).toHaveText(title)
+        await expect(dialog).toBeInViewport()
+        await expectNoOffscreen(p, key + ' dialog')
+        await expectUsable(
+          p,
+          dialog.locator('.modal-head button').first(),
+          key + ' close',
+        )
+        await p.keyboard.press('Escape')
+        await expect(dialog).toHaveCount(0)
+      }
+      // Settings offers both languages on screen.
+      await controlLocator(p, controls.settings).click()
+      for (const name of ['English', 'العربية'])
+        await expectUsable(
+          p,
+          p
+            .getByRole('dialog')
+            .getByRole('group', { name: lang === 'ar' ? 'اللغة' : 'Language' })
+            .getByRole('button', { name, exact: true }),
+          'settings ' + name,
+        )
+      await p.keyboard.press('Escape')
+
+      // The area menu stays on screen.
+      await controlLocator(p, controls.city).click()
+      await expect(p.locator('.areas')).toBeInViewport({ ratio: 1 })
+      await p.locator('.areas button').nth(1).click()
+      await expect(p.locator('.pending')).toHaveCount(0)
+
+      // Site details leave room for the map switch.
+      await p.locator('.site .row').first().click()
+      await expect(p.locator('.details')).toBeVisible()
+      await expectNoOffscreen(p, 'details')
+      const back = await expectUsable(
+        p,
+        p.locator('.details > .line button').first(),
+        'back',
+      )
+      const map = await expectUsable(p, p.locator('.mobile-switch'), 'map')
+      expect(overlaps(back, map), 'back overlaps map switch').toBe(false)
+      for (const action of await p.locator('.site-actions > button').all())
+        await expectUsable(p, action, 'site action')
+      await p.locator('.details > .line button').first().click()
+
+      // The map fills the screen with its controls inside it.
+      await p.locator('.mobile-switch').click()
+      await expect(p.locator('.map')).toBeInViewport({ ratio: 1 })
+      await expect(p.locator('aside')).toBeHidden()
+      await expectNoOffscreen(p, 'map')
+      const back2 = await expectUsable(
+        p,
+        p.locator('.mobile-switch'),
+        'assistant switch',
+      )
+      await expect(p.locator('.mobile-switch')).toHaveText(
+        lang === 'ar' ? 'المساعد' : 'Assistant',
+      )
+      for (const control of [
+        p.locator('.search'),
+        p.locator('.layer-button'),
+        p.getByLabel(lang === 'ar' ? 'استكشف الأماكن' : 'Explore places'),
+      ]) {
+        const box = await expectUsable(p, control, 'map control')
+        expect(overlaps(box, back2)).toBe(false)
+      }
+      for (const control of Object.values(controls).slice(0, 5))
+        await expectUsable(p, controlLocator(p, control), 'header on map')
+      await p.locator('.mobile-switch').click()
+      await expect(p.locator('aside')).toBeVisible()
+    })
+
+test('the place editor keeps its category and criteria across a language switch', async ({
+  page: p,
+}) => {
+  await ask(p, 'Find a coffee shop')
+  // An existing place search with results.
+  await p.getByLabel('Explore places').click()
+  await p.getByLabel('Reference for all searches').selectOption('1')
+  await p.getByLabel('Place order').selectOption('nearest')
+  await p.getByText('Show on map', { exact: true }).click()
+  await expect(p.locator('.place-hits button')).toHaveCount(1)
+  await p.getByText('Add another search').click()
+  const kind = p.locator('.place-editor input[list]')
+  await expect(kind).toHaveValue('park')
+  await p.getByLabel('Name or detail').fill('Sushi')
+  await p.getByLabel('Near a named place').fill('Stanley Park')
+  await p.getByLabel('Place order').selectOption('largest')
+  await p.getByLabel('Place result limit').fill('3')
+  await toArabic(p)
+  // The recognized category is translated, everything else is kept.
+  await expect(kind).toHaveValue('حديقة')
+  await expect(p.getByLabel('الاسم أو التفاصيل')).toHaveValue('Sushi')
+  await expect(p.getByLabel('قريب من مكان معيّن')).toHaveValue('Stanley Park')
+  await expect(
+    p.locator('.place-editor select[aria-label="ترتيب الأماكن"]'),
+  ).toHaveValue('largest')
+  await expect(p.getByLabel('عدد نتائج الأماكن')).toHaveValue('3')
+  await expect(p.locator('#place-types option[value="دوّار"]')).toHaveCount(1)
+  // Choosing an Arabic name and switching back gives the English identifier.
+  await kind.fill('دوّار')
+  await p.getByRole('button', { name: 'English', exact: true }).click()
+  await expect(kind).toHaveValue('roundabout')
+  await expect(p.getByLabel('Name or detail')).toHaveValue('Sushi')
+  // Unrecognized text stays exactly as typed in both directions.
+  await kind.fill('round')
+  await toArabic(p)
+  await expect(kind).toHaveValue('round')
+  await kind.fill('ناطحة')
+  await p.getByRole('button', { name: 'English', exact: true }).click()
+  await expect(kind).toHaveValue('ناطحة')
+  await p.getByRole('button', { name: 'Skyscraper', exact: true }).click()
+  await expect(kind).toHaveValue('skyscraper')
+  await toArabic(p)
+  await expect(kind).toHaveValue('ناطحة سحاب')
+  // Saving in Arabic stores the canonical identifier and keeps the first
+  // search and its results.
+  await p.getByLabel('قريب من مكان معيّن').fill('')
+  await p.getByText('اعرض على الخريطة', { exact: true }).click()
+  await expect(p.getByLabel('عدّل حديقة', { exact: true })).toBeVisible()
+  await expect(p.getByLabel('عدّل ناطحة سحاب', { exact: true })).toBeVisible()
+  const places = await p.evaluate(
+    () =>
+      JSON.parse(localStorage.getItem('sitewise-conversation-v1')).items.at(-1)
+        .view.places,
+  )
+  expect(places).toEqual([
+    { kind: 'park', sort: 'nearest' },
+    { kind: 'skyscraper', sort: 'largest', name: 'Sushi', limit: 3 },
+  ])
+  await expect(p.locator('.place-hits button').first()).toBeVisible()
 })

@@ -20,7 +20,7 @@ import {
   createTrafficIndex,
 } from '../shared/traffic.js'
 import { formatRadius } from './units'
-const num = (v) => v.toLocaleString('en-CA')
+import { t, tp, num, metres, iso, useLanguage, inputDir } from './i18n.js'
 const at = (p) => [p.lat, p.lon]
 const color = (t) =>
   t > 0.8
@@ -131,9 +131,9 @@ function CountTable({ point, highlight }) {
   return (
     <div className="peak-table">
       <div className="peak-heading">
-        <span>Survey hour</span>
-        <span>On foot</span>
-        <span>Vehicles</span>
+        <span>{t('Survey hour')}</span>
+        <span>{t('On foot')}</span>
+        <span>{t('Vehicles')}</span>
       </div>
       {periods.map((period) => {
         const r = point.periods[period]
@@ -144,20 +144,22 @@ function CountTable({ point, highlight }) {
           >
             {r ? (
               <a
-                title="Download City workbook"
+                title={t('Download City workbook')}
                 target="_blank"
                 rel="noreferrer"
                 href={r.url}
               >
                 <b>
-                  {r.time} <ArrowUpRight size={11} />
+                  <bdi>{r.time}</bdi> <ArrowUpRight size={11} />
                 </b>
-                <small>{r.date}</small>
+                <small>
+                  <bdi>{r.date}</bdi>
+                </small>
               </a>
             ) : (
               <span>
-                {hourLabel[period]}
-                <small>No count</small>
+                {t(hourLabel[period])}
+                <small>{t('No count')}</small>
               </span>
             )}
             <strong>{r ? num(r.pedestrians) : '—'}</strong>
@@ -173,32 +175,38 @@ export function TrafficProfile({ site, show }) {
   return (
     <section className="traffic-profile">
       <div className="line">
-        <h3>Intersection traffic</h3>
+        <h3>{t('Intersection traffic')}</h3>
         <button onClick={() => show(flow)}>
           <MapIcon size={14} />
-          Heatmap
+          {t('Heatmap')}
         </button>
       </div>
       {flow ? (
         <>
-          <b>{junctionName(flow.name)}</b>
+          <b>
+            <bdi>{junctionName(flow.name)}</bdi>
+          </b>
           <small>
-            Nearest {flow.period.toLowerCase()} survey · {num(flow.metres)} m
-            away
+            {t('Nearest {period} survey · {n} m away', {
+              period: t(flow.period.toLowerCase()),
+              n: num(flow.metres),
+            })}
           </small>
           <CountTable point={flow} highlight={flow.period} />
           <p>
-            Crossings and vehicle movements in each observed peak hour. Select a
-            time for the City workbook.
+            {t(
+              'Crossings and vehicle movements in each observed peak hour. Select a time for the City workbook.',
+            )}
           </p>
         </>
       ) : (
         <p>
           {flow === undefined
-            ? 'Checking surveys…'
-            : 'No measurement for the selected period inside ' +
-              formatRadius(site.radius) +
-              '. Try a wider buffer or another period.'}
+            ? t('Checking surveys…')
+            : t(
+                'No measurement for the selected period inside {radius}. Try a wider buffer or another period.',
+                { radius: formatRadius(site.radius) },
+              )}
         </p>
       )}
     </section>
@@ -218,7 +226,7 @@ export function TrafficComparison({ sites }) {
   return (
     <section className="flow-compare">
       <div className="line">
-        <h3>Peak-hour traffic</h3>
+        <h3>{t('Peak-hour traffic')}</h3>
         <div className="flow-tabs">
           {modes.map((m) => (
             <button
@@ -226,7 +234,7 @@ export function TrafficComparison({ sites }) {
               aria-pressed={m === mode}
               onClick={() => setMode(m)}
             >
-              {m}
+              {t(m)}
             </button>
           ))}
         </div>
@@ -235,9 +243,9 @@ export function TrafficComparison({ sites }) {
         <table>
           <thead>
             <tr>
-              <th>Candidate / nearest survey</th>
+              <th>{t('Candidate / nearest survey')}</th>
               {periods.map((p) => (
-                <th key={p}>{p}</th>
+                <th key={p}>{t(p)}</th>
               ))}
             </tr>
           </thead>
@@ -245,11 +253,18 @@ export function TrafficComparison({ sites }) {
             {sites.map((s) => (
               <tr key={s.id}>
                 <td>
-                  <b>{s.address}</b>
+                  <b>
+                    <bdi>{s.address}</bdi>
+                  </b>
                   <small>
-                    {s.flow
-                      ? junctionName(s.flow.name) + ' · ' + s.flow.metres + ' m'
-                      : 'No survey in this result'}
+                    {s.flow ? (
+                      <>
+                        <bdi>{junctionName(s.flow.name)}</bdi> ·{' '}
+                        {metres(s.flow.metres)}
+                      </>
+                    ) : (
+                      t('No survey in this result')
+                    )}
                   </small>
                 </td>
                 {periods.map((p) => {
@@ -263,7 +278,7 @@ export function TrafficComparison({ sites }) {
                             <em style={{ width: (h[key] / max) * 100 + '%' }} />
                           </i>
                           <small>
-                            {h.time} · {h.date}
+                            <bdi>{h.time}</bdi> · <bdi>{h.date}</bdi>
                           </small>
                         </>
                       ) : (
@@ -278,8 +293,9 @@ export function TrafficComparison({ sites }) {
         </table>
       </div>
       <p>
-        Each count covers one surveyed hour. Dates and hours vary. Nearby sites
-        may share a junction. A dash means unavailable.
+        {t(
+          'Each count covers one surveyed hour. Dates and hours vary. Nearby sites may share a junction. A dash means unavailable.',
+        )}
       </p>
     </section>
   )
@@ -295,6 +311,7 @@ export function TrafficMap({
   radius,
   navigation,
 }) {
+  const lang = useLanguage()
   const [open, setOpen] = useState(false)
   const [popup, setPopup] = useState(null)
   const [street, setStreet] = useState(settings.street)
@@ -326,7 +343,7 @@ export function TrafficMap({
         fillOpacity: 1,
       }).addTo(group)
       const text = document.createElement('b')
-      text.textContent = junctionName(p.name) + ' · ' + num(p.value)
+      text.textContent = iso(junctionName(p.name)) + ' · ' + num(p.value)
       point.bindTooltip(text, { direction: 'top', offset: [0, -8] })
       const node = document.createElement('div')
       node.className = 'traffic-popup'
@@ -350,7 +367,7 @@ export function TrafficMap({
       group.remove()
       refs.current.clear()
     }
-  }, [api, rows, high])
+  }, [api, rows, high, lang])
   useEffect(() => {
     if (!open) return
     const close = (e) => {
@@ -376,11 +393,13 @@ export function TrafficMap({
       {popup &&
         createPortal(
           <>
-            <b>{junctionName(popup.p.name)}</b>
+            <b>
+              <bdi>{junctionName(popup.p.name)}</bdi>
+            </b>
             <small>
-              City peak-hour counts
+              {t('City peak-hour counts')}
               {popup.p.metres != null
-                ? ' · ' + num(popup.p.metres) + ' m to site'
+                ? ' · ' + t('{n} m to site', { n: num(popup.p.metres) })
                 : ''}
             </small>
             <CountTable point={popup.p} highlight={period} />
@@ -389,28 +408,26 @@ export function TrafficMap({
         )}
       <section
         className={'float flow-panel' + (open ? ' expanded' : '')}
-        aria-label="Traffic heatmap"
+        aria-label={t('Traffic heatmap')}
       >
         <div className="flow-header">
           <button
-            aria-label="Browse traffic counts"
+            aria-label={t('Browse traffic counts')}
             aria-expanded={open}
             onClick={() => setOpen(!open)}
           >
             <Icon size={16} />
-            {mode}
+            {t(mode)}
             <ChevronDown size={13} />
           </button>
           <span>
             {data?.error
-              ? 'Unavailable'
+              ? t('Unavailable')
               : !rows
-                ? 'Loading…'
-                : num(rows.length) +
-                  ' junction' +
-                  (rows.length === 1 ? '' : 's')}
+                ? t('Loading…')
+                : tp(rows.length, '{n} junction', '{n} junctions')}
           </span>
-          <button aria-label="Hide traffic heatmap" onClick={hide}>
+          <button aria-label={t('Hide traffic heatmap')} onClick={hide}>
             <X size={15} />
           </button>
         </div>
@@ -421,19 +438,25 @@ export function TrafficMap({
               aria-pressed={p === period}
               onClick={() => update({ period: p })}
             >
-              {p}
+              {t(p)}
             </button>
           ))}
         </div>
         <div className="flow-scale">
           <span>0</span>
           <i />
-          <span>{high ? num(high) + '+' : '—'} / peak hr</span>
+          <span>{t('{n} / peak hr', { n: high ? num(high) + '+' : '—' })}</span>
         </div>
         <button className="flow-search" onClick={() => setOpen(!open)}>
           <Search size={13} />
-          <span>{settings.street || 'Find a street'}</span>
-          <b>{scope === 'buffer' ? formatRadius(radius) : 'Map area'}</b>
+          <span>
+            {settings.street ? (
+              <bdi>{settings.street}</bdi>
+            ) : (
+              t('Find a street')
+            )}
+          </span>
+          <b>{scope === 'buffer' ? formatRadius(radius) : t('Map area')}</b>
         </button>
         {open && (
           <div className="flow-options">
@@ -444,7 +467,7 @@ export function TrafficMap({
                   aria-pressed={m === mode}
                   onClick={() => update({ mode: m })}
                 >
-                  {m}
+                  {t(m)}
                 </button>
               ))}
             </div>
@@ -455,31 +478,34 @@ export function TrafficMap({
               }}
             >
               <input
-                aria-label="Traffic street"
-                placeholder="E Broadway or Rupert St"
+                aria-label={t('Traffic street')}
+                placeholder={t('E Broadway or Rupert St')}
+                dir={inputDir(street)}
                 value={street}
                 maxLength={100}
                 onChange={(e) => setStreet(e.target.value)}
               />
-              <button>Find</button>
+              <button>{t('Find')}</button>
             </form>
             <div className="flow-pair">
               <select
-                aria-label="Traffic extent"
+                aria-label={t('Traffic extent')}
                 value={scope}
                 onChange={(e) => update({ scope: e.target.value }, true)}
               >
-                <option value="city">Map area</option>
-                {sites > 0 && <option value="buffer">In buffers</option>}
+                <option value="city">{t('Map area')}</option>
+                {sites > 0 && <option value="buffer">{t('In buffers')}</option>}
               </select>
               <select
-                aria-label="Sort traffic counts"
+                aria-label={t('Sort traffic counts')}
                 value={settings.sort}
                 onChange={(e) => update({ sort: e.target.value })}
               >
-                <option value="highest">Highest first</option>
-                <option value="lowest">Lowest first</option>
-                {sites > 0 && <option value="nearest">Nearest first</option>}
+                <option value="highest">{t('Highest first')}</option>
+                <option value="lowest">{t('Lowest first')}</option>
+                {sites > 0 && (
+                  <option value="nearest">{t('Nearest first')}</option>
+                )}
               </select>
             </div>
             {(settings.street || settings.limit > 0) && (
@@ -487,7 +513,7 @@ export function TrafficMap({
                 className="flow-clear"
                 onClick={() => update({ street: '', limit: 0 }, true)}
               >
-                Clear street and limit
+                {t('Clear street and limit')}
               </button>
             )}
             <div className="flow-list">
@@ -495,9 +521,10 @@ export function TrafficMap({
                 <button key={p.name} onClick={() => locate(p)}>
                   <LocateFixed size={14} />
                   <span>
-                    {junctionName(p.name)}
+                    <bdi>{junctionName(p.name)}</bdi>
                     <small>
-                      {p.periods[period].time} · {p.periods[period].date}
+                      <bdi>{p.periods[period].time}</bdi> ·{' '}
+                      <bdi>{p.periods[period].date}</bdi>
                     </small>
                   </span>
                   <b>{num(p.value)}</b>
@@ -508,7 +535,9 @@ export function TrafficMap({
         )}
         {rows?.length === 0 && (
           <p>
-            No {period.toLowerCase()} counts here. Try another period or area.
+            {t('No {period} counts here. Try another period or area.', {
+              period: t(period.toLowerCase()),
+            })}
           </p>
         )}
       </section>

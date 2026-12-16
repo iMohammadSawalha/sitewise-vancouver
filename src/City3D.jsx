@@ -5,6 +5,7 @@ import { RotateCcw, RotateCw, X, Scan, MapPin } from 'lucide-react'
 import { loadLayer } from './Overlays'
 import { nearestStreet, facingStreet, viewTarget } from './streets'
 import { StreetCard } from './StreetView'
+import { t, iso, useLanguage } from './i18n.js'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 setWorkerUrl(workerUrl)
 
@@ -124,6 +125,8 @@ const style = () => ({
   ],
 })
 export default function City3D({ origin, sites, street, embedKey, close }) {
+  const lang = useLanguage()
+  const pins = useRef([])
   const node = useRef(null),
     api = useRef(null)
   const [error, setError] = useState(''),
@@ -205,12 +208,12 @@ export default function City3D({ origin, sites, street, embedKey, close }) {
         if (live) setDetail({ message: 'Street data unavailable.' })
       }
     })
+    pins.current = []
     sites.forEach((site, i) => {
       const el = document.createElement('button')
       el.className = 'city-pin'
       el.textContent = String(i + 1)
-      el.title = site.address
-      el.setAttribute('aria-label', 'Show ' + site.address + ' in 3D')
+      pins.current.push([el, site])
       el.onclick = (e) => {
         e.stopPropagation()
         selection++
@@ -221,6 +224,7 @@ export default function City3D({ origin, sites, street, embedKey, close }) {
         .setLngLat([site.lon, site.lat])
         .addTo(map)
     })
+    labelPins()
     const observer = new ResizeObserver(() => map.resize())
     observer.observe(node.current)
     return () => {
@@ -229,6 +233,16 @@ export default function City3D({ origin, sites, street, embedKey, close }) {
       map.remove()
     }
   }, [])
+  function labelPins() {
+    for (const [el, site] of pins.current) {
+      el.title = site.address
+      el.setAttribute(
+        'aria-label',
+        t('Show {address} in 3D', { address: iso(site.address) }),
+      )
+    }
+  }
+  useEffect(labelPins, [lang])
   const block = detail?.point || street
   useEffect(() => {
     if (!ready) return
@@ -273,16 +287,16 @@ export default function City3D({ origin, sites, street, embedKey, close }) {
   }, [detail])
 
   return (
-    <section className="city-scene" aria-label="3D Vancouver">
+    <section className="city-scene" aria-label={t('3D Vancouver')}>
       <div ref={node} className="city-canvas" />
       <div className="city-bar float">
         <button onClick={close}>
-          <X size={16} /> Back to 2D
+          <X size={16} /> {t('Back to 2D')}
         </button>
         {!error && (
           <>
             <button
-              aria-label="Rotate left"
+              aria-label={t('Rotate left')}
               onClick={() =>
                 api.current.rotateTo(api.current.getBearing() - 35)
               }
@@ -290,7 +304,7 @@ export default function City3D({ origin, sites, street, embedKey, close }) {
               <RotateCcw size={17} />
             </button>
             <button
-              aria-label="Rotate right"
+              aria-label={t('Rotate right')}
               onClick={() =>
                 api.current.rotateTo(api.current.getBearing() + 35)
               }
@@ -298,9 +312,9 @@ export default function City3D({ origin, sites, street, embedKey, close }) {
               <RotateCw size={17} />
             </button>
             <label>
-              Tilt
+              {t('Tilt')}
               <input
-                aria-label="Map tilt"
+                aria-label={t('Map tilt')}
                 type="range"
                 min="0"
                 max="70"
@@ -312,7 +326,7 @@ export default function City3D({ origin, sites, street, embedKey, close }) {
               />
             </label>
             <button
-              aria-label="Reset 3D camera"
+              aria-label={t('Reset 3D camera')}
               onClick={() => {
                 setDetail(null)
                 api.current.easeTo({ ...camera, duration: 420 })
@@ -344,46 +358,57 @@ export default function City3D({ origin, sites, street, embedKey, close }) {
           {detail && (
             <button
               className="city-dismiss"
-              aria-label="Close details"
+              aria-label={t('Close details')}
               onClick={() => setDetail(null)}
             >
               <X size={16} />
             </button>
           )}
           {error ? (
-            <span>{error}</span>
+            <span>{t(error)}</span>
           ) : (
-            detail?.message ||
+            t(detail?.message) ||
             (b ? (
               <>
-                <strong>{b.name || 'Building'}</strong>
+                <strong>
+                  <bdi>{b.name || t('Building')}</bdi>
+                </strong>
                 {b.method === 'height'
-                  ? b.height + ' m · OpenStreetMap height tag'
+                  ? t('{n} m · OpenStreetMap height tag', { n: b.height })
                   : b.method === 'levels'
-                    ? b.height +
-                      ' m estimated · ' +
-                      b.height / 3 +
-                      ' floors × 3 m'
-                    : '2015 City footprint · Height unknown. Shown at 6 m.'}
+                    ? t('{n} m estimated · {floors} floors × 3 m', {
+                        n: b.height,
+                        floors: b.height / 3,
+                      })
+                    : t('2015 City footprint · Height unknown. Shown at 6 m.')}
               </>
             ) : detail?.site ? (
               <>
-                <strong>{detail.site.address}</strong>
-                {detail.site.area} · {detail.site.score}/100
+                <strong>
+                  <bdi>{detail.site.address}</bdi>
+                </strong>
+                <bdi>{detail.site.area}</bdi> ·{' '}
+                {t('{score}/100', { score: detail.site.score })}
               </>
             ) : (
               <>
                 <strong>
                   <MapPin size={14} />
-                  {street?.block || 'Vancouver · 3D buildings'}
+                  {street?.block ? (
+                    <bdi>{t(street.block)}</bdi>
+                  ) : (
+                    t('Vancouver · 3D buildings')
+                  )}
                 </strong>
                 {ready
-                  ? 'Select a building for height details or a street for 360° imagery.'
-                  : 'Loading 3D map…'}
+                  ? t(
+                      'Select a building for height details or a street for 360° imagery.',
+                    )
+                  : t('Loading 3D map…')}
                 <div className="city-key">
-                  <span>Mapped</span>
-                  <span>By floors</span>
-                  <span>Unknown</span>
+                  <span>{t('Mapped')}</span>
+                  <span>{t('By floors')}</span>
+                  <span>{t('Unknown')}</span>
                 </div>
               </>
             ))
@@ -395,15 +420,15 @@ export default function City3D({ origin, sites, street, embedKey, close }) {
               disabled={panorama}
             >
               {panorama
-                ? 'Finding viewpoint…'
+                ? t('Finding viewpoint…')
                 : b
-                  ? 'View building in 360°'
-                  : 'View candidate in 360°'}
+                  ? t('View building in 360°')
+                  : t('View candidate in 360°')}
             </button>
           )}
         </div>
       )}
-      <div className="attribution">
+      <div className="attribution" dir="ltr">
         City of Vancouver ·{' '}
         <a href="https://openfreemap.org/" target="_blank">
           OpenFreeMap

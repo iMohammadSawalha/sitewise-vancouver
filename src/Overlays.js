@@ -2,6 +2,7 @@ import { streetButton } from './streets'
 import { useEffect, useState } from 'react'
 import L from 'leaflet'
 import { layers } from '../shared/map.js'
+import { t, useLanguage } from './i18n.js'
 
 const data = {}
 export function loadLayer(name) {
@@ -54,15 +55,22 @@ function geo(layer, file, name, color, map) {
       const el = document.createElement('span')
       el.textContent =
         name === 'population'
-          ? fmt(Math.round(p.PopPerSqKm2021)) + ' residents/km²'
-          : Object.values(p).join(' · ')
+          ? t('{n} residents/km²', { n: fmt(Math.round(p.PopPerSqKm2021)) })
+          : Object.entries(p)
+              .map(([key, value]) =>
+                ['streetuse', 'zoning_classification'].includes(key)
+                  ? t(value)
+                  : value,
+              )
+              .join(' · ')
+      el.dir = 'auto'
       if (p.url?.startsWith('https://app.vancouver.ca/')) {
         el.textContent = p.intersection + ' · '
         const a = document.createElement('a')
         a.href = p.url
         a.target = '_blank'
         a.rel = 'noopener'
-        a.textContent = 'Traffic study ↗'
+        a.textContent = t('Traffic study ↗')
         el.appendChild(a)
       }
       if (name === 'streets') {
@@ -81,7 +89,7 @@ function draw(group, key, file, map) {
   }
   for (const [, title, category, lon, lat, address] of file) {
     const el = document.createElement('span')
-    el.textContent = [title, category, address].filter(Boolean).join(' · ')
+    el.textContent = [title, t(category), address].filter(Boolean).join(' · ')
     L.circleMarker([lat, lon], {
       radius: 3,
       weight: 0.6,
@@ -111,6 +119,7 @@ const order = [
   'stations',
 ]
 export function useOverlays(api, view, analysis, radius, site) {
+  const lang = useLanguage()
   const [info, setInfo] = useState([])
   const keys = order.filter((k) => view.layers.includes(k))
   const scoped = keys.filter(
@@ -163,6 +172,6 @@ export function useOverlays(api, view, analysis, radius, site) {
       controller.abort()
       group.remove()
     }
-  }, [api, selection, url])
+  }, [api, selection, url, lang])
   return info
 }
