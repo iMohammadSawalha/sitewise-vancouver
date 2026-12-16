@@ -265,6 +265,7 @@ async function serve(req, res) {
   }
 }
 const port = Number(process.env.PORT || 5173)
-createServer(serve).listen(port, '127.0.0.1', () =>
-  console.log('Sitewise at http://127.0.0.1:' + port),
+const host = process.env.HOST || '127.0.0.1'
+createServer(serve).listen(port, host, () =>
+  console.log(`Sitewise at http://${host}:${port}`),
 )
