@@ -6,13 +6,17 @@ import {
   viewSchema,
 } from './map.js'
 import { createServer } from 'node:http'
-import { readFile } from 'node:fs/promises'
+import { createReadStream } from 'node:fs'
+import { stat } from 'node:fs/promises'
+import { pipeline } from 'node:stream/promises'
 import { resolve, extname } from 'node:path'
 import { z } from 'zod'
 import { connect, metadata } from './tools.js'
 import { draftSchema, rankingInputs, missingFields } from './search.js'
+import { createChatLimits } from './chatLimits.js'
 import { agent } from './chat.js'
 
+const reserveChat = process.env.RENDER === 'true' ? createChatLimits() : null
 const mcp = await connect()
 const meta = metadata(mcp.tools)
 const dev = process.argv.includes('--dev')
@@ -122,7 +126,7 @@ async function serve(req, res) {
     res.on('close', () => {
       if (!res.writableEnded) abort.abort()
     })
-    let emit
+    let emit, reservation
     try {
       if (
         !req.headers['content-type']?.startsWith('application/json') ||
@@ -202,6 +206,11 @@ async function serve(req, res) {
             },
             503,
           )
+        reservation = reserveChat?.()
+        if (reservation?.error) {
+          res.setHeader('Retry-After', String(reservation.retry))
+          return json({ error: reservation.error }, 429)
+        }
         if (req.headers.accept?.includes('application/x-ndjson')) {
           res.writeHead(200, {
             'Content-Type': 'application/x-ndjson; charset=utf-8',
@@ -244,6 +253,8 @@ async function serve(req, res) {
         return res.end()
       }
       return json({ error }, 400)
+    } finally {
+      reservation?.release?.()
     }
   }
   const project = ['/gis/Sitewise.qgz', '/gis/Vancouver.gpkg'].includes(path)
@@ -254,12 +265,16 @@ async function serve(req, res) {
       ? resolve('.' + path)
       : resolve(base, path === '/' ? 'index.html' : '.' + path)
     if (!file.startsWith(base + '/')) throw Error()
-    const data = await readFile(file)
+    const info = await stat(file)
+    if (!info.isFile()) throw Error()
     res.writeHead(200, {
+      'Content-Length': info.size,
       'Content-Type': types[extname(file)] || 'application/octet-stream',
     })
-    res.end(data)
+    if (req.method === 'HEAD') return res.end()
+    await pipeline(createReadStream(file), res)
   } catch {
+    if (res.headersSent) return res.destroy()
     res.writeHead(404)
     res.end('Not found')
   }

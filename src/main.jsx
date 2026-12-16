@@ -64,7 +64,26 @@ const examples = [
   [Layers, 'Show zoning, parks and transit in Kitsilano.'],
 ]
 
-function Welcome({ start }) {
+const sampleSearches = [
+  [Coffee, 'Coffee shop', { business: 'Coffee shop' }],
+  [
+    ShoppingCart,
+    'Supermarket within 500 m of rapid transit',
+    { business: 'Supermarket', maxTransit: 500 },
+  ],
+  [
+    HardHat,
+    'New construction for a 300 m² gym',
+    { business: 'Gym', mode: 'build', floor: 300 },
+  ],
+  [
+    Footprints,
+    'Clothing store with high morning foot traffic',
+    { business: 'Clothing store', orderBy: 'Highest traffic' },
+  ],
+]
+
+function Welcome({ start, chat }) {
   return (
     <section className="welcome">
       <span className="spark">
@@ -72,12 +91,13 @@ function Welcome({ start }) {
       </span>
       <h2>What would you like to open?</h2>
       <p>
-        A business name is enough. I’ll map the top locations across Vancouver.
-        You can narrow the results anytime.
+        {chat
+          ? 'A business name is enough. I’ll map the top locations across Vancouver. You can narrow the results anytime.'
+          : 'Start with a Vancouver site search, then use Filters to adjust how locations are ranked. Chat is unavailable.'}
       </p>
-      <h3>Try a question</h3>
-      {examples.map(([Icon, prompt]) => (
-        <button key={prompt} onClick={() => start(prompt)}>
+      <h3>{chat ? 'Try a question' : 'Explore a sample search'}</h3>
+      {(chat ? examples : sampleSearches).map(([Icon, prompt, sample]) => (
+        <button key={prompt} onClick={() => start(prompt, sample)}>
           <Icon size={18} />
           <span>{prompt}</span>
           <ChevronRight size={15} />
@@ -565,7 +585,9 @@ function App({ meta }) {
                 )}
                 {!busy && !path.length && !analysis && (
                   <Welcome
-                    start={(prompt) => {
+                    chat={meta.openai}
+                    start={(prompt, sample) => {
+                      if (sample) return go({ ...config, ...sample })
                       setText(prompt)
                       field.current?.focus()
                     }}
@@ -1000,9 +1022,6 @@ fetch('/api/meta')
   .then((meta) => root.render(<App meta={meta} />))
   .catch(() =>
     root.render(
-      <p>
-        Sitewise could not reach the local server. Restart it and reload this
-        page.
-      </p>,
+      <p>Sitewise could not load the map data. Please reload in a moment.</p>,
     ),
   )

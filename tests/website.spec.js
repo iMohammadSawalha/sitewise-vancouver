@@ -120,6 +120,10 @@ test('no key leaves the map available without an automatic search', async ({
   await expect(p.getByLabel('Ask Sitewise')).toBeDisabled()
   await expect(p.locator('.site')).toHaveCount(0)
   await expect(p.locator('.map')).toBeVisible()
+  await p.getByRole('button', { name: 'Coffee shop', exact: true }).click()
+  await expect(p.locator('.site')).toHaveCount(6)
+  await expect(p.locator('.map-pin')).toHaveCount(6)
+  await expect(p.getByLabel('Ask Sitewise')).toBeDisabled()
 })
 test('business alone maps the shortlist and follow-ups keep the search context', async ({
   page: p,

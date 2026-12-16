@@ -268,7 +268,7 @@ export function useConversation(defaults) {
     )
   }
   async function send(c, message = '') {
-    if (!message && !analysis) {
+    if (!message && !analysis && !c.business) {
       setInitial(c)
       return
     }

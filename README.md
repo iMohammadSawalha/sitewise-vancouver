@@ -4,6 +4,14 @@
 
 Vancouver business site screening for a Spatial Data Analysis class. The website, 18-layer QGIS project, basemap and analysis snapshot work locally. Use the [class walkthrough](docs/CLASS.md) for a five-minute presentation with a reproducible example.
 
+## Public demo
+
+[Open Sitewise](https://sitewise-vancouver.onrender.com). The free Render service can take about a minute to wake up after inactivity. You can explore the map without a login.
+
+[GitHub Actions](.github/workflows/deploy.yml) builds the site and runs the server and browser tests on pull requests and pushes to `main`. The Render web service follows `main` with **After CI Checks Pass** enabled. Only pushes to that branch deploy. In Render, use the Docker runtime, the repository's Dockerfile, the Free plan and the health check path `/`. Set `OPENAI_API_KEY` only in the service environment to enable public chat. Keep API keys out of builds and GitHub.
+
+The public chat shares a limit across all visitors of four active requests, 20 starts per minute and 150 starts over a rolling 24 hours. The counters live in memory and reset on restart or redeployment. Each message can call the model several times, so these limits do not cap spending. Map interactions and manual filters do not use the chat quota.
+
 ## Launch
 
 Use a recent Node.js release (tested with Node 26) and npm. No database, GIS installation, account or external tile key is required to run the saved analysis.
@@ -45,7 +53,7 @@ The snapshot contains 1,512 peak hours at 650 intersections from 2018–2024. Co
 
 ## GPT-6 Luna chat
 
-Copy [.env.example](.env.example) to `.env` in the project root and set `OPENAI_API_KEY` on the server. Restart the server, reload the page and check Settings. Every chat message uses [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) through the Responses API. A missing key disables chat. The basemap, layer controls and saved sites remain available. Sending a message shares recent chat, settings, ranked IDs, addresses and requested tool outputs and may incur charges. The key stays on the server. Never put it in a Vite variable or commit it.
+Copy [.env.example](.env.example) to `.env` in the project root and set `OPENAI_API_KEY` on the server. Restart the server, reload the page and check Settings. Every chat message uses [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) through the Responses API. A missing key disables chat. Example searches, the basemap, layer controls and saved sites remain available. Sending a message shares recent chat, settings, ranked IDs, addresses and requested tool outputs and may incur charges. The key stays on the server. Never put it in a Vite variable or commit it.
 
 [Chat routing](server/chat.js) uses the [Responses function calling protocol](https://developers.openai.com/api/docs/guides/function-calling) with up to six model turns. The server gets tool schemas from MCP, validates tool inputs via the SDK and returns outputs to the model. Model text cannot supply replacement map coordinates. Only a successful rank_sites call updates the candidate set. See the [OpenAI quickstart](https://developers.openai.com/api/docs/quickstart) for account setup. The automated test simulates model responses and invokes the actual local MCP server.
 
