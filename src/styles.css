@@ -3086,3 +3086,182 @@ th {
   position: absolute;
   inset: 0;
 }
+
+.site-actions,
+.aim-tools,
+.camera-modes,
+.street-actions .open-maps,
+.view-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.site-actions .outline {
+  margin: 0;
+  padding: 9px 12px;
+  font-size: 13px;
+}
+.aim-tools {
+  padding: 0 12px 10px;
+}
+.aim-tools button,
+.aim-tools select,
+.camera-modes button {
+  background: #f3f4f8;
+  border: 0;
+  border-radius: 8px;
+  color: #47516a;
+  padding: 8px;
+  font:
+    600 12px 'DM Sans Variable',
+    sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.aim-tools select {
+  min-width: 0;
+  flex: 1;
+  text-overflow: ellipsis;
+}
+.aim-tools button[aria-pressed='true'],
+.camera-modes button[aria-pressed='true'],
+.aim-tools button:hover,
+.camera-modes button:hover {
+  background: var(--tint);
+  color: #4937d4;
+}
+.street-title {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.street-title b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+}
+.street-card {
+  width: 345px;
+  container-type: inline-size;
+}
+.street-card.expanded {
+  max-height: calc(100% - 160px);
+  padding: 12px 14px;
+}
+.street-actions .open-maps {
+  margin-right: auto;
+  font-size: 12px;
+  font-weight: 640;
+  text-decoration: none;
+}
+.camera-modes {
+  gap: 4px;
+}
+.camera-modes button {
+  flex: 1;
+  padding: 8px 4px;
+}
+.street-actions button:not(.primary):hover {
+  background: var(--tint);
+  border-radius: 8px;
+}
+.panorama-pair {
+  display: grid;
+  grid-template-columns: minmax(210px, 1fr) minmax(180px, 26%);
+  gap: 8px;
+  margin: 4px 0;
+}
+.panorama-pair iframe {
+  height: clamp(210px, 38dvh, 455px);
+  display: block;
+}
+.viewfinder {
+  position: relative;
+  isolation: isolate;
+  border-radius: 10px;
+  overflow: hidden;
+  color: #283750;
+}
+.viewfinder .aim-map {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+}
+.viewfinder .north,
+.view-angle,
+.view-key {
+  position: absolute;
+  z-index: 501;
+  pointer-events: none;
+  border-radius: 6px;
+  background: #fffffff2;
+  padding: 4px 6px;
+  font:
+    650 11px 'DM Sans Variable',
+    sans-serif;
+}
+.viewfinder .north {
+  top: 7px;
+  right: 7px;
+}
+.view-angle {
+  top: 7px;
+  left: 7px;
+}
+.view-key {
+  bottom: 7px;
+  left: 7px;
+}
+.view-key span:before {
+  content: '';
+  display: inline-block;
+  border-radius: 100%;
+  width: 8px;
+  height: 8px;
+  background: #136cc0;
+  margin-right: 4px;
+}
+.view-key span + span:before {
+  background: #6039e8;
+}
+.in-street .leaflet-tooltip-pane {
+  visibility: hidden;
+}
+@container (max-width:510px) {
+  .panorama-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .viewfinder {
+    height: 128px;
+  }
+  .panorama-pair iframe {
+    height: min(28dvh, 300px);
+  }
+  .street-actions {
+    gap: 5px;
+  }
+}
+@container (max-width:295px) {
+  .camera-modes {
+    flex-wrap: wrap;
+  }
+  .camera-modes button {
+    font-size: 11px;
+  }
+  .street-actions .open-maps {
+    font-size: 11px;
+    gap: 2px;
+  }
+}
+@media (max-width: 750px) {
+  .street-card.expanded {
+    max-height: calc(100% - 192px);
+    bottom: 72px;
+    padding: 10px;
+  }
+  .site-actions .outline {
+    font-size: 12px;
+    padding: 8px;
+  }
+}

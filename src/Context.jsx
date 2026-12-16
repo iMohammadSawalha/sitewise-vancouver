@@ -1,4 +1,4 @@
-import { streetButton } from './streets'
+import { streetButton, aimButton, viewTarget } from './streets'
 import { formatRadius } from './units.js'
 import React, { useState } from 'react'
 import {
@@ -200,6 +200,7 @@ export function contextLayer(map, context, picked, show) {
           (point) => map.fire('streetview', { point }),
         ),
       )
+    else content.append(aimButton(map, () => viewTarget(p)))
     shape.bindPopup(content).addTo(group)
     const t = document.createElement('span')
     t.textContent = detail(p).join(' · ')
@@ -249,7 +250,9 @@ export function contextLayer(map, context, picked, show) {
     t.textContent =
       p.name + (items.length > 1 ? ' + ' + (items.length - 1) + ' more' : '')
     marker.bindTooltip(t)
-    marker.bindPopup(popup([p, ...items.filter((x) => x !== p)]))
+    const content = popup([p, ...items.filter((x) => x !== p)])
+    content.append(aimButton(map, () => viewTarget(p)))
+    marker.bindPopup(content)
     if (!picked && p.metres >= 50) labels.push(p)
     if (selected) {
       map.setView([p.lat, p.lon], Math.max(map.getZoom(), 16.5), {

@@ -1,3 +1,4 @@
+import { viewTarget, aimButton } from './streets'
 import StreetView from './StreetView'
 import { useFlow, TrafficMap } from './Traffic'
 import { defaultFlow } from '../shared/traffic'
@@ -122,7 +123,7 @@ export function MapView({
       })
     setScene(null)
   }
-  function openScene(kind, point) {
+  function openScene(kind, point, panorama = false) {
     const map = api.current
     const center = map.getCenter()
     const site = focus || selected
@@ -146,24 +147,51 @@ export function MapView({
       kind,
       point,
       origin,
-      near: site && { lat: site.lat, lng: site.lon },
+      near:
+        !panorama && picked && picked.kind !== 'street'
+          ? viewTarget(picked)
+          : site && viewTarget(site),
+      panorama,
       camera: scene?.camera ?? { center, zoom: map.getZoom() },
     })
   }
   useEffect(() => {
     const map = api.current
-    const choose = ({ point }) => {
+    const choose = ({ point, near, panorama }) => {
       map.closePopup()
       setMenu(false)
       setSearch(false)
       setScene({
         kind: 'street',
         point,
+        near,
+        panorama,
         camera: { center: map.getCenter(), zoom: map.getZoom() },
       })
     }
+    // Build a single action for the currently open place or overlay popup.
+    const addAction = ({ popup }) => {
+      const content = popup.getContent()
+      if (
+        !(content instanceof HTMLElement) ||
+        content.querySelector('.street-action:not(.popup-aim)')
+      )
+        return
+      content.querySelector('.popup-aim')?.remove()
+      const action = aimButton(map, () => ({
+        ...popup.getLatLng(),
+        label:
+          content.querySelector('b,strong')?.textContent || 'Selected point',
+        kind: 'point',
+      }))
+      action.classList.add('popup-aim')
+      content.append(action)
+      popup.update()
+    }
+    map.on('popupopen', addAction)
     map.on('streetview', choose)
     return () => {
+      map.off('popupopen', addAction)
       map.off('streetview', choose)
     }
   }, [])
@@ -479,7 +507,11 @@ export function MapView({
     mobileMap,
   ])
   useEffect(() => {
+    if (picked) setScene(null)
+  }, [picked])
+  useEffect(() => {
     if (mapAction?.type === 'layers') setMenu(true)
+    if (mapAction?.type === 'panorama' && focus) openScene('street', null, true)
   }, [mapAction])
   useEffect(() => {
     if (!menu && !search) return
@@ -863,8 +895,11 @@ export function MapView({
       {scene?.kind === 'street' && (
         <StreetView
           map={api.current}
+          key={scene.near?.label + ':' + !!scene.panorama}
           initial={scene.point}
           near={scene.near}
+          panorama={scene.panorama}
+          sites={results}
           show3D={(point) => openScene('city', point)}
           embedKey={meta.mapsEmbedKey}
           close={closeScene}

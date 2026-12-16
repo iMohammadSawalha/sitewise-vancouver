@@ -5,6 +5,7 @@ import { Nearby } from './Context'
 import React, { useState, useEffect, useRef } from 'react'
 import {
   ArrowLeft,
+  View,
   X,
   Download,
   ChevronRight,
@@ -429,6 +430,7 @@ export function Details({
   back,
   bookmark,
   showMap,
+  showPanorama,
   showTraffic,
   context,
   pick,
@@ -453,9 +455,15 @@ export function Details({
         {s.area} · {c.business} ·{' '}
         {s.mode === 'lease' ? 'Lease' : 'Construction'}
       </p>
-      <button className="outline phone" onClick={showMap}>
-        View on map
-      </button>
+      <div className="site-actions">
+        <button className="outline phone" onClick={showMap}>
+          View on map
+        </button>
+        <button className="outline" onClick={showPanorama}>
+          <View size={16} />
+          View site in 360°
+        </button>
+      </div>
       <div className="role detail-tabs">
         {['Overview', 'Nearby', 'Zoning'].map((k) => (
           <button

@@ -7,7 +7,9 @@ test.beforeEach(async ({ page }) => {
   // Stub only the model's conversation. Send completed settings to the real GIS API.
   await page.route('**/api/meta', async (route) => {
     const meta = await (await route.fetch()).json()
-    await route.fulfill({ json: { ...meta, openai: true } })
+    await route.fulfill({
+      json: { ...meta, openai: true, mapsEmbedKey: undefined },
+    })
   })
   await page.route('**/api/search', async (route) => {
     const payload = route.request().postDataJSON()
@@ -938,4 +940,62 @@ test('mobile street view and 3D block inspection preserve the chosen street', as
   }
   await p.getByRole('button', { name: 'Back to 2D' }).click()
   await expect(p.locator('.street-card')).toContainText('3200 E BROADWAY')
+})
+
+test('site-facing panoramas, clickable field of view and nearby buildings', async ({
+  page: p,
+}) => {
+  await p.route('**/api/meta', async (route) => {
+    const meta = await (await route.fetch()).json()
+    await route.fulfill({
+      json: { ...meta, openai: true, mapsEmbedKey: 'test-only' },
+    })
+  })
+  await p.route('https://www.google.com/maps/embed/**', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<body>Street panorama</body>',
+    }),
+  )
+  await p.reload()
+  await ask(p, 'Broadway coffee comparison')
+  await p.locator('.top-site').click()
+  await p.getByText('View site in 360°').click()
+  const title = p.locator('.street-title')
+  const image = p.locator('iframe[title="360° street panorama"]')
+  const angle = p.locator('.view-angle')
+  await expect(title).toContainText('3284 E Broadway')
+  await expect(angle).toHaveText('180° · 85° FOV')
+  await expect(image).toHaveAttribute('src', /heading=180&/)
+  await p.getByLabel('View a candidate in 360°').selectOption('1')
+  await expect(title).toContainText('3295 E Broadway')
+  await expect(image).toHaveAttribute('src', /heading=0&/)
+  await p.getByText('Along street').click()
+  await expect(angle).toHaveText('90° · 85° FOV')
+  await p.getByText('Wide view').click()
+  await expect(image).toHaveAttribute('src', /fov=100/)
+  await p.getByLabel('Turn left 15 degrees').click()
+  await expect(angle).toHaveText('75° · 100° FOV')
+  const inset = p.locator('.aim-map')
+  const rect = await inset.boundingBox()
+  await inset.click({ position: { x: 12, y: rect.height / 2 } })
+  await expect(image).toHaveAttribute('src', /heading=(269|270|271)&/)
+  await p.getByText('Face site').click()
+  await expect(angle).toHaveText('0° · 85° FOV')
+  await p.getByLabel('Exit street selection').click()
+  await p.getByRole('button', { name: /Explore surroundings/ }).click()
+  await p
+    .locator('.chips')
+    .getByText(/Buildings/)
+    .click()
+  await p.locator('.place-row').last().click()
+  await p.getByText('View in 360°', { exact: true }).click()
+  await expect(p.getByText('Face building')).toBeVisible()
+  await expect(image).toBeVisible()
+  await p.getByText('Aim at map').click()
+  const map = p.locator('.map > .canvas')
+  const size = await map.boundingBox()
+  await map.click({ position: { x: size.width / 2, y: size.height / 2 - 40 } })
+  await expect(title).toContainText('Selected point')
+  await expect(p.getByText('Face target')).toBeVisible()
 })

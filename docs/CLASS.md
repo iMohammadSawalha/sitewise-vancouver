@@ -145,3 +145,11 @@ The latest valid observation at each junction is kept separately for morning (05
 2. Reverse direction. The camera bearing follows the chosen segment and reverses by 180°. Open Google Street View. The panorama location depends on imagery coverage, so verify the street and capture date before interpreting a storefront.
 3. Choose **3D**, tilt the scene and click a building. MapLibre extrudes polygons using vector tiles prepared separately with Shapely and GDAL. The snapshot includes 11,400 tagged heights, 12,054 estimates from floors and 133,711 historical outlines with unknown heights. These counts include building parts. Unknown heights use 6 m solely to make the outlines visible.
 4. Return to 2D. Compare the candidate score and zoning evidence. Neither the visual heights nor Street View imagery enters the MCP site search. A height limit in a planning rule and an existing building's mapped height answer different questions.
+
+### Explain the camera geometry
+
+Run the 2 km coffee shop comparison. Use **View site in 360°** for 3284 E Broadway. Switch to 3295 E Broadway in the candidate menu. Both use the same road, but the first starting heading is 180° (south) and the other is 0° (north).
+
+- The street picker projects the site onto a line within 100 m. A matching address street takes priority at corners. For a building or parcel, the target is the centre of the footprint's bounding box. This can fall outside a concave footprint. A target almost on the road line gets a viewpoint offset along the segment when possible.
+- In local east and north coordinates, the bearing is `atan2(east, north)` converted to degrees clockwise from north. The cone extends half the field of view either side of this bearing. Test **Wide view** to change it from 85° to 100°. Its drawn length is illustrative.
+- The inset uses the same local basemap as the main map. The dot is the requested camera position. Google chooses the available panorama and may shift the camera. Panning or moving inside the iframe cannot update this estimate. Avoid inferring an exact entrance, sightline or unit boundary.

@@ -483,6 +483,11 @@ function App({ meta }) {
               bookmark={bookmark(focus, focusConfig)}
               back={() => setFocus(null)}
               showMap={() => setMobileMap(true)}
+              showPanorama={() => {
+                setPicked(null)
+                setMapAction({ type: 'panorama', turn: journal.active })
+                if (window.innerWidth <= 750) setMobileMap(true)
+              }}
               showTraffic={(flow) => {
                 setPicked(null)
                 setView(

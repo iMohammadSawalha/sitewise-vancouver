@@ -3,7 +3,7 @@ import { Map, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { RotateCcw, RotateCw, X, Scan, MapPin } from 'lucide-react'
 import { loadLayer } from './Overlays'
-import { nearestStreet } from './streets'
+import { nearestStreet, facingStreet, viewTarget } from './streets'
 import { StreetCard } from './StreetView'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 setWorkerUrl(workerUrl)
@@ -190,7 +190,10 @@ export default function City3D({ origin, sites, street, embedKey, close }) {
         layers: ['buildings'],
       })[0]
       if (building) {
-        setDetail({ building: building.properties })
+        setDetail({
+          building: building.properties,
+          geometry: building.geometry,
+        })
         return
       }
       try {
@@ -237,6 +240,38 @@ export default function City3D({ origin, sites, street, embedKey, close }) {
     })
   }, [ready, block])
   const b = detail?.building
+  const panorama = detail?.loading
+  useEffect(() => {
+    if (!detail?.loading) return
+    let live = true
+    const target = viewTarget(
+      detail.site || {
+        kind: 'building',
+        name: b.name,
+        geometry: detail.geometry,
+      },
+    )
+    loadLayer('streets')
+      .then((data) => {
+        if (!live) return
+        const point = facingStreet(data.features, target)
+        setDetail(
+          point
+            ? { point, previous: { ...detail, loading: false } }
+            : {
+                message:
+                  'No public street within 100 m. Select a closer point.',
+              },
+        )
+      })
+      .catch(() => {
+        if (live) setDetail({ message: 'Street data unavailable.' })
+      })
+    return () => {
+      live = false
+    }
+  }, [detail])
+
   return (
     <section className="city-scene" aria-label="3D Vancouver">
       <div ref={node} className="city-canvas" />
@@ -293,7 +328,8 @@ export default function City3D({ origin, sites, street, embedKey, close }) {
           key={detail.point.lat + ',' + detail.point.lng}
           point={detail.point}
           embedKey={embedKey}
-          close={() => setDetail(null)}
+          panorama={!!detail.previous}
+          close={() => setDetail(detail.previous || null)}
         />
       ) : (
         <div className="city-info float" aria-live="polite">
@@ -343,6 +379,19 @@ export default function City3D({ origin, sites, street, embedKey, close }) {
                 </div>
               </>
             ))
+          )}
+          {(b || detail?.site) && !error && (
+            <button
+              className="street-action"
+              onClick={() => setDetail({ ...detail, loading: true })}
+              disabled={panorama}
+            >
+              {panorama
+                ? 'Finding viewpoint…'
+                : b
+                  ? 'View building in 360°'
+                  : 'View candidate in 360°'}
+            </button>
           )}
         </div>
       )}

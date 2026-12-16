@@ -3,7 +3,13 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { VectorTile } from '@mapbox/vector-tile'
 import { PbfReader } from 'pbf'
-import { nearestStreet, streetCenter, streetURL } from '../src/streets.js'
+import {
+  nearestStreet,
+  streetCenter,
+  streetURL,
+  facingStreet,
+  viewTarget,
+} from '../src/streets.js'
 
 test('street picking snaps to a segment, clamps at endpoints and faces along the road', () => {
   const road = {
@@ -73,4 +79,52 @@ test('local 3D tiles carry usable polygon heights and explicit provenance', () =
     }
   }
   assert.deepEqual(methods, new Set(['height', 'levels', 'outline']))
+})
+
+test('street camera prefers the addressed road, avoids coincident positions and respects the search radius', () => {
+  const road = (name, coordinates) => ({
+    properties: { hblock: name },
+    geometry: { type: 'LineString', coordinates },
+  })
+  const streets = [
+    road('100 MAIN ST', [
+      [-123, 49],
+      [-123, 49.01],
+    ]),
+    road('300 W 1ST AV', [
+      [-123.005, 49],
+      [-122.995, 49],
+    ]),
+  ]
+  const site = viewTarget({
+    address: '106 Main Street',
+    lat: 49.0001,
+    lon: -122.9996,
+  })
+  const point = facingStreet(streets, site)
+  assert.equal(point.block, '100 MAIN ST')
+  assert.equal(point.heading, 90)
+  assert.equal(point.roadHeading, 0)
+  const onRoad = facingStreet(streets, { lat: 49.005, lng: -123 })
+  assert.ok(onRoad.metres > 11 && onRoad.metres < 13)
+  assert.equal(facingStreet(streets, { lat: 49.3, lng: -123 }), null)
+  const building = viewTarget({
+    kind: 'building',
+    id: 5,
+    geometry: {
+      type: 'MultiPolygon',
+      coordinates: [
+        [
+          [
+            [-123.0004, 49],
+            [-123.0002, 49],
+            [-123.0002, 49.001],
+            [-123.0004, 49],
+          ],
+        ],
+      ],
+    },
+  })
+  assert.equal(building.label, 'Building 5')
+  assert.equal(facingStreet(streets, building).heading, 270)
 })

@@ -60,7 +60,7 @@ export function streetURL(point, embedKey) {
       ...params,
       heading: Math.round(point.heading) % 360,
       pitch: 0,
-      fov: 85,
+      fov: point.fov ?? 85,
     })
   )
 }
@@ -70,5 +70,103 @@ export function streetButton(feature, open) {
   button.className = 'street-action'
   button.textContent = '360° Street View'
   button.onclick = () => open(streetCenter(feature))
+  return button
+}
+
+// Local east/north displacement, consistent with the street projection above.
+export function bearing(from, to) {
+  const east = (to.lng - from.lng) * Math.cos((from.lat * Math.PI) / 180)
+  return (360 + (Math.atan2(east, to.lat - from.lat) * 180) / Math.PI) % 360
+}
+
+export function destination(from, degrees, metres) {
+  const angle = (degrees * Math.PI) / 180
+  return {
+    lat: from.lat + (metres * Math.cos(angle)) / 111320,
+    lng:
+      from.lng +
+      (metres * Math.sin(angle)) /
+        (111320 * Math.cos((from.lat * Math.PI) / 180)),
+  }
+}
+
+export function viewTarget(item) {
+  const shape = item.geometry
+  const target = {
+    label:
+      item.name ||
+      item.address ||
+      (item.kind === 'building'
+        ? 'Building ' + (item.id ?? '')
+        : 'Selected point'),
+    address: item.address,
+    kind: item.kind || 'site',
+    lat: item.lat,
+    lng: item.lon ?? item.lng,
+  }
+  if (shape && ['Polygon', 'MultiPolygon'].includes(shape.type)) {
+    const vertices = shape.coordinates.flat(shape.type === 'Polygon' ? 1 : 2)
+    const x = vertices.map((v) => v[0]),
+      y = vertices.map((v) => v[1])
+    target.lng = (Math.min(...x) + Math.max(...x)) / 2
+    target.lat = (Math.min(...y) + Math.max(...y)) / 2
+    target.geometry = shape
+  }
+  return target
+}
+
+// Prefer the address street at corners, where the nearest line may be a side road.
+function roadName(name) {
+  return name
+    ?.toUpperCase()
+    .replace(/^[0-9 -]+/, '')
+    .replace(/\bAVE(NUE)?\b/g, 'AV')
+    .replace(/\bSTREET\b/g, 'ST')
+    .trim()
+}
+export function facingStreet(streets, target) {
+  const road = roadName(target.address)
+  const front =
+    road &&
+    nearestStreet(
+      streets.filter((f) => roadName(f.properties.hblock) === road),
+      target,
+    )
+  let point = front?.metres <= 100 ? front : nearestStreet(streets, target)
+  if (!point || point.metres > 100) return null
+  // A survey point on the centreline has no stable viewing angle. Back up along the line.
+  if (point.metres < 4) {
+    const feature = {
+      geometry: point.geometry,
+      properties: { hblock: point.block, streetuse: point.roadClass },
+    }
+    const options = [-12, 12].map((m) =>
+      nearestStreet([feature], destination(point, point.heading, m)),
+    )
+    const best = options.sort((a, b) => a.metres - b.metres)[0]
+    point = {
+      ...best,
+      metres: Math.hypot(
+        (target.lat - best.lat) * 111320,
+        (target.lng - best.lng) *
+          111320 *
+          Math.cos((target.lat * Math.PI) / 180),
+      ),
+    }
+  }
+  return {
+    ...point,
+    target,
+    roadHeading: point.heading,
+    heading: bearing(point, target),
+  }
+}
+
+export function aimButton(map, getTarget) {
+  const button = document.createElement('button')
+  button.className = 'street-action'
+  button.textContent = 'View in 360°'
+  button.onclick = () =>
+    map.fire('streetview', { near: getTarget(), panorama: true })
   return button
 }
