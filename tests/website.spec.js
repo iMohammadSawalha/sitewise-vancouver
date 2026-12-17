@@ -15,6 +15,17 @@ test.beforeEach(async ({ page }) => {
     const payload = route.request().postDataJSON()
     if (!payload.message) return route.continue()
     const changes = {
+      'Where can I build a 300 m² gym?': {
+        business: 'Gym',
+        mode: 'build',
+        floor: 300,
+      },
+      'it should be away from residential buildings and maybe on main roads': {
+        distances: [
+          { target: 'residential building', relation: 'far' },
+          { target: 'main road', relation: 'near', secondary: true },
+        ],
+      },
       'Find a coffee shop': { business: 'Coffee shop' },
       'Broadway coffee comparison': {
         business: 'Coffee shop',
@@ -1482,4 +1493,30 @@ test('chat messages and replies sit on the right in both languages', async ({
   await p.locator('.mobile-switch').click()
   await p.locator('.layer-button').click()
   await expect(p.locator('.layer-search')).toBeInViewport({ ratio: 1 })
+})
+
+test('gym preferences change the shortlist and can be removed without losing the build settings', async ({
+  page: p,
+}) => {
+  await ask(p, 'Where can I build a 300 m² gym?')
+  const first = p.locator('.site').first()
+  await expect(first).toContainText('5301 Joyce St')
+  await ask(
+    p,
+    'it should be away from residential buildings and maybe on main roads',
+  )
+  await expect(first).toContainText('4285 Main St')
+  await expect(first).toContainText('120 m to residential building')
+  await expect(first).toContainText('26 m to main road')
+  await p.getByRole('button', { name: 'Filters' }).click()
+  const dialog = p.getByRole('dialog')
+  await expect(dialog).toContainText('Prefer farther')
+  await expect(dialog).toContainText('Lower priority')
+  await expect(dialog).not.toContainText('NaN')
+  for (const name of ['residential building', 'main road'])
+    await dialog
+      .getByRole('button', { name: 'Remove distance to ' + name })
+      .click()
+  await dialog.getByText('Apply filters').click()
+  await expect(first).toContainText('5301 Joyce St')
 })

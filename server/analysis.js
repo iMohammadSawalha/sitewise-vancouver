@@ -276,7 +276,7 @@ export const schema = {
     .array(distanceRule)
     .max(8)
     .describe(
-      'Only explicit distance limits. Each tests the nearest matching mapped feature. Use an empty list to clear limits.',
+      'Use near/far without metres to rank by the nearest mapped feature. Use within/at least with explicit metres to filter. Preserve existing rules unless changed. Empty clears all.',
     ),
   separation: z
     .number()
@@ -382,6 +382,24 @@ export function score(site, b, config) {
     weights: weights.map((n) => Math.round(n * 10) / 10),
   }
 }
+// Midranks give equally distant sites identical credit, including sites inside a polygon.
+function preferenceRanks(eligible, preferences) {
+  const total = preferences.reduce((sum, { weight }) => sum + weight, 0)
+  for (const { index, weight, far } of preferences) {
+    const distance = (c) => c.result.proximity[index].metres
+    const sorted = [...eligible].sort((a, b) => distance(a) - distance(b))
+    for (let i = 0, j; i < sorted.length; i = j) {
+      j = i + 1
+      while (j < sorted.length && distance(sorted[i]) === distance(sorted[j]))
+        j++
+      const percentile =
+        sorted.length === 1 ? 0.5 : (i + j - 1) / 2 / (sorted.length - 1)
+      for (let k = i; k < j; k++)
+        sorted[k].preference +=
+          (weight * (far ? percentile : 1 - percentile)) / total
+    }
+  }
+}
 export function analyze(config) {
   const b = catalog.find((b) => b.name === config.business)
   const excluded = {
@@ -402,6 +420,17 @@ export function analyze(config) {
     rule,
     measure: measurement(rule, stores, b),
   }))
+  const preferences = config.distances.flatMap((rule, index) =>
+    rule.metres == null
+      ? [
+          {
+            index,
+            weight: rule.secondary ? 1 : 2,
+            far: rule.relation === 'far',
+          },
+        ]
+      : [],
+  )
   const eligible = []
   for (const s of sites) {
     if (config.mode !== 'all' && s.mode !== config.mode) continue
@@ -433,14 +462,16 @@ export function analyze(config) {
       for (const { rule, measure } of checks) {
         const hit = measure(s)
         if (
-          rule.relation === 'within'
+          rule.metres != null &&
+          (rule.relation === 'within'
             ? hit.metres > rule.metres
-            : hit.metres < rule.metres
+            : hit.metres < rule.metres)
         )
           break
         proximity.push({
           ...hit,
-          target: rule.category ?? rule.target,
+          target: rule.target === 'place' ? rule.category : rule.target,
+          relation: rule.relation,
           metres: Math.round(hit.metres),
         })
       }
@@ -460,11 +491,12 @@ export function analyze(config) {
           excluded.trafficMinimum++
         else {
           if (proximity.length) result.proximity = proximity
-          eligible.push({ s, result })
+          eligible.push({ s, result, preference: 0 })
         }
       }
     }
   }
+  if (preferences.length) preferenceRanks(eligible, preferences)
   const byDistance =
     config.orderBy === 'Farthest from competitors' && rivalsFor(b).size > 0
   eligible.sort((left, right) => {
@@ -477,6 +509,12 @@ export function analyze(config) {
       const diff =
         nearestRival(right.s, b).metres - nearestRival(left.s, b).metres
       if (diff) return diff
+    }
+    if (preferences.length) {
+      const diff =
+        75 * (right.preference - left.preference) +
+        0.25 * (right.result.score - left.result.score)
+      if (Math.abs(diff) > 1e-9) return diff
     }
     return (
       right.result.score - left.result.score ||
@@ -508,7 +546,9 @@ export function analyze(config) {
         ? 'Highest traffic'
         : byDistance
           ? 'Farthest from competitors'
-          : 'Suitability',
+          : preferences.length
+            ? 'Distance preferences'
+            : 'Suitability',
     mappedRivals: rivalsFor(b).size,
     results: selected.map((c) => c.result),
   }

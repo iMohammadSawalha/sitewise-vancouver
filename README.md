@@ -120,7 +120,7 @@ The regular GIS build uses the bundled OSM subset and language counts. To update
 
 ```sh
 python3 -m venv data/raw/osm-env
-data/raw/osm-env/bin/python -m pip install osmium==4.4.0 shapely==2.2.0
+data/raw/osm-env/bin/python -m pip install osmium==4.4.0 shapely==2.2.0 pyproj
 curl -fL https://download.bbbike.org/osm/bbbike/Vancouver/Vancouver.osm.pbf -o data/raw/Vancouver.osm.pbf
 data/raw/osm-env/bin/python scripts/extract_places.py
 python3 scripts/languages.py
@@ -156,3 +156,9 @@ Basemap data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyr
 The place catalogue uses © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/) via the [BBBike Vancouver extract](https://download.bbbike.org/osm/bbbike/Vancouver/) of 12 December 2026. The derived OSM subset is included in `data/osm-places.json.gz` under the same licence. Entries reflect mapped tags and can be missing, stale or duplicated. The City storefront survey remains the source of competitor matches. The “famous” order counts linked Wikipedia language editions via [MediaWiki language links](https://www.mediawiki.org/wiki/API:Langlinks) for matched articles only. Missing coverage stays unknown.
 
 The system screens potential sites. Actual rent, live traffic, footfall at a specific doorway, current vacancy, building condition, available floor area and permit decisions are unknown. Results use explicitly stated proxies. See the [class walkthrough](docs/CLASS.md) for district references and limitations.
+
+### Distance preferences
+
+After refreshing sites, streets, zoning or the Vancouver OSM extract, run `data/raw/osm-env/bin/python scripts/site_distances.py`. The derived `data/site-distances.json.gz` joins each candidate point to its nearest explicitly tagged OSM housing footprint (© OpenStreetMap contributors, ODbL), City residential zoning polygon including rental and inclusive districts, and City arterial or secondary arterial centreline. The script uses a spatial index in EPSG:26910. Reproduce in QGIS with **Join attributes by nearest** on projected candidate points, setting neighbours to 1 for each filtered layer. Distances are zero inside polygons. Untagged homes, mixed uses and missing features can overstate separation. These measurements cannot establish setbacks or direct access.
+
+In `rank_sites`, numeric limits exclude sites before ranking. Qualitative near/far rules use midrank percentiles of whole-metre distances among eligible sites, reversed for near. Each secondary preference carries half weight. The weighted average contributes 75% of the ordering value and base suitability 25%. Cards keep the original suitability score. Explicit traffic or competitor ordering takes precedence, with preferences breaking ties.

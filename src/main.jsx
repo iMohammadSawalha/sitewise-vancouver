@@ -11,6 +11,7 @@ import {
   setLanguage,
   useLanguage,
   inputDir,
+  kindName,
 } from './i18n.js'
 import { useConversation } from './conversation'
 import { Turn, HistoryList } from './Chat'
@@ -763,6 +764,26 @@ function App({ meta }) {
                             </button>
                           </div>
                         </div>
+                        {analysis.orderBy === 'Distance preferences' && (
+                          <p className="note">
+                            {t(
+                              'Ranked by distance preferences (75%) and suitability (25%). Scores show suitability.',
+                            )}
+                          </p>
+                        )}
+                        {config.distances.some((d) =>
+                          [
+                            'residential building',
+                            'residential area',
+                            'main road',
+                          ].includes(d.target),
+                        ) && (
+                          <p className="note">
+                            {t(
+                              'Distances start at the site point. Mapped homes may be incomplete. Road distance is to the centreline.',
+                            )}
+                          </p>
+                        )}
                         {result.length > 0 &&
                           analysis.orderBy === 'Farthest from competitors' &&
                           analysis.mappedRivals > 0 && (
@@ -903,7 +924,17 @@ function App({ meta }) {
                                   <small key={i}>
                                     {t('{n} m to {name}', {
                                       n: hit.metres,
-                                      name: iso(hit.name),
+                                      name:
+                                        hit.target === 'residential building'
+                                          ? kindName(hit.target)
+                                          : [
+                                                'main road',
+                                                'residential area',
+                                              ].includes(hit.target)
+                                            ? kindName(hit.target) +
+                                              ' · ' +
+                                              iso(hit.name)
+                                            : iso(hit.name),
                                     })}
                                   </small>
                                 ))}

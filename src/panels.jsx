@@ -286,28 +286,35 @@ export function Filters({ meta, initial, apply }) {
         </p>
       </details>
       <h3>{t('Distance preferences')}</h3>
-      {c.distances.map(({ name, category, target, relation, metres: m }, i) => (
-        <div key={i} className="line">
-          <p>
-            {name ? <bdi>{name}</bdi> : kindName(category || target)} ·{' '}
-            {t(relation)} {metres(m)}
-          </p>
-          <button
-            type="button"
-            aria-label={t('Remove distance to {name}', {
-              name: name ? iso(name) : kindName(category || target),
-            })}
-            onClick={() =>
-              set({
-                ...c,
-                distances: c.distances.filter((_, idx) => idx !== i),
-              })
-            }
-          >
-            <X size={16} />
-          </button>
-        </div>
-      ))}
+      {c.distances.map(
+        ({ name, category, target, relation, secondary, metres: m }, i) => (
+          <div key={i} className="line">
+            <p>
+              {name ? <bdi>{name}</bdi> : kindName(category || target)} ·{' '}
+              {relation === 'near'
+                ? t('Prefer closer')
+                : relation === 'far'
+                  ? t('Prefer farther')
+                  : t(relation) + ' ' + metres(m)}
+              {secondary && ' · ' + t('Lower priority')}
+            </p>
+            <button
+              type="button"
+              aria-label={t('Remove distance to {name}', {
+                name: name ? iso(name) : kindName(category || target),
+              })}
+              onClick={() =>
+                set({
+                  ...c,
+                  distances: c.distances.filter((_, idx) => idx !== i),
+                })
+              }
+            >
+              <X size={16} />
+            </button>
+          </div>
+        ),
+      )}
       <div className="two">
         {number('maxTransit', t('Max. to rapid transit (m)'), 10000)}
         {number('minSchool', t('Min. from a school (m)'), 5000)}
@@ -541,7 +548,12 @@ export function Details({
           {s.proximity?.map(({ name, metres: m, target }, i) => (
             <p key={i}>
               {t('Nearest matching {target}', { target: kindName(target) })} ·{' '}
-              <bdi>{name}</bdi> · {metres(m)}
+              {name !== target && (
+                <>
+                  <bdi>{name}</bdi> ·{' '}
+                </>
+              )}
+              {metres(m)}
             </p>
           ))}
           <button className="explore" onClick={() => setTab('Nearby')}>

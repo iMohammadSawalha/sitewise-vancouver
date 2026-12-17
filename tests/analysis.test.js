@@ -1081,3 +1081,56 @@ test('traffic is opt-in, weighted against the base, filtered by coverage and sor
   assert.equal(none.results.length, 0)
   assert.ok(none.excluded.trafficMissing > 0)
 })
+
+test('gym follow-up prefers distance from homes and proximity to arterials without inventing limits', async (t) => {
+  const m = await connect()
+  t.after(() => m.client.close())
+  const draft = updateSearch(initialSearch, {
+    business: 'Gym',
+    mode: 'build',
+    floor: 300,
+  })
+  const before = await m.invoke('rank_sites', draft)
+  const distances = [
+    { target: 'residential building', relation: 'far' },
+    { target: 'main road', relation: 'near', secondary: true },
+  ]
+  const after = await m.invoke('rank_sites', updateSearch(draft, { distances }))
+  assert.equal(after.config.floor, 300)
+  assert.equal(after.eligible, before.eligible)
+  assert.equal(after.orderBy, 'Distance preferences')
+  assert.notEqual(after.results[0].id, before.results[0].id)
+  const original = await m.invoke('rank_sites', {
+    ...draft,
+    distances: distances.map(({ target }) => ({
+      target,
+      relation: 'within',
+      metres: 5000,
+    })),
+  })
+  assert.ok(
+    after.results[0].proximity[0].metres >
+      original.results[0].proximity[0].metres,
+  )
+  assert.ok(
+    after.results.every((s) => s.proximity.length === 2 && s.mode === 'build'),
+  )
+  const strict = await m.invoke('rank_sites', {
+    ...draft,
+    distances: [
+      { target: 'residential area', relation: 'at least', metres: 100 },
+      { target: 'main road', relation: 'within', metres: 50 },
+    ],
+  })
+  assert.ok(strict.eligible > 0 && strict.eligible < before.eligible)
+  assert.ok(
+    strict.results.every(
+      (s) => s.proximity[0].metres >= 100 && s.proximity[1].metres <= 50,
+    ),
+  )
+  assert.throws(() =>
+    updateSearch(draft, {
+      distances: [{ target: 'park', relation: 'within' }],
+    }),
+  )
+})

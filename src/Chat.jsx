@@ -80,22 +80,27 @@ function searchSummary(turn) {
   const { area, radius, mode, business } = ranking.args
   const { total, eligible, results } = turn.analysis
   const scored =
-    turn.analysis.orderBy === 'Highest traffic'
-      ? ' ' + t('Ordered by observed peak-hour counts.')
-      : turn.config.trafficWeight
-        ? ' ' +
-          t(
-            'Traffic contributes {n}% of the score at the nearest measured intersection in range.',
-            { n: turn.config.trafficWeight },
-          )
-        : turn.analysis.orderBy === 'Farthest from competitors'
-          ? ' ' + t('Ordered by distance to the nearest mapped rival.')
-          : results.length
-            ? ' ' +
-              t(
-                'Ranked matches using residents, storefront activity, rail access and possible rivals.',
-              )
-            : ''
+    turn.analysis.orderBy === 'Distance preferences'
+      ? ' ' +
+        t(
+          'Ranked by distance preferences (75%) and suitability (25%). Scores show suitability.',
+        )
+      : turn.analysis.orderBy === 'Highest traffic'
+        ? ' ' + t('Ordered by observed peak-hour counts.')
+        : turn.config.trafficWeight
+          ? ' ' +
+            t(
+              'Traffic contributes {n}% of the score at the nearest measured intersection in range.',
+              { n: turn.config.trafficWeight },
+            )
+          : turn.analysis.orderBy === 'Farthest from competitors'
+            ? ' ' + t('Ordered by distance to the nearest mapped rival.')
+            : results.length
+              ? ' ' +
+                t(
+                  'Ranked matches using residents, storefront activity, rail access and possible rivals.',
+                )
+              : ''
   const vars = {
     eligible: count(eligible),
     total: count(total),

@@ -490,6 +490,13 @@ export const ar = {
   'Min. per peak hour': 'الحد الأدنى في ساعة الذروة',
   'The closest measured junction inside your buffer supplies the count. A positive weight reserves that share of the score for traffic. A minimum, weight or traffic order requires survey coverage.':
     'نأخذ العدد من أقرب تقاطع تم عدّه داخل نطاقك. أي وزن أكبر من صفر يخصص هذه النسبة من الدرجة للحركة. الحد الأدنى أو الوزن أو الترتيب حسب الحركة يحتاج وجود عدّ مروري قريب.',
+  'Ranked by distance preferences (75%) and suitability (25%). Scores show suitability.':
+    'الترتيب حسب تفضيلات المسافة (75%) والملاءمة (25%). الدرجة المعروضة للملاءمة.',
+  'Distances start at the site point. Mapped homes may be incomplete. Road distance is to the centreline.':
+    'تُقاس المسافات من نقطة الموقع. قد لا تظهر كل المساكن على الخريطة. مسافة الطريق تُقاس إلى خط المنتصف.',
+  'Prefer farther': 'الأبعد أفضل',
+  'Prefer closer': 'الأقرب أفضل',
+  'Lower priority': 'أولوية أقل',
   'Distance preferences': 'تفضيلات المسافة',
   'Remove distance to {name}': 'احذف شرط المسافة إلى {name}',
   'Max. to rapid transit (m)': 'أقصى مسافة للنقل السريع (م)',
@@ -1082,6 +1089,9 @@ export const ar = {
 
 // Display names for the mapped category identifiers.
 export const kinds = {
+  'residential building': 'مبنى سكني',
+  'residential area': 'منطقة سكنية',
+  'main road': 'طريق رئيسي',
   '5pin': 'بولينغ بخمس قوارير',
   accountant: 'محاسب',
   advertising_agency: 'وكالة إعلانات',

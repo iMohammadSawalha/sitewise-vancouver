@@ -4,11 +4,19 @@ import {
   normalize as normalizeType,
 } from './placeIndex.js'
 import { readFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
 import { z } from 'zod'
 import { nearestShop, sitePoint } from './catchments.js'
 
-export const distanceRule = z.object({
+const joinedTargets = ['residential building', 'residential area', 'main road']
+const joins = JSON.parse(
+  gunzipSync(
+    readFileSync(new URL('../data/site-distances.json.gz', import.meta.url)),
+  ),
+)
+const feature = z.object({
   target: z.enum([
+    ...joinedTargets,
     'school',
     'station',
     'park',
@@ -35,9 +43,28 @@ export const distanceRule = z.object({
     .describe(
       'Optional mapped name, e.g. Stanley Park or Main Street. Omit for any feature of this type.',
     ),
-  relation: z.enum(['within', 'at least']),
-  metres: z.number().min(1).max(50000),
 })
+export const distanceRule = z
+  .union([
+    feature.extend({
+      relation: z.enum(['within', 'at least']),
+      metres: z.number().min(1).max(50000),
+    }),
+    feature
+      .extend({
+        relation: z.enum(['near', 'far']),
+        secondary: z
+          .boolean()
+          .optional()
+          .describe('Lower priority preference, e.g. maybe.'),
+      })
+      .strict(),
+  ])
+  .refine(
+    (rule) =>
+      !joinedTargets.includes(rule.target) || (!rule.name && !rule.category),
+    'Use street for named roads. Housing and arterial joins are unnamed.',
+  )
 
 // Use the original PyQGIS measurements for whole-layer school and rail tests.
 // For named features use a local tangent plane on the exported web geometries.
@@ -198,6 +225,16 @@ export function geometryDistance(site, geom, scale, northScale = 111230) {
 }
 
 export function measurement(rule, stores, profile) {
+  const column = joinedTargets.indexOf(rule.target)
+  if (column >= 0)
+    return (site) => {
+      const [metres, source] = joins[site.id][column]
+      return {
+        metres,
+        name: column === 0 ? 'residential building' : source,
+        ...(column === 0 && { osm: source }),
+      }
+    }
   if (!rule.name && rule.target === 'school')
     return (site) => ({ name: site.schoolName, metres: site.school })
   if (!rule.name && rule.target === 'station')
