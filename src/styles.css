@@ -4226,3 +4226,96 @@ main:has(.map-wide) > aside {
 .has-glance .pin-tip {
   display: none;
 }
+.composer .agent {
+  margin-inline-end: auto;
+  margin-inline-start: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.composer .agent bdi {
+  white-space: nowrap;
+}
+.attach,
+.attachment button {
+  height: 32px;
+  width: 32px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  color: #5c6378;
+}
+.attach:hover,
+.attachment button:hover {
+  background: var(--tint);
+}
+.composer.dragging {
+  outline: 2px dashed var(--accent);
+  background: var(--tint);
+}
+.attachment-tray {
+  margin-bottom: 10px;
+}
+.attachment-tray > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-height: min(115px, 20dvh);
+  gap: 6px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.attachment-tray > small {
+  display: block;
+  margin-top: 5px;
+  line-height: 1.35;
+  font-size: 11px;
+}
+.attachment {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 5px 2px 5px 8px;
+  background: #fafaff;
+  max-width: 100%;
+  color: var(--accent);
+}
+.attachment img {
+  width: 34px;
+  height: 34px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.attachment:only-child {
+  grid-column: 1/-1;
+}
+.attachment button {
+  margin-inline-start: auto;
+}
+.attachment span {
+  min-width: 0;
+}
+.attachment bdi,
+.sent-file bdi {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 155px;
+  font-size: 12px;
+  font-weight: 630;
+}
+.attachment bdi {
+  max-width: 100%;
+  color: #242643;
+}
+.sent-file {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 5px;
+  color: #5141ae;
+}
+.sent-file bdi {
+  max-width: 100%;
+}

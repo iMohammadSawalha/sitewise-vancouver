@@ -89,6 +89,14 @@ Copy [.env.example](.env.example) to `.env` in the project root and set `OPENAI_
 
 [Chat routing](server/chat.js) uses the [Responses function calling protocol](https://developers.openai.com/api/docs/guides/function-calling) with up to twelve model turns. The server gets tool schemas from MCP, validates tool inputs via the SDK and returns outputs to the model. Model text cannot supply replacement map coordinates. Only a successful rank_sites call updates the candidate set. See the [OpenAI quickstart](https://developers.openai.com/api/docs/quickstart) for account setup. The automated test simulates model responses and invokes the actual local MCP server.
 
+### Attach a workflow
+
+Use the paperclip, drop files into chat, or paste an image. Sitewise accepts up to four files per message, 8 MiB combined. Use PDF, PNG, JPEG, WebP or a UTF-8 text workflow (TXT, Markdown, CSV, JSON, XML or QGIS .model3 up to 128 KiB each). For diagrams with small labels, attach a cropped screenshot alongside the PDF.
+
+Send attachments alone for an explanation. Or ask “Which steps can you run for my Vancouver shortlist? Keep the original thresholds and list missing inputs.” The agent can read diagrams and call existing tools. A report does not supply its underlying raster or vector datasets. Uploaded model files are read as text and never executed.
+
+Sending shares the attachments with OpenAI for that turn and may increase API charges. Remove personal details before uploading. Sitewise keeps filenames and the conversation in browser history, including any information in the answer. It does not save the file bytes in history or write uploads to disk. Reattach a file to inspect it again on a later turn.
+
 ### Live answers and history
 
 Your question appears immediately. The answer streams while the map previews newly ranked sites. Expand **Activity** to see elapsed time, any public summary Luna returned, and actual MCP calls with their inputs and outputs. The stop button cancels the current response and keeps the last completed results. Map filters still work without calling OpenAI.

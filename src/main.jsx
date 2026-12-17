@@ -1,3 +1,4 @@
+import { useAttachments } from './Attachments'
 import { Evidence } from './Evidence'
 import { Measure, preferenceLabel, featureName } from './Criteria'
 import { contextLayers } from '../shared/context'
@@ -198,6 +199,7 @@ function App({ meta }) {
     return () => clearTimeout(timer)
   }, [access])
   const busy = !!pending
+  const uploads = useAttachments(meta.openai && !busy, setError)
   const preview = pending?.analysis ?? analysis
   const displayConfig = pending?.analysis?.config ?? config
   const [inspected, setInspected] = useState(null)
@@ -255,6 +257,7 @@ function App({ meta }) {
     setMenu('')
   }
   const resetSearch = (clear = false) => {
+    uploads.reset()
     select(null, clear)
     close()
     setFocus(null)
@@ -268,6 +271,7 @@ function App({ meta }) {
     close()
     setFocus(null)
     setHot('')
+    uploads.reset()
     select(turn.id, false, !!action, action?.view)
     if (action?.type === 'evidence') {
       setInspected(turn)
@@ -326,7 +330,13 @@ function App({ meta }) {
     setHot('')
     if (message) setText('')
     setMapAction(null)
-    const retry = await send(c, message, viewport.current?.())
+    const retry = await send(
+      c,
+      message,
+      viewport.current?.(),
+      message ? uploads.files : [],
+    )
+    if (message && retry === false) uploads.reset()
     if (retry) setText((prev) => prev || retry)
   }
   const stopReply = (event) => {
@@ -548,7 +558,7 @@ function App({ meta }) {
         </nav>
       </header>
       <main>
-        <aside>
+        <aside {...(!focus ? uploads.handlers : {})}>
           {focus ? (
             <Details
               key={focus.id}
@@ -1074,13 +1084,25 @@ function App({ meta }) {
                   </div>
                 )}
                 <form
-                  className="composer"
+                  className={'composer' + (uploads.drag ? ' dragging' : '')}
                   onSubmit={(e) => {
                     e.preventDefault()
-                    if (meta.openai && text.trim() && !busy)
-                      go(config, text.trim())
+                    if (
+                      meta.openai &&
+                      (text.trim() || uploads.files.length) &&
+                      !busy &&
+                      !uploads.reading
+                    )
+                      go(
+                        config,
+                        text.trim() ||
+                          t(
+                            'Explain the attached workflow and what Sitewise can apply.',
+                          ),
+                      )
                   }}
                 >
+                  {!busy && uploads.tray}
                   <textarea
                     rows="2"
                     maxLength={2000}
@@ -1090,9 +1112,11 @@ function App({ meta }) {
                     disabled={!meta.openai}
                     placeholder={
                       meta.openai
-                        ? path.length
-                          ? t('Refine your search or ask about a site…')
-                          : t('Describe your business or ask a question…')
+                        ? uploads.files.length && !busy
+                          ? t('Ask about the workflow, or send to explain it…')
+                          : path.length
+                            ? t('Refine your search or ask about a site…')
+                            : t('Describe your business or ask a question…')
                         : t('Connect an OpenAI API key to chat')
                     }
                     value={text}
@@ -1109,6 +1133,7 @@ function App({ meta }) {
                     }}
                   />
                   <div className="line">
+                    {uploads.picker}
                     <button
                       className="agent"
                       type="button"
@@ -1134,7 +1159,11 @@ function App({ meta }) {
                       </button>
                     ) : (
                       <button
-                        disabled={!meta.openai || !text.trim()}
+                        disabled={
+                          !meta.openai ||
+                          uploads.reading ||
+                          (!text.trim() && !uploads.files.length)
+                        }
                         className="send"
                         type="submit"
                         key="send"

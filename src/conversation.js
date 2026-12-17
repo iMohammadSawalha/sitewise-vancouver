@@ -270,7 +270,7 @@ export function useConversation(defaults) {
           },
     )
   }
-  async function send(c, message = '', viewport) {
+  async function send(c, message = '', viewport, files = []) {
     if (!message && !analysis && !c.business) {
       setInitial(c)
       return
@@ -288,6 +288,9 @@ export function useConversation(defaults) {
       id,
       parent: current?.id,
       question: message,
+      ...(files.length && {
+        files: files.map(({ name }) => ({ name })),
+      }),
       at: start,
       config: c,
     }
@@ -324,6 +327,9 @@ export function useConversation(defaults) {
         body: JSON.stringify({
           config: c,
           viewport,
+          ...(files.length && {
+            attachments: files.map(({ name, data }) => ({ name, data })),
+          }),
           view: activeView,
           message,
           language: language(),
@@ -392,6 +398,7 @@ export function useConversation(defaults) {
         }
         return { items, active: id }
       })
+      return false
     } catch (e) {
       if (!signal.aborted) {
         setError(e.message)

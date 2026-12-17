@@ -1,3 +1,4 @@
+import { SentFiles } from './Attachments'
 import { preferenceLabel } from './Criteria'
 import { answerActions } from './answerActions'
 import React, { useEffect, useState } from 'react'
@@ -185,7 +186,9 @@ function Activity({ turn, live, inspect }) {
         ? t('Updating locations')
         : phase === 'review'
           ? t('Reviewing results')
-          : t('Thinking')
+          : turn.files?.length
+            ? t('Reading attachments')
+            : t('Thinking')
   const done =
     t('Activity') +
     (trace.length ? ' · ' + tp(trace.length, '{n} tool', '{n} tools') : '')
@@ -351,6 +354,7 @@ export function Turn({ turn, live, restore, inspect, disabled }) {
     <section className={'turn' + (live ? ' pending' : '')}>
       {turn.question ? (
         <div className="question" dir="auto">
+          <SentFiles files={turn.files} />
           {turn.question}
         </div>
       ) : (
@@ -391,6 +395,7 @@ export function HistoryList({
     .filter((t) =>
       [
         t.question,
+        ...(t.files ?? []).map((f) => f.name),
         t.reply,
         t.config.business,
         ...(t.analysis?.results ?? []).map((s) => s.address),
@@ -455,6 +460,7 @@ export function HistoryList({
             )}
           </div>
           <div className="msg user" dir="auto">
+            <SentFiles files={turn.files} />
             {turn.question ||
               t('Updated filters') + ' · ' + t(turn.config.business)}
           </div>

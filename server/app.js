@@ -1,3 +1,5 @@
+import { attachmentParts } from './attachments.js'
+import { maxBytes } from '../shared/attachments.js'
 import {
   pointFeatures,
   exploreSchema,
@@ -168,11 +170,13 @@ async function serve(req, res) {
           new URL(req.headers.origin).host !== req.headers.host)
       )
         return json({ error: 'Invalid request origin.' }, 403)
+      const limit =
+        path === '/api/search' ? Math.ceil((maxBytes * 4) / 3) + 66000 : 64000
       let body = ''
       req.setEncoding('utf8')
       for await (const chunk of req) {
         body += chunk
-        if (body.length > 64000)
+        if (body.length > limit)
           return json({ error: 'Message too large.' }, 413)
       }
       if (path === '/api/explore')
@@ -187,8 +191,14 @@ async function serve(req, res) {
         res.setHeader('Set-Cookie', result.cookie)
         return json(result.access)
       }
+      const { attachments = [], ...request } = JSON.parse(body)
+      if (JSON.stringify(request).length > 64000)
+        return json({ error: 'Message too large.' }, 413)
       const { message, config, previous, history, view, language, viewport } =
-        bodySchema.parse(JSON.parse(body))
+        bodySchema.parse(request)
+      const parts = attachmentParts(attachments)
+      if (parts.length && !message)
+        return json({ error: 'Enter a question for the attached files.' }, 400)
       const trace = []
       let analysis
       const call = async (name, args) => {
@@ -276,7 +286,7 @@ async function serve(req, res) {
           mcp.tools,
           call,
           fetch,
-          { emit, signal: abort.signal, view, language, viewport },
+          { emit, signal: abort.signal, view, language, viewport, parts },
         )
         reply = turn.reply
         draft = turn.draft

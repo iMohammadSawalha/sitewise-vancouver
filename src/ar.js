@@ -12,6 +12,27 @@ const plural = (zero, one, two, few, many, other) => ({
 })
 
 export const ar = {
+  'Reading attachments': 'جارٍ قراءة المرفقات',
+  'Ask about the workflow, or send to explain it…':
+    'اسأل عن طريقة التحليل أو أرسل المرفق لشرحها…',
+  'Attach files or images': 'إرفاق ملفات أو صور',
+  'Remove {name}': 'إزالة {name}',
+  KB: 'ك.ب',
+  'Drop files here': 'أفلت الملفات هنا',
+  'Reading files…': 'جارٍ قراءة الملفات…',
+  'Sent to OpenAI with this message. History saves filenames only.':
+    'تُرسل الملفات إلى OpenAI مع هذه الرسالة. يُحفظ اسم الملف فقط في السجل.',
+  'Explain the attached workflow and what Sitewise can apply.':
+    'اشرح خطوات التحليل المرفق وما يمكن تطبيقه في Sitewise.',
+  'Choose up to 4 PDFs, PNG, JPEG, WebP or text workflows, 8 MB total.':
+    'اختر حتى 4 ملفات PDF أو صور PNG أو JPEG أو WebP أو ملفات نصية بحجم إجمالي حتى 8 ميغابايت.',
+  'A file is unreadable or does not match its extension. Check it and try again.':
+    'تعذّرت قراءة الملف أو أن نوعه لا يطابق امتداده. تحقّق منه وحاول مجدداً.',
+  'Text workflows must be UTF-8 and under 128 KB each.':
+    'يجب حفظ الملفات النصية بترميز UTF-8 وألا يتجاوز حجم الملف 128 كيلوبايت.',
+  'Could not process these files. Try a smaller document, an unlocked PDF or a clear screenshot.':
+    'تعذّرت معالجة الملفات. جرّب ملفاً أصغر أو ملف PDF غير محمي أو صورة واضحة.',
+
   'Close site preview': 'إغلاق معاينة الموقع',
   'Site details': 'تفاصيل الموقع',
   'Previous map view': 'العرض السابق للخريطة',

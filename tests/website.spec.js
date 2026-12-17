@@ -1800,3 +1800,66 @@ test('mobile pin preview steps through sites and opens details on demand', async
   await p.getByRole('button', { name: 'Site details' }).click()
   await expect(p.locator('.details')).toBeVisible()
 })
+
+test('workflow attachments can be removed, sent without text and recalled by name only', async ({
+  page: p,
+}) => {
+  const input = p.locator('.composer input[type=file]')
+  const pdf = {
+    name: 'School.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.7\nprivate-test-data'),
+  }
+  const picture = {
+    name: 'diagram.png',
+    mimeType: 'image/png',
+    buffer: await p.screenshot(),
+  }
+  await input.setInputFiles([pdf, picture])
+  await expect(p.locator('.attachment img')).toBeVisible()
+  await p.getByLabel('Remove diagram.png').click()
+  let sent
+  await p.route('**/api/search', async (route) => {
+    sent = route.request().postDataJSON()
+    await route.fulfill({
+      json: { reply: 'Workflow summary', draft: sent.config, trace: [] },
+    })
+  })
+  await p.getByLabel('Send question').click()
+  await expect(p.locator('.answer')).toContainText('Workflow summary')
+  expect(sent.attachments).toEqual([
+    { name: pdf.name, data: pdf.buffer.toString('base64') },
+  ])
+  await expect(p.locator('.attachment-tray')).toHaveCount(0)
+  await p.reload()
+  await expect(p.locator('.sent-file')).toContainText('School.pdf')
+  expect(
+    await p.evaluate(() => localStorage.getItem('sitewise-conversation-v1')),
+  ).not.toContain(pdf.buffer.toString('base64'))
+})
+test('Arabic file errors and retries preserve the attachment and prompt', async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 320, height: 568 })
+  await toArabic(p)
+  const input = p.locator('.composer input[type=file]')
+  await input.setInputFiles({
+    name: 'bad.exe',
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.from('x'),
+  })
+  await expect(p.getByText(/اختر حتى 4/)).toBeVisible()
+  await input.setInputFiles({
+    name: 'workflow.model3',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('<model/>'),
+  })
+  await p.locator('textarea').fill('اشرح')
+  await p.route('**/api/search', (route) =>
+    route.fulfill({ status: 400, json: { error: 'Invalid file' } }),
+  )
+  await p.locator('.composer .send').click()
+  await expect(p.locator('textarea')).toHaveValue('اشرح')
+  await expect(p.locator('.attachment')).toContainText('workflow.model3')
+  expect(await p.evaluate(() => document.body.scrollWidth)).toBe(320)
+})
