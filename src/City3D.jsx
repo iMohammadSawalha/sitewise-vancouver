@@ -16,6 +16,7 @@ import {
   ChevronLeft,
   ChevronRight,
   LocateFixed,
+  SlidersHorizontal,
 } from 'lucide-react'
 import { loadLayer } from './Overlays'
 import { nearestStreet, facingStreet, viewTarget } from './streets'
@@ -168,7 +169,10 @@ export default function City3D({
   const shape = useSiteShape(chosen)
   const selection = useRef(0)
   const currentIndex = sites.findIndex((s) => s.id === chosen?.id)
+  const currentAction = useRef(null)
+  currentAction.current = data.analyst ? null : onSelect
   function choose(site, manual = true) {
+    if (site && manual && currentAction.current) currentAction.current(site)
     if (site && manual) data.askPlace(siteReference(site))
     if (!site) return
     selection.current++
@@ -181,7 +185,7 @@ export default function City3D({
     })
   }
   function overview() {
-    if (!sites.length) return
+    if (!sites.length || !api.current) return
     data.askPlace(null)
     setDetail(null)
     const xs = sites.map((s) => s.lon),
@@ -267,7 +271,7 @@ export default function City3D({
           id: 'site-fill',
           type: 'fill',
           source: 'selected-site',
-          paint: { 'fill-color': '#8050ff', 'fill-opacity': 0.52 },
+          paint: { 'fill-color': '#20a37e', 'fill-opacity': 0.52 },
         },
         'buildings',
       )
@@ -278,7 +282,7 @@ export default function City3D({
           source: 'selected-site',
           filter: ['==', 'kind', 'building'],
           paint: {
-            'fill-extrusion-color': '#6940ef',
+            'fill-extrusion-color': '#07866b',
             'fill-extrusion-height': ['+', 1.5, ['get', 'height']],
             'fill-extrusion-opacity': 1,
           },
@@ -291,7 +295,7 @@ export default function City3D({
           type: 'line',
           source: 'selected-site',
           filter: ['!=', 'kind', 'building'],
-          paint: { 'line-width': 3, 'line-color': '#5022d3' },
+          paint: { 'line-width': 3, 'line-color': '#075c48' },
         },
         'labels',
       )
@@ -413,6 +417,19 @@ export default function City3D({
     }
   }, [sites])
   useEffect(() => {
+    if (
+      !data.analyst &&
+      !active &&
+      !street &&
+      sites.length &&
+      !data.referencedId &&
+      !data.showAllBuffers &&
+      !data.placeData &&
+      !data.flowData
+    ) {
+      overview()
+      return
+    }
     if (!street && sites.length)
       choose(
         active ??
@@ -421,7 +438,7 @@ export default function City3D({
         false,
       )
     else setDetail(null)
-  }, [sites, active, street])
+  }, [sites, active, street, data.analyst])
   useEffect(() => {
     for (const [el, site] of pins.current)
       el.setAttribute('aria-pressed', String(site.id === chosen?.id))
@@ -555,11 +572,25 @@ export default function City3D({
         </button>
         {sites.length > 0 && (
           <button
-            onClick={overview}
+            onClick={() => {
+              if (!data.analyst) data.onOverview()
+              overview()
+            }}
             title={t('Fit all candidates')}
             aria-label={t('Fit all candidates')}
           >
             <LocateFixed size={17} />
+          </button>
+        )}
+        {!data.analyst && (
+          <button
+            className="camera-settings"
+            aria-label={t('Map tilt')}
+            title={t('Map tilt')}
+            aria-expanded={data.tools}
+            onClick={data.toggleTools}
+          >
+            <SlidersHorizontal size={17} />
           </button>
         )}
       </div>
@@ -622,7 +653,7 @@ export default function City3D({
           panorama={!!detail.previous}
           close={() => setDetail(detail.previous || null)}
         />
-      ) : (
+      ) : !data.analyst && (!detail || detail.site) ? null : (
         <div className="city-info float" aria-live="polite">
           {detail && (
             <button
@@ -730,7 +761,7 @@ export default function City3D({
           )}
         </div>
       )}
-      {sites.length > 1 && !detail?.point && (
+      {data.analyst && sites.length > 1 && !detail?.point && (
         <div className="city-step float" dir="ltr">
           <button
             aria-label={t('Previous candidate')}

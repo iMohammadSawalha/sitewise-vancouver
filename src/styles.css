@@ -4547,32 +4547,6 @@ main:has(.map-wide) > aside {
   }
 }
 
-/* Owner view keeps the shortlist easy to scan. */
-.feed.brief .site .location small:not(:first-of-type),
-.feed.brief > .trace,
-.feed.brief .results > .note:not(:last-child),
-.feed.brief .results .traffic-note,
-.feed.brief .fit-controls > div,
-.feed.brief .activity .summary-preview,
-.feed.brief .activity:not(.live) > button small {
-  display: none;
-}
-.feed.brief .site .row {
-  padding-block: 10px;
-}
-.feed.brief .results .site {
-  margin: 5px 0;
-}
-.feed.brief .fit-controls {
-  background: transparent;
-  padding: 0;
-  border: 0;
-}
-.feed.brief .activity:not(.live) > button {
-  font-size: 11px;
-  color: #69738a;
-}
-.density-toggle,
 .ask-place,
 .ask-context,
 .asked-place {
@@ -4582,13 +4556,6 @@ main:has(.map-wide) > aside {
   color: var(--accent);
   font-weight: 650;
   font-size: 12px;
-}
-.density-toggle {
-  margin: 6px 0 10px;
-  padding: 4px 0;
-}
-.density-toggle[aria-expanded='true'] svg {
-  transform: rotate(180deg);
 }
 .site.current-place {
   border-color: #8c7af3;
@@ -4640,25 +4607,6 @@ main:has(.map-wide) > aside {
 }
 .site-actions {
   flex-wrap: wrap;
-}
-.feed.brief .results .site .row .location small:first-of-type {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  grid-column: 2/-1;
-}
-.feed.brief .results .site .row {
-  row-gap: 1px;
-  padding-block: 8px;
-}
-.feed.brief .results .site .row .rank {
-  grid-row: 1/3;
-}
-.feed.brief .results.place-answer > :not(.density-toggle) {
-  display: none;
-}
-.feed.brief .results .fit-controls:not(:has(.fit-assumed)) {
-  display: none;
 }
 .ask-context {
   min-width: 0;

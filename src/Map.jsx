@@ -150,6 +150,9 @@ export function MapView({
   filterArea,
   viewport,
   referencedId,
+  tools,
+  toggleTools,
+  onOverview,
   askPlace,
   mapContext,
   searchBounds,
@@ -202,6 +205,7 @@ export function MapView({
   }
   const previewSite = (site) => {
     askPlace(siteReference(site))
+    if (!analyst) return selectSite(site)
     if (!wide && !matchMedia('(max-width:750px)').matches)
       return selectSite(site)
     hidePanels()
@@ -361,6 +365,12 @@ export function MapView({
   useEffect(() => {
     if (!scene || menu || search) return
     const escape = (e) => {
+      if (
+        document.querySelector(
+          '.atlas-menu,.owner-area,.owner.tools-open,.owner .atlas-brief,.owner .details',
+        )
+      )
+        return
       if (e.key === 'Escape') {
         e.stopPropagation()
         if (document.querySelector('.maplibregl-popup')) {
@@ -1057,6 +1067,16 @@ export function MapView({
         className="canvas"
         aria-label={t('Map. Use arrow keys to pan and plus or minus to zoom.')}
       />
+      {!analyst && !scene && !measure && (
+        <button
+          className="flat-tools float"
+          aria-expanded={tools}
+          onClick={toggleTools}
+        >
+          <CityIcon size={16} />
+          {t('Map')}
+        </button>
+      )}
       {measure && (
         <MapMeasure map={api.current} sites={results} close={endMeasure} />
       )}
@@ -1539,7 +1559,11 @@ export function MapView({
               setSearch(true)
             }}
             data={{
+              analyst,
+              tools,
+              toggleTools,
               referencedId,
+              onOverview,
               askPlace,
               overlays,
               placeData,

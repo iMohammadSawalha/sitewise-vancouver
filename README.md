@@ -35,10 +35,10 @@ Open [Sitewise](http://127.0.0.1:5173). For development, use `npm run dev` in pl
 - Ask “Show competitors on the map” or choose **Layers → Possible competitors → All**. Click an orange marker for distances to the numbered sites, or open the competitor count to locate a business by name. Overlapping buffers share markers. History remembers the layer for each answer.
 - **Low competition** gives more weight to fewer matches inside the buffer. **Filters → Order results by → Farthest from competitors** puts the site with the greatest distance to its nearest match first. The nearest match can be outside the buffer. Matches come from storefront names in the Vancouver survey and can miss or misclassify businesses, especially near city limits.
 - Set **Results** to 1–30. Under **Buffer thresholds & scoring**, set minimum residents, minimum shops or a maximum number of possible rivals. A blank maximum allows any number and zero excludes all possible rivals. Choose **Customize** to set relative weights for the four scoring factors.
-- Click any number or result. **Nearby** lists businesses, schools, stations, streets, parcels and historical buildings. Click a feature to locate it and use the map legend to hide categories.
-- **Filters** lets you adjust the area, zoning screen, proximity preferences and minimum spacing. **All districts** includes storefronts outside the four reviewed zoning districts. These results flag the need for review. Redevelopment data covers only the four reviewed districts. **Reset filters** keeps your business and restores the citywide search.
+- The owner view shows three addresses first. Select a pin or an address to see **What works** and **What to check**. Open **Full details** to inspect the evidence. **Nearby** lists businesses, schools, stations, streets, parcels and historical buildings. Click a feature to locate it and use the map legend to hide categories.
+- Open **Search options** beside the shortlist for filters, comparison and traffic. **Filters** lets you adjust the area, zoning screen, proximity preferences and minimum spacing. **All districts** includes storefronts outside the four reviewed zoning districts. These results flag the need for review. Redevelopment data covers only the four reviewed districts. **Reset filters** keeps your business and restores the citywide search.
 - **Compare** shows metrics and exports the shortlist as GeoJSON. Bookmarks persist on this device. Changing filters keeps the conversation. Ask GPT-6 Luna to compare two ranks, inspect nearby places or refine the search.
-- **GIS analyst** adds the MCP log, scoring weights, UTM coordinates and QGIS workflow. On small screens use Settings to change roles and the Map button to switch views.
+- **GIS analyst** adds the MCP log, scoring weights, UTM coordinates and QGIS workflow. Choose it from the menu beside the language switch. On phones use the Map button to switch views.
 - Open [Sitewise.qgz](gis/Sitewise.qgz) with [Vancouver.gpkg](gis/Vancouver.gpkg) beside it. Both are available from the in-app project guide.
 
 ## Move around the map
@@ -51,7 +51,7 @@ Open [Sitewise](http://127.0.0.1:5173). For development, use `npm run dev` in pl
 
 ## Ask about a place
 
-Select a numbered pin, use the candidate arrows or click a mapped feature. **Ask about this place** takes you to the composer. Check the selected label above your question and use × to clear it. **Business owner** shows a compact list. Choose **Show more details** for measurements or **GIS analyst** for the full analysis.
+Select a numbered pin, use the candidate arrows or click a mapped feature. **Ask about this place** takes you to the composer. Check the selected label above your question and use × to clear it. In the owner view you can ask directly from a place summary. **Back to chat** clears that selection.
 
 When you send a question, the agent receives the selected label and coordinates, the candidate ID when available, the map bounds, active layers and up to 20 visible feature labels. These labels are examples, not a count of everything in view. The selected reference is saved with the question in browser history. Selecting a place alone sends no chat request.
 
@@ -65,7 +65,7 @@ When you send a question, the agent receives the selected label and coordinates,
 
 ## Explore a block in 3D or Street View
 
-Vancouver opens in 3D on devices with WebGL 2. Select a pin or use the candidate arrows to zoom to a site. Purple marks the building containing the storefront survey point, or the parcel when only that boundary is known. A building may contain several units. For construction sites the highlight follows the parcel ID. **Fit all candidates** returns to the shortlist overview. Click a building to inspect its height source.
+Vancouver opens in 3D on devices with WebGL 2. Select a pin or use the candidate arrows to zoom to a site. Green marks the building containing the storefront survey point, or the parcel when only that boundary is known. A building may contain several units. For construction sites the highlight follows the parcel ID. **Fit all candidates** returns to the shortlist overview. Click a building to inspect its height source.
 
 Opening or reloading the site starts in 3D. **Back to 2D** keeps the current page in 2D until you select **3D** or reload. A link with `?map=2d` opens directly in 2D. Use **Layers** in 3D to combine zoning, population, transport, traffic counts, stores, competitors and other evidence. Select a feature to inspect it. Layer toggles preserve the camera. Chat requests and map search can frame new results in 3D. The analytical overlays use the same geographic data and buffer filters in both modes. The ruler is available in 2D, which also works when WebGL is unavailable. Buildings and the basemap are served locally. Street label fonts load from OpenFreeMap.
 

@@ -1,7 +1,10 @@
 import { test as base, expect } from '@playwright/test'
 const url = process.env.SITEWISE_TEST_URL || 'http://127.0.0.1:5173'
-const test = base.extend({ startMap: ['2d', { option: true }] })
-test.beforeEach(async ({ page, startMap }) => {
+const test = base.extend({
+  workspace: ['analyst', { option: true }],
+  startMap: ['2d', { option: true }],
+})
+test.beforeEach(async ({ page, startMap, workspace }) => {
   if (startMap === 'fallback')
     await page.addInitScript(() => {
       const context = HTMLCanvasElement.prototype.getContext
@@ -23,6 +26,7 @@ test.beforeEach(async ({ page, startMap }) => {
     const payload = route.request().postDataJSON()
     if (!payload.message) return route.continue()
     const changes = {
+      'A café near a university': { business: 'Coffee shop', mode: 'lease' },
       'Where can I build a 300 m² gym?': {
         business: 'Gym',
         mode: 'build',
@@ -102,8 +106,13 @@ test.beforeEach(async ({ page, startMap }) => {
       },
     })
   })
-  await page.goto(startMap === '2d' ? new URL('?map=2d', url).href : url)
-  await expect(page.locator('.welcome')).toBeVisible()
+  const target = new URL(url)
+  if (workspace === 'analyst') target.searchParams.set('workspace', 'analyst')
+  if (startMap === '2d') target.searchParams.set('map', '2d')
+  await page.goto(target.href)
+  await expect(
+    page.locator(workspace === 'analyst' ? '.welcome' : '.welcome-owner'),
+  ).toBeVisible()
 })
 const ask = async (p, message) => {
   await p.getByLabel('Ask Sitewise').fill(message)
@@ -1791,7 +1800,7 @@ test('compact Arabic map keeps touch controls reachable and measurement usable',
     viewport: { width: 320, height: 568 },
     hasTouch: true,
   })
-  await p.goto(url)
+  await p.goto(new URL('?workspace=analyst', url).href)
   await toArabic(p)
   await p.locator('.mobile-switch').tap()
   await p.getByRole('button', { name: 'ارجع إلى 2D' }).tap()
@@ -1968,32 +1977,7 @@ test('workflow diagram branches, step navigation, export and history', async ({
   await expect(p.locator('.wf-toggle')).toContainText('معاينة المخطط')
   expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
 })
-test('workflow diagram for a completed search uses its measured results', async ({
-  page: p,
-}) => {
-  await ask(p, 'Broadway coffee comparison')
-  await expect(p.locator('.audit-card')).toHaveCount(0)
-  await p.getByRole('button', { name: 'GIS analyst' }).click()
-  await p.getByRole('button', { name: /View workflow/ }).click()
-  const audit = p.locator('.audit')
-  await expect(audit.locator('.audit-stats')).toContainText('2Shown')
-  await audit.getByRole('button', { name: 'QGIS methods' }).click()
-  await expect(audit).toContainText('native:reprojectlayer')
-  await expect(audit).toContainText('populationAt()')
-  await audit.getByRole('button', { name: 'Workflow diagram' }).click()
-  await expect(audit.locator('.wf-scroll')).toContainText('2 km')
-  await expect(audit.locator('.wf-scroll')).toContainText('2 sites shown')
-  await audit.getByRole('button', { name: 'Score breakdown' }).click()
-  await expect(audit).toContainText('Σ')
-  await audit.getByRole('button', { name: 'Site decisions' }).click()
-  await audit.getByLabel('Decision', { exact: true }).selectOption('shown')
-  await expect(audit.locator('details')).toHaveCount(2)
-  const file = p.waitForEvent('download')
-  await audit.getByRole('button', { name: 'CSV' }).click()
-  expect((await file).suggestedFilename()).toBe('sitewise-decisions.csv')
-  await p.keyboard.press('Escape')
-  await expect(audit).toHaveCount(0)
-})
+
 test('analyst can trace a gym exclusion and distinguish weighted preferences', async ({
   page: p,
 }) => {
@@ -2064,7 +2048,7 @@ test('cafe requirements expose assumed thresholds, units, activity and personali
   await ask(p, 'Active cafe')
   await expect(p.locator('.site')).toHaveCount(1)
   await expect(p.locator('.site .score')).toHaveText('55.3')
-  await p.getByText('Show more details', { exact: true }).click()
+
   await expect(p.locator('.activity-evidence')).toBeVisible()
   await expect(p.locator('.site')).toContainText('Activity estimate')
   await p.getByRole('button', { name: 'Separate units' }).click()
@@ -2146,69 +2130,6 @@ test.describe('default city scene', () => {
       'data-highlight',
       'building',
     )
-  })
-  test('owners can ask about a selected pin, clear it and inspect an overlay in chat', async ({
-    page: p,
-  }) => {
-    await ask(p, 'Find a coffee shop to lease')
-    const card = p.locator('.site').first()
-    await expect(card.locator('.site-flow')).toBeHidden()
-    await p.getByText('Show more details', { exact: true }).click()
-    await expect(card.locator('.site-flow')).toBeVisible()
-    await p.getByText('Show less', { exact: true }).click()
-    await p.getByLabel('Next candidate').click()
-    const address = await p.locator('.site strong').nth(1).innerText()
-    await expect(p.locator('.ask-context')).toContainText(address)
-    await p.locator('.city-info .ask-place').click()
-    await expect(p.getByLabel('Ask Sitewise')).toBeFocused()
-    const sent = []
-    await p.route('**/api/search', (r) => {
-      const body = r.request().postDataJSON()
-      sent.push(body)
-      return r.fulfill({
-        json: { draft: body.config, reply: 'One short answer.', trace: [] },
-      })
-    })
-    await ask(p, 'Is this a good choice?')
-    expect(sent[0].audience).toBe('owner')
-    expect(sent[0].mapContext.selected.id).toBe(sent[0].previous[1].id)
-    expect(sent[0].mapContext.highlightedSiteId).toBe(sent[0].previous[1].id)
-    await expect(p.locator('.asked-place')).toContainText(address)
-    await expect(card).toBeHidden()
-    await p.getByText('Show shortlist', { exact: true }).click()
-    await expect(card).toBeVisible()
-    await p.getByLabel('Clear selected place').click()
-    await ask(p, 'What is on the map?')
-    expect(sent[1].mapContext.selected).toBeUndefined()
-    await p.locator('.city-actions button').nth(1).click()
-    await p
-      .locator('.layers')
-      .getByText('Population density', { exact: true })
-      .click()
-    await p.keyboard.press('Escape')
-    await expect(p.locator('.city-canvas')).toHaveAttribute(
-      'data-catalogue',
-      /^[1-9]/,
-    )
-    await expect(async () => {
-      await p.locator('.city-canvas').click({ position: { x: 235, y: 280 } })
-      await expect(p.locator('.city-feature .ask-place').first()).toBeVisible({
-        timeout: 500,
-      })
-    }).toPass({ timeout: 8000 })
-    await p.locator('.city-feature .ask-place').first().click()
-    await p.getByRole('button', { name: 'GIS analyst' }).click()
-    await ask(p, 'Explain this')
-    expect(sent[2].audience).toBe('analyst')
-    expect(sent[2].mapContext.selected.label).toContain('residents/km²')
-    expect(sent[2].mapContext.layers[0]).toMatchObject({
-      key: 'population',
-      status: 'ready',
-    })
-    expect(sent[2].view.layers).toContain('population')
-    expect(sent[2].mapContext.visibleNames.length).toBeGreaterThan(0)
-    await p.getByLabel('Reset analysis').click()
-    await expect(p.locator('.ask-context')).toHaveCount(0)
   })
   test('3D layers stack without moving the camera and remain inspectable', async ({
     page: p,
@@ -2321,5 +2242,171 @@ test.describe('no graphics acceleration', () => {
     await expect(p.getByLabel('Explore 3D buildings')).toBeVisible()
     await ask(p, 'Find a coffee shop')
     await expect(p.locator('.map-pin')).toHaveCount(6)
+  })
+})
+
+test.describe('owner workspace', () => {
+  test.use({ workspace: 'owner', startMap: '3d' })
+  test('owners can ask about a selected pin, clear it and inspect an overlay in chat', async ({
+    page: p,
+  }) => {
+    await ask(p, 'Find a coffee shop to lease')
+    const card = p.locator('.atlas-result').first()
+    await expect(p.locator('.atlas-result')).toHaveCount(3)
+    await expect(p.locator('.site-flow')).toHaveCount(0)
+    await p.getByText('Show all 6 places').click()
+    await expect(p.locator('.atlas-result')).toHaveCount(6)
+    await p.getByText('Show less', { exact: true }).click()
+    const address = await p.locator('.atlas-result strong').nth(1).innerText()
+    await p.locator('.atlas-result').nth(1).click()
+    await expect(p.locator('.atlas-brief h1')).toContainText(address)
+    await expect(p.locator('.atlas-brief')).toContainText('What works')
+    await expect(p.locator('.atlas-brief')).toContainText('What to check')
+    await expect(p.getByLabel('Ask Sitewise')).toBeEditable()
+    const sent = []
+    await p.route('**/api/search', (r) => {
+      const body = r.request().postDataJSON()
+      sent.push(body)
+      return r.fulfill({
+        json: { draft: body.config, reply: 'One short answer.', trace: [] },
+      })
+    })
+    await ask(p, 'Is this a good choice?')
+    expect(sent[0].audience).toBe('owner')
+    expect(sent[0].mapContext.selected.id).toBe(sent[0].previous[1].id)
+    expect(sent[0].mapContext.highlightedSiteId).toBe(sent[0].previous[1].id)
+    await expect(p.locator('.asked-place')).toContainText(address)
+    await expect(card).toBeHidden()
+    await p.getByText('Show shortlist', { exact: true }).click()
+    await expect(card).toBeVisible()
+    await p.getByLabel('Clear selected place').click()
+    await ask(p, 'What is on the map?')
+    expect(sent[1].mapContext.selected).toBeUndefined()
+    await p.locator('.city-actions button').nth(1).click()
+    await p
+      .locator('.layers')
+      .getByText('Population density', { exact: true })
+      .click()
+    await p.keyboard.press('Escape')
+    await expect(p.locator('.city-canvas')).toHaveAttribute(
+      'data-catalogue',
+      /^[1-9]/,
+    )
+    await expect(async () => {
+      await p.locator('.city-canvas').click({ position: { x: 235, y: 280 } })
+      await expect(p.locator('.city-feature .ask-place').first()).toBeVisible({
+        timeout: 500,
+      })
+    }).toPass({ timeout: 8000 })
+    await p.locator('.city-feature .ask-place').first().click()
+    await p.locator('.atlas-menu-toggle').click()
+    await p.getByRole('button', { name: 'GIS analyst' }).click()
+    await ask(p, 'Explain this')
+    expect(sent[2].audience).toBe('analyst')
+    expect(sent[2].mapContext.selected.label).toContain('residents/km²')
+    expect(sent[2].mapContext.layers[0]).toMatchObject({
+      key: 'population',
+      status: 'ready',
+    })
+    expect(sent[2].view.layers).toContain('population')
+    expect(sent[2].mapContext.visibleNames.length).toBeGreaterThan(0)
+    await p.getByLabel('Reset analysis').click()
+    await expect(p.locator('.ask-context')).toHaveCount(0)
+  })
+  test('workflow diagram for a completed search uses its measured results', async ({
+    page: p,
+  }) => {
+    await ask(p, 'Broadway coffee comparison')
+    await expect(p.locator('.audit-card')).toHaveCount(0)
+    await p.locator('.atlas-menu-toggle').click()
+    await p.getByRole('button', { name: 'GIS analyst' }).click()
+    await p.getByRole('button', { name: /View workflow/ }).click()
+    const audit = p.locator('.audit')
+    await expect(audit.locator('.audit-stats')).toContainText('2Shown')
+    await audit.getByRole('button', { name: 'QGIS methods' }).click()
+    await expect(audit).toContainText('native:reprojectlayer')
+    await expect(audit).toContainText('populationAt()')
+    await audit.getByRole('button', { name: 'Workflow diagram' }).click()
+    await expect(audit.locator('.wf-scroll')).toContainText('2 km')
+    await expect(audit.locator('.wf-scroll')).toContainText('2 sites shown')
+    await audit.getByRole('button', { name: 'Score breakdown' }).click()
+    await expect(audit).toContainText('Σ')
+    await audit.getByRole('button', { name: 'Site decisions' }).click()
+    await audit.getByLabel('Decision', { exact: true }).selectOption('shown')
+    await expect(audit.locator('details')).toHaveCount(2)
+    const file = p.waitForEvent('download')
+    await audit.getByRole('button', { name: 'CSV' }).click()
+    expect((await file).suggestedFilename()).toBe('sitewise-decisions.csv')
+    await p.keyboard.press('Escape')
+    await expect(audit).toHaveCount(0)
+  })
+})
+test.describe('owner workspace navigation', () => {
+  test.use({ workspace: 'owner', startMap: '3d' })
+  test('opening a map pin gives a brief and keeps full details one step away', async ({
+    page: p,
+  }) => {
+    await expect(p.locator('.ideas button')).toHaveCount(2)
+    await p.locator('.atlas-menu-toggle').click()
+    await p.keyboard.press('Escape')
+    await expect(p.locator('.atlas-menu')).toBeHidden()
+    await p.locator('.ideas button').first().click()
+    await expect(p.locator('.atlas-result')).toHaveCount(3)
+    await p.locator('.city-pin').first().click()
+    await expect(p.locator('.city-canvas')).toHaveAttribute(
+      'data-highlight',
+      /building|parcel/,
+    )
+    await p.getByText('Full details', { exact: true }).click()
+    await expect(p.locator('.detail-tabs')).toBeVisible()
+    await p.locator('.details .line button').first().click()
+    await p.locator('.next-place').click()
+    await expect(p.locator('.atlas-brief .atlas-kicker')).toContainText('#2')
+    await p.getByLabel('Fit all candidates').click()
+    await expect(p.locator('.atlas-result')).toHaveCount(3)
+    await expect(p.locator('.ask-context')).toHaveCount(0)
+  })
+  test('Arabic phone can pick a place, see the map and return to the chat', async ({
+    page: p,
+  }) => {
+    await p.setViewportSize({ width: 320, height: 740 })
+    await ask(p, 'Find a coffee shop to lease')
+    await p.locator('.lang-toggle').click()
+    await p.locator('.atlas-result').first().click()
+    await expect(p.locator('.atlas-brief')).toContainText('نقاط القوة')
+    await p.locator('.mobile-switch').click()
+    await expect(p.locator('.city-canvas')).toBeVisible()
+    await p.locator('.mobile-switch').click()
+    await p.locator('.brief-tools button').first().click()
+    await p.locator('.atlas-list-head button').click()
+    await expect(p.locator('.atlas-options')).toBeVisible()
+    expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBe(
+      320,
+    )
+  })
+})
+test.describe('owner workspace flat map', () => {
+  test.use({ workspace: 'owner', startMap: '2d' })
+  test('place summary leads with the distances the owner requested', async ({
+    page: p,
+  }) => {
+    await ask(p, 'Where can I build a 300 m² gym?')
+    await ask(
+      p,
+      'it should be away from residential buildings and maybe on main roads',
+    )
+    await p.locator('.atlas-result').first().click()
+    const brief = p.locator('.atlas-brief')
+    await expect(brief).toContainText('Your priorities')
+    await expect(brief).toContainText('120 m to residential building')
+    await expect(brief).toContainText('26 m to main road')
+    await expect(brief).not.toContainText('NaN')
+  })
+  test('select and return via a 2D marker', async ({ page: p }) => {
+    await ask(p, 'Find a coffee shop to lease')
+    await p.locator('.map-pin').first().click()
+    await expect(p.locator('.atlas-brief')).toBeVisible()
+    await p.getByText('Back to chat', { exact: true }).click()
+    await expect(p.locator('.atlas-result')).toHaveCount(3)
   })
 })

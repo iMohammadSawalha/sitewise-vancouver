@@ -464,7 +464,7 @@ export function Details({
       <div className="line">
         <button onClick={back}>
           <ArrowLeft size={17} />
-          {t('All results')}
+          {analyst ? t('All results') : t('Overview')}
         </button>
         {bookmark}
       </div>

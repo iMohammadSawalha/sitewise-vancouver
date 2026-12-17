@@ -140,7 +140,7 @@ function isolate(text, key) {
     .split(latinRun)
     .map((part, i) => (i % 2 ? <bdi key={key + '-' + i}>{part}</bdi> : part))
 }
-function Reply({ content }) {
+export function Reply({ content }) {
   return (
     <p dir="auto">
       {content
