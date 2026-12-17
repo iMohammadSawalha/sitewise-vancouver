@@ -360,12 +360,18 @@ export function MapView({
     if (!scene || menu || search) return
     const escape = (e) => {
       if (e.key === 'Escape') {
+        e.stopPropagation()
         if (document.querySelector('.maplibregl-popup')) {
           document.querySelector('.maplibregl-popup-close-button')?.click()
           return
         }
-        if (document.querySelector('.map .expanded,.rival-list')) return
-        e.stopPropagation()
+        if (
+          scene.kind === 'city' &&
+          document.querySelector(
+            '.city-results .expanded,.city-results .rival-list',
+          )
+        )
+          return
         // Let the modal's native cancel event exit inspection first.
         if (!document.querySelector('dialog:modal'))
           closeScene(scene.kind === 'city')
