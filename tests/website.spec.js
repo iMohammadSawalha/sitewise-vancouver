@@ -1886,7 +1886,7 @@ test('workflow diagram branches, step navigation, export and history', async ({
   await p.route('**/api/search', (route) =>
     route.fulfill({
       json: {
-        reply: 'Here is the school plan.',
+        reply: '',
         draft: route.request().postDataJSON().config,
         trace: [{ name: 'show_workflow', args: graph, output: graph, ms: 10 }],
       },

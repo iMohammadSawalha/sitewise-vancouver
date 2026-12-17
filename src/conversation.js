@@ -16,12 +16,18 @@ const key = 'sitewise-conversation-v1'
 const empty = { items: [], active: null }
 
 function answerContext(turn) {
-  const diagrams = turn.trace
-    .filter((s) => s.name === 'show_workflow' && !s.error && s.output?.nodes)
-    .map(({ output }) => [
-      output.title,
-      output.nodes.map(({ kind, label, from }) => [kind, label, from]),
-    ])
+  const workflows = turn.trace.filter(
+    (s) => s.name === 'show_workflow' && !s.error && s.output?.nodes,
+  )
+  const diagrams = workflows.map(({ output }) => [
+    output.title,
+    output.nodes.map(({ kind, label, from }) => [kind, label, from]),
+  ])
+  const full =
+    turn.reply +
+    '\nWorkflow reference ' +
+    JSON.stringify(workflows.map((s) => s.output))
+  if (workflows.length && full.length <= 5000) return full
   return (
     turn.reply +
     (diagrams.length

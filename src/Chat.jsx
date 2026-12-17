@@ -467,18 +467,20 @@ export function HistoryList({
             {turn.question ||
               t('Updated filters') + ' · ' + t(turn.config.business)}
           </div>
-          <div className="msg assistant">
-            <Reply
-              content={
-                turn.reply ||
-                t('Updated results') +
-                  ' · ' +
-                  t('{radius} buffer', {
-                    radius: formatRadius(turn.config.radius),
-                  })
-              }
-            />
-          </div>
+          {(turn.reply || !turn.question) && (
+            <div className="msg assistant">
+              <Reply
+                content={
+                  turn.reply ||
+                  t('Updated results') +
+                    ' · ' +
+                    t('{radius} buffer', {
+                      radius: formatRadius(turn.config.radius),
+                    })
+                }
+              />
+            </div>
+          )}
           <Workflows turn={turn} history />
           <ResultsLink {...{ turn, restore, disabled }} />
         </section>

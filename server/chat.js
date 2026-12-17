@@ -40,6 +40,7 @@ export async function agent(
     parts = [],
   } = {},
 ) {
+  let diagramDrawn = false
   const input = [
     ...history.slice(-8),
     {
@@ -175,7 +176,8 @@ Current settings and displayed sites in rank order: ` +
         .filter((x) => x.type === 'output_text')
         .map((x) => x.text)
         .join('\n')
-      if (reply) return { reply, draft }
+      // A diagram-only answer may have no final text.
+      if (reply || diagramDrawn) return { reply, draft }
       throw Error('No answer from the model.')
     }
     for (const item of calls) {
@@ -278,6 +280,8 @@ Current settings and displayed sites in rank order: ` +
               : layer
           }
         } else data = await call(item.name, args)
+        if (item.name === 'show_workflow' && data?.nodes?.length)
+          diagramDrawn = true
       } catch (error) {
         data = {
           error:

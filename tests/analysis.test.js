@@ -1325,3 +1325,42 @@ test('workflow diagrams validate joins and reject cycles and unfinished branches
   nodes[2].from = [1]
   await assert.rejects(draw, /Invalid workflow connections/)
 })
+
+test('a rendered diagram completes a chat even when the model supplies no prose', async (t) => {
+  const m = await connect()
+  t.after(() => m.client.close())
+  const graph = {
+    title: 'Screen',
+    nodes: [
+      { kind: 'input', label: 'Roads', detail: 'Centre lines', from: [] },
+      { kind: 'output', label: 'Buffer', detail: '25 m', from: [1] },
+    ],
+  }
+  const draw = async () => {
+    let step = 0
+    return agent(
+      'Diagram only',
+      initialSearch,
+      [],
+      [],
+      m.tools,
+      m.invoke,
+      async () =>
+        Response.json({
+          output: step++
+            ? []
+            : [
+                {
+                  type: 'function_call',
+                  call_id: 'draw',
+                  name: 'show_workflow',
+                  arguments: JSON.stringify(graph),
+                },
+              ],
+        }),
+    )
+  }
+  assert.equal((await draw()).reply, '')
+  graph.nodes[1].from = [2]
+  await assert.rejects(draw, /No answer/)
+})
