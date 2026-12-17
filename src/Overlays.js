@@ -27,36 +27,48 @@ export function loadLayer(name) {
     }))
 }
 const fmt = (s) => s.toLocaleString('en-CA')
+export function overlayStyle(name, color, f) {
+  let p = f.properties,
+    fillColor = color
+  if (name === 'population')
+    fillColor =
+      Number(p.PopPerSqKm2021) > 12000
+        ? '#005599'
+        : Number(p.PopPerSqKm2021) > 6000
+          ? '#20a1bb'
+          : '#b8e2e1'
+  if (name === 'zoning')
+    fillColor = ['C-1', 'C-2', 'C-2A', 'C-2C1'].includes(p.zoning_district)
+      ? color
+      : '#adb0b8'
+  return {
+    color,
+    fillColor,
+    weight:
+      name === 'areas'
+        ? 1.6
+        : contextLayers[name] && !areaLayers.includes(name)
+          ? 3
+          : 1,
+    dashArray: name === 'areas' ? '5 4' : null,
+    fillOpacity: name === 'areas' ? 0 : 0.35,
+    opacity: 0.7,
+  }
+}
+export function overlayLabel(name, p) {
+  return name === 'population'
+    ? t('{n} residents/km²', { n: fmt(Math.round(p.PopPerSqKm2021)) })
+    : Object.entries(p)
+        .map(([key, value]) =>
+          ['streetuse', 'zoning_classification'].includes(key)
+            ? t(value)
+            : value,
+        )
+        .join(' · ')
+}
 function geo(layer, file, name, color, map) {
   const options = {
-    style(f) {
-      let p = f.properties,
-        fillColor = color
-      if (name === 'population')
-        fillColor =
-          Number(p.PopPerSqKm2021) > 12000
-            ? '#005599'
-            : Number(p.PopPerSqKm2021) > 6000
-              ? '#20a1bb'
-              : '#b8e2e1'
-      if (name === 'zoning')
-        fillColor = ['C-1', 'C-2', 'C-2A', 'C-2C1'].includes(p.zoning_district)
-          ? color
-          : '#adb0b8'
-      return {
-        color,
-        fillColor,
-        weight:
-          name === 'areas'
-            ? 1.6
-            : contextLayers[name] && !areaLayers.includes(name)
-              ? 3
-              : 1,
-        dashArray: name === 'areas' ? '5 4' : null,
-        fillOpacity: name === 'areas' ? 0 : 0.35,
-        opacity: 0.7,
-      }
-    },
+    style: (f) => overlayStyle(name, color, f),
     pointToLayer: (_, latlng) =>
       L.circleMarker(latlng, {
         radius: 4,
@@ -68,16 +80,7 @@ function geo(layer, file, name, color, map) {
     onEachFeature(f, l) {
       const p = f.properties
       const el = document.createElement('span')
-      el.textContent =
-        name === 'population'
-          ? t('{n} residents/km²', { n: fmt(Math.round(p.PopPerSqKm2021)) })
-          : Object.entries(p)
-              .map(([key, value]) =>
-                ['streetuse', 'zoning_classification'].includes(key)
-                  ? t(value)
-                  : value,
-              )
-              .join(' · ')
+      el.textContent = overlayLabel(name, p)
       el.dir = 'auto'
       if (p.url?.startsWith('https://app.vancouver.ca/')) {
         el.textContent = p.intersection + ' · '
@@ -160,7 +163,7 @@ const order = [
   'schools',
   'stations',
 ]
-export function useOverlays(api, view, analysis, radius, site) {
+export function useOverlays(api, view, analysis, radius, site, city) {
   const lang = useLanguage()
   const [info, setInfo] = useState([])
   const keys = [
@@ -204,6 +207,14 @@ export function useOverlays(api, view, analysis, radius, site) {
           const key = keys[i]
           if (file.status === 'rejected') return { key, status: 'error' }
           const [features, rail] = file.value
+          if (city)
+            return {
+              key,
+              features,
+              rail,
+              count: features.features?.length ?? features.length,
+              status: 'ready',
+            }
           if (rail) geo(group, rail, key, layers[key][1])
           return {
             key,
@@ -217,6 +228,6 @@ export function useOverlays(api, view, analysis, radius, site) {
       controller.abort()
       group.remove()
     }
-  }, [api, selection, url, lang])
+  }, [api, selection, url, lang, city])
   return info
 }

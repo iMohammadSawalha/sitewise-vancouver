@@ -2117,8 +2117,122 @@ test.describe('default city scene', () => {
     await toArabic(p)
     await expect(p.locator('.shape-label')).toContainText('المبنى')
     await p.locator('.city-actions button').nth(1).click()
-    await expect(p.locator('.city-scene')).toHaveCount(0)
-    await expect(p.locator('.layer-button')).toBeVisible()
+    await p
+      .locator('.layers')
+      .getByText('الكثافة السكانية', { exact: true })
+      .click()
+    await expect(p.locator('.city-canvas')).toHaveAttribute(
+      'data-catalogue',
+      /^[1-9]/,
+    )
+    await p.keyboard.press('Escape')
+    await expect(p.locator('.layers')).toHaveCount(0)
+    await expect(p.locator('.city-canvas')).toHaveAttribute(
+      'data-highlight',
+      'building',
+    )
+  })
+  test('3D layers stack without moving the camera and remain inspectable', async ({
+    page: p,
+  }) => {
+    const errors = []
+    p.on('console', (msg) => {
+      if (msg.type() === 'error' && /layers\.|map.s style/.test(msg.text()))
+        errors.push(msg.text())
+    })
+    await ask(p, 'Find a coffee shop to lease')
+    const scene = p.locator('.city-canvas')
+    await expect(scene).toHaveAttribute('data-selection', '1')
+    const pin = p.locator('.city-pin').nth(1)
+    await pin.evaluate(
+      (el) =>
+        new Promise((resolve) => {
+          let count = 0,
+            prev
+          const check = () => {
+            const pos = el.style.transform
+            count = pos && pos === prev ? count + 1 : 0
+            prev = pos
+            if (count >= 8) resolve()
+            else requestAnimationFrame(check)
+          }
+          check()
+        }),
+    )
+    const pos = await pin.evaluate((el) => el.style.transform)
+    await p.locator('.city-actions button').nth(1).click()
+    const panel = p.locator('.layers')
+    for (const text of [
+      'Population density',
+      'Rapid transit',
+      'Traffic heatmap',
+    ])
+      await panel.getByText(text, { exact: true }).click()
+    await expect(scene).toHaveAttribute('data-selection', /^[1-9]\d+/)
+    await expect(scene).toHaveAttribute('data-catalogue', /^[1-9]/)
+    await p.keyboard.press('Escape')
+    await expect(p.locator('.flow-panel')).toBeVisible()
+    await expect.poll(() => pin.evaluate((el) => el.style.transform)).toBe(pos)
+    await p.getByLabel('Hide Rapid transit').click()
+    await expect(p.getByLabel('Hide Rapid transit')).toHaveCount(0)
+    await p.getByLabel('Hide traffic heatmap').click()
+    await expect(scene).toHaveAttribute('data-selection', '1')
+    await expect(scene).toHaveAttribute('data-catalogue', /^[1-9]/)
+    await scene.click({ position: { x: 235, y: 280 } })
+    await expect(p.locator('.city-feature')).toContainText('residents/km²')
+    await p.getByLabel('Hide Population density').click()
+    await expect(scene).toHaveAttribute('data-catalogue', '0')
+    expect(errors).toEqual([])
+  })
+  test('3D can isolate a single competitor and locate a rival from the list', async ({
+    page: p,
+  }) => {
+    await ask(p, 'Broadway coffee comparison')
+    const scene = p.locator('.city-canvas')
+    await expect(scene).toHaveAttribute('data-selection', '8')
+    await p.locator('.rival-count').click()
+    await p.locator('.rival-list').getByText('Starbucks').click()
+    await expect(p.locator('.city-feature')).toContainText('586 m')
+    await p.locator('.city-actions button').nth(1).click()
+    await p.locator('.competitor-layer').getByText('Nearest only').click()
+    await p.keyboard.press('Escape')
+    await expect(p.locator('.place-panel')).toBeVisible()
+    await expect(scene).toHaveAttribute('data-selection', '3')
+    await expect(p.locator('.city-pin')).toHaveCount(2)
+  })
+  test('3D shows scoped places, chat evidence and map search without leaving the scene', async ({
+    page: p,
+  }) => {
+    const scene = p.locator('.city-canvas')
+    await ask(p, 'Where can I build a 300 m² gym?')
+    await ask(
+      p,
+      'it should be away from residential buildings and maybe on main roads',
+    )
+    await p.getByText('Show matching layers', { exact: true }).click()
+    await expect(scene).toHaveAttribute('data-catalogue', /^335[2-7]$/)
+    await p.locator('.city-actions button').nth(1).click()
+    await p.getByRole('searchbox', { name: 'Search layers' }).fill('bus stops')
+    await p
+      .locator('.point-options')
+      .getByText('Bus stop', { exact: true })
+      .click()
+    await expect(p.getByLabel('Hide Bus stop')).toContainText('1,728')
+    await p.locator('.scope-options button').click()
+    await expect(p.getByLabel('Hide Bus stop')).toContainText('in 500 m')
+    await p.keyboard.press('Escape')
+    await p.locator('.city-actions button').first().click()
+    const input = p.getByRole('combobox', {
+      name: 'Find a street, place, neighbourhood or site',
+    })
+    await input.fill('3200 E Broadway')
+    await p
+      .locator('.map-hits')
+      .getByText(/3200.*BROADWAY/i)
+      .first()
+      .click()
+    await expect(p.locator('.city-feature')).toContainText(/3200.*BROADWAY/i)
+    await expect(scene).toBeVisible()
   })
 })
 test.describe('no graphics acceleration', () => {

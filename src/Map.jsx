@@ -183,6 +183,8 @@ export function MapView({
   }, [menu])
   const [zoom, setZoom] = useState(12.4)
   const [scene, setScene] = useState(preferredScene)
+  const city = scene?.kind === 'city'
+  const [cityHit, setCityHit] = useState(null)
   const cityCamera = useRef(null)
   const failed3D = useRef(false)
   const nav = useRef(null)
@@ -255,6 +257,9 @@ export function MapView({
   // Restore the original camera only on explicit exit. A new chat result
   // supplies its own bounds, even if the picker was open when it arrived.
   const closeScene = (stayFlat = false) => {
+    setCityHit(null)
+    setSearch(false)
+    setMenu(false)
     if (stayFlat === true) rememberMode('2d')
     const camera = cityCamera.current
     if (scene?.kind === 'city' && camera) {
@@ -352,9 +357,14 @@ export function MapView({
     }
   }, [])
   useEffect(() => {
-    if (!scene) return
+    if (!scene || menu || search) return
     const escape = (e) => {
       if (e.key === 'Escape') {
+        if (document.querySelector('.maplibregl-popup')) {
+          document.querySelector('.maplibregl-popup-close-button')?.click()
+          return
+        }
+        if (document.querySelector('.map .expanded,.rival-list')) return
         e.stopPropagation()
         // Let the modal's native cancel event exit inspection first.
         if (!document.querySelector('dialog:modal'))
@@ -363,7 +373,7 @@ export function MapView({
     }
     document.addEventListener('keydown', escape, true)
     return () => document.removeEventListener('keydown', escape, true)
-  }, [scene])
+  }, [scene, menu, search])
   useEffect(() => {
     viewport.current = () => {
       const map = api.current
@@ -460,14 +470,6 @@ export function MapView({
     () =>
       focus && !results.some((s) => s.id === focus.id) ? [focus] : results,
     [focus, results],
-  )
-  const needsFlat = !!(
-    view.places?.length ||
-    view.layers.some((l) => l !== 'radius') ||
-    view.within.length ||
-    bounds ||
-    target === 'city' ||
-    (target === 'results' && view.allBuffers)
   )
   const focusedRank = results.indexOf(focus ?? selected) + 1
   const layerCount =
@@ -574,7 +576,14 @@ export function MapView({
     view.within.length > 0 ||
     !!view.allBuffers ||
     !!view.places?.some((p) => p.perSite || p.range === 'buffer')
-  const overlays = useOverlays(api, view, analysis, radius, focus ?? selected)
+  const overlays = useOverlays(
+    api,
+    view,
+    analysis,
+    radius,
+    focus ?? selected,
+    city,
+  )
   const placeBounds = useMemo(() => {
     const extent = L.latLngBounds([])
     for (const p of placeResults) {
@@ -769,10 +778,11 @@ export function MapView({
   // resizing the workspace must respect the user's current pan and zoom.
   useEffect(() => {
     setScene((prev) => {
-      if (needsFlat || failed3D.current) return null
+      if (failed3D.current) return null
       if (prev?.kind === 'city' && !prev.point) return prev
       return preferredScene()
     })
+    setCityHit(null)
     setMeasure(false)
     setGlance(null)
     nav.current.stop()
@@ -804,11 +814,7 @@ export function MapView({
     mobileMap,
   ])
   useEffect(() => {
-    if (picked) setScene(null)
-  }, [picked])
-  useEffect(() => {
     if (mapAction?.type === 'layers') {
-      setScene(null)
       setMenu(true)
     }
     if (mapAction?.type === 'panorama' && focus) openScene('street', null, true)
@@ -903,7 +909,14 @@ export function MapView({
     lang,
   ])
   useEffect(() => {
-    if (overlay || specific || heatmap || !focus || context?.site !== focus.id)
+    if (
+      city ||
+      overlay ||
+      specific ||
+      heatmap ||
+      !focus ||
+      context?.site !== focus.id
+    )
       return
     const group = contextLayer(api.current, context, picked, visible)
     return () => {
@@ -915,6 +928,7 @@ export function MapView({
     picked,
     visible,
     mobileMap,
+    city,
     picked ? null : zoom,
     specific,
     heatmap,
@@ -926,7 +940,7 @@ export function MapView({
     : results.length || placeResults.length
       ? t('Fit all results')
       : t('Show Vancouver')
-  const city = () => {
+  const centerCity = () => {
     const map = api.current
     setGlance(null)
     map.closePopup()
@@ -1009,7 +1023,13 @@ export function MapView({
           </div>
         </div>
       )}
-      <div className="map-controls">
+      <div
+        className={
+          'map-controls' +
+          (menu ? ' menu-open' : '') +
+          (search ? ' search-open' : '')
+        }
+      >
         <MapSearch
           api={api}
           open={search}
@@ -1023,7 +1043,8 @@ export function MapView({
           results={results}
           areas={meta.areas}
           filterArea={analysis && !focus && searchBounds ? filterArea : null}
-          onSelect={previewSite}
+          onSelect={city ? (site) => setCityHit({ site }) : previewSite}
+          onLocate={city ? setCityHit : null}
         />
         <div className="float view-history">
           <button
@@ -1129,6 +1150,14 @@ export function MapView({
                 !pointOptions.length &&
                 !scopedLayers.length && (
                   <p role="status">{t('No matching layers')}</p>
+                )}
+              {city &&
+                focus &&
+                !terms[0] &&
+                !specific &&
+                !heatmap &&
+                !overlay && (
+                  <ContextLegend visible={visible} change={setVisible} />
                 )}
               {showCompetition && <CompetitionControls {...competition} />}
               {scopedLayers.length > 0 && (
@@ -1264,51 +1293,56 @@ export function MapView({
           )}
         </div>
       </div>
-      {heatmap && (
-        <TrafficMap
-          api={api}
-          data={flowData}
-          settings={view.flow ?? defaultFlow}
-          sites={focus ? 1 : results.length}
-          radius={radius}
-          navigation={mapCommand}
-          hide={() => toggle('flow')}
-          update={(flow, frame) => {
-            setView(changeView(view, { flow }))
-            if (frame) reframePlaces((n) => n + 1)
-          }}
-        />
-      )}
-      {(!focus || specific) && (
-        <PlaceExplorer
-          api={api}
-          view={view}
-          replay={mapAction}
-          navigation={mapCommand}
-          setView={(next) => {
-            setView(next)
-            if (
-              next.places?.length >= (view.places?.length ?? 0) &&
-              next.places?.length
-            )
-              reframePlaces((n) => n + 1)
-          }}
-          sites={results.length}
-          candidates={results}
-          data={placeData}
-          types={meta.placeCatalog.types}
-          overlay={overlay}
-        />
-      )}
-      {overlay && (
-        <Competitors
-          api={api}
-          analysis={analysis}
-          layer={rivals}
-          onHide={() => competition.set('off')}
-        />
-      )}
-      {!focus && (overlays.length > 0 || target !== 'results') && (
+      <div className="city-results">
+        {heatmap && (
+          <TrafficMap
+            onLocate={city ? setCityHit : null}
+            api={api}
+            data={flowData}
+            settings={view.flow ?? defaultFlow}
+            sites={focus ? 1 : results.length}
+            radius={radius}
+            navigation={mapCommand}
+            hide={() => toggle('flow')}
+            update={(flow, frame) => {
+              setView(changeView(view, { flow }))
+              if (frame) reframePlaces((n) => n + 1)
+            }}
+          />
+        )}
+        {(!focus || specific) && (!city || specific) && (
+          <PlaceExplorer
+            onLocate={city ? setCityHit : null}
+            api={api}
+            view={view}
+            replay={mapAction}
+            navigation={mapCommand}
+            setView={(next) => {
+              setView(next)
+              if (
+                next.places?.length >= (view.places?.length ?? 0) &&
+                next.places?.length
+              )
+                reframePlaces((n) => n + 1)
+            }}
+            sites={results.length}
+            candidates={results}
+            data={placeData}
+            types={meta.placeCatalog.types}
+            overlay={overlay}
+          />
+        )}
+        {overlay && (
+          <Competitors
+            onLocate={city ? setCityHit : null}
+            api={api}
+            analysis={analysis}
+            layer={rivals}
+            onHide={() => competition.set('off')}
+          />
+        )}
+      </div>
+      {(!focus || city) && (overlays.length > 0 || target !== 'results') && (
         <div className="map-overlays" aria-label={t('Active map layers')}>
           {target !== 'results' && (
             <button
@@ -1405,13 +1439,44 @@ export function MapView({
               failed3D.current = true
               setScene(null)
             }}
+            layersOpen={menu}
             openLayers={() => {
-              closeScene()
-              setMenu(true)
+              api.current.fire('dismisspanels')
+              setSearch(false)
+              setMenu(!menu)
             }}
             openSearch={() => {
-              closeScene()
+              api.current.fire('dismisspanels')
+              setMenu(false)
               setSearch(true)
+            }}
+            data={{
+              overlays,
+              placeData,
+              flowData,
+              rivals: overlay ? rivals : null,
+              bounds,
+              radius: shown.includes('radius') ? radius : 0,
+              showAllBuffers,
+              target,
+              ready,
+              hit: cityHit,
+              picked,
+              context:
+                focus &&
+                context?.site === focus.id &&
+                !overlay &&
+                !specific &&
+                !heatmap
+                  ? context
+                  : null,
+              visible,
+              menu,
+              search,
+              hidePanels,
+              navigation: mapCommand,
+              revision: mapRevision,
+              placeRevision,
             }}
             openStreet={(candidate) =>
               openScene('street', null, false, candidate)
@@ -1459,7 +1524,7 @@ export function MapView({
               <button
                 aria-label={t('Show Vancouver')}
                 title={t('Show Vancouver')}
-                onClick={city}
+                onClick={centerCity}
               >
                 <CityIcon size={18} />
               </button>
@@ -1481,7 +1546,7 @@ export function MapView({
                 else if (results.length || placeResults.length) {
                   fit()
                   autoFrame.current = true
-                } else city()
+                } else centerCity()
               }}
             >
               <Scan size={19} />

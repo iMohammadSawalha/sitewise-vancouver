@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 import L from 'leaflet'
 
-const kinds = {
+export const kinds = {
   shop: ['Storefront', '#11846e', Store],
   rival: ['Possible rival', '#d96625', Store],
   school: ['School', '#2767bc', School],
@@ -24,7 +24,7 @@ const kinds = {
   parcel: ['Site parcel', '#5b47e9', LandPlot],
 }
 const number = num
-function detail(item) {
+export function detail(item) {
   const { kind, block, roadClass, length, id, sqm, address, name, category } =
     item
   if (kind === 'street')

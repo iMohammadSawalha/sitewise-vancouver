@@ -28,7 +28,7 @@ import {
   inputDir,
 } from './i18n.js'
 
-const colors = [
+export const colors = [
   '#067966',
   '#be4e20',
   '#335dc3',
@@ -47,7 +47,7 @@ const sorts = {
   tallest: 'Tallest',
   famous: 'Most Wikipedia languages',
 }
-const info = (item) =>
+export const info = (item) =>
   [
     iso(placeDetail(item.detail)),
     iso(item.address || item.area),
@@ -419,6 +419,7 @@ function Editor({ types, sites, initial, save, close, target }) {
 }
 
 export function PlaceExplorer({
+  onLocate,
   api,
   view,
   setView,
@@ -443,7 +444,7 @@ export function PlaceExplorer({
     if (!places.length) setOpen(false)
   }
   useEffect(() => {
-    if (!Array.isArray(data)) return
+    if (onLocate || !Array.isArray(data)) return
     const map = api.current,
       group = L.layerGroup().addTo(map)
     for (const [i, g] of data.entries()) {
@@ -525,12 +526,17 @@ export function PlaceExplorer({
       group.remove()
       refs.current.clear()
     }
-  }, [data, api, lang])
+  }, [data, api, lang, onLocate])
   const opened = useRef(null)
   useEffect(() => {
     if (!replay?.single || opened.current === replay || count !== 1) return
     const item = groups.find((g) => g.items.length)?.items[0]
     const id = requestAnimationFrame(() => {
+      if (onLocate) {
+        opened.current = replay
+        locate(item)
+        return
+      }
       const marker = refs.current.get(item)
       if (!marker) return
       opened.current = replay
@@ -559,6 +565,14 @@ export function PlaceExplorer({
     }
   }, [open, api])
   function locate(item) {
+    if (onLocate) {
+      setOpen(false)
+      return onLocate({
+        place: item,
+        label: [placeTitle(item), info(item)].filter(Boolean).join(' · '),
+        existing: true,
+      })
+    }
     const marker = refs.current.get(item)
     if (!marker) return
     setOpen(false)

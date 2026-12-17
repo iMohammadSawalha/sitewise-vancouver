@@ -73,6 +73,7 @@ export default function MapSearch({
   areas,
   filterArea,
   onSelect,
+  onLocate,
 }) {
   const [query, setQuery] = useState(''),
     [index, setIndex] = useState(0),
@@ -160,6 +161,8 @@ export default function MapSearch({
       try {
         const file = await loadLayer('areas')
         const feature = file.features.find((f) => f.properties.name === h.label)
+        if (feature && api.current === map && onLocate)
+          return onLocate({ ...h, feature })
         if (feature && api.current === map)
           map.fitBounds(L.geoJSON(feature).getBounds(), {
             padding: [36, 88],
@@ -171,7 +174,8 @@ export default function MapSearch({
         setQuery(h.label)
         setOpen(true)
       }
-    } else locate(map, h)
+    } else if (onLocate) onLocate(h)
+    else locate(map, h)
   }
   useEffect(() => {
     if (open)

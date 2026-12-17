@@ -1,3 +1,4 @@
+import { installLayers, useCityLayers } from './cityLayers'
 import { pinLayout } from './mapNavigation'
 import { useSiteShape } from './siteShape'
 import React, { useEffect, useRef, useState } from 'react'
@@ -145,6 +146,8 @@ export default function City3D({
   close,
   active,
   onSelect,
+  data,
+  layersOpen,
   openLayers,
   openSearch,
   openStreet,
@@ -270,6 +273,7 @@ export default function City3D({
         },
         'labels',
       )
+      installLayers(map)
       setReady(true)
       map.addSource('block', {
         type: 'geojson',
@@ -291,7 +295,7 @@ export default function City3D({
     })
 
     map.on('click', async (e) => {
-      if (!map.getLayer('buildings')) return
+      if (!map.getLayer('buildings') || inspect.current?.(e)) return
       const seq = ++selection.current
       const building = map.queryRenderedFeatures(e.point, {
         layers: ['buildings'],
@@ -390,9 +394,34 @@ export default function City3D({
     map.setPaintProperty(
       'buildings',
       'fill-extrusion-opacity',
-      shape?.geometry && shape.kind !== 'building' ? 0.36 : 0.95,
+      shape?.geometry && shape.kind !== 'building'
+        ? 0.36
+        : data.overlays.length ||
+            data.context ||
+            data.flowData ||
+            data.placeData
+          ? 0.58
+          : 0.95,
     )
-  }, [ready, shape, chosen, sites])
+  }, [
+    ready,
+    shape,
+    chosen,
+    sites,
+    data.overlays,
+    data.context,
+    data.flowData,
+    data.placeData,
+  ])
+  const inspect = useCityLayers(
+    ready ? api.current : null,
+    data,
+    sites,
+    active,
+    chosen,
+    lang,
+    choose,
+  )
   function labelPins() {
     for (const [el, site] of pins.current) {
       el.title = site.address
@@ -464,6 +493,7 @@ export default function City3D({
         </button>
         <button
           onClick={openLayers}
+          aria-expanded={layersOpen}
           aria-label={t('Layers')}
           title={t('Layers')}
         >

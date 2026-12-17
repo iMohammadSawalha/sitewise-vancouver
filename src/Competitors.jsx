@@ -65,7 +65,7 @@ function popup(items, results) {
   return box
 }
 
-export function Competitors({ api, layer, analysis, onHide }) {
+export function Competitors({ api, layer, analysis, onHide, onLocate }) {
   const lang = useLanguage()
   const [open, setOpen] = useState(false)
   useEffect(() => {
@@ -89,7 +89,7 @@ export function Competitors({ api, layer, analysis, onHide }) {
   const places = layer?.places
   useEffect(() => {
     setOpen(false)
-    if (!places) return
+    if (onLocate || !places) return
     const map = api.current
     const group = L.layerGroup().addTo(map)
     const grouped = new Map()
@@ -178,8 +178,20 @@ export function Competitors({ api, layer, analysis, onHide }) {
       group.remove()
       markers.current.clear()
     }
-  }, [places, analysis, api, lang])
+  }, [places, analysis, api, lang, onLocate])
   function locate(place) {
+    if (onLocate) {
+      setOpen(false)
+      return onLocate({
+        place,
+        label: [
+          place.name,
+          place.address,
+          ...place.distances.map(distance),
+        ].join(' · '),
+        existing: true,
+      })
+    }
     const marker = markers.current.get(place.id)
     if (!marker) return
     setOpen(false)

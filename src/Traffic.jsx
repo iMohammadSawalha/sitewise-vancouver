@@ -22,7 +22,7 @@ import {
 import { formatRadius } from './units'
 import { t, tp, num, metres, iso, useLanguage, inputDir } from './i18n.js'
 const at = (p) => [p.lat, p.lon]
-const color = (t) =>
+export const color = (t) =>
   t > 0.8
     ? '#c82751'
     : t > 0.55
@@ -302,6 +302,7 @@ export function TrafficComparison({ sites }) {
 }
 
 export function TrafficMap({
+  onLocate,
   api,
   data,
   settings,
@@ -325,7 +326,7 @@ export function TrafficMap({
     setOpen(false)
   }, [settings.street, navigation])
   useEffect(() => {
-    if (!rows) return
+    if (onLocate || !rows) return
     const map = api.current,
       group = L.layerGroup().addTo(map)
     heat(map, rows, high).addTo(group)
@@ -367,9 +368,12 @@ export function TrafficMap({
       group.remove()
       refs.current.clear()
     }
-  }, [api, rows, high, lang])
+  }, [api, rows, high, lang, onLocate])
   useEffect(() => {
     if (!open) return
+    const map = api.current
+    const dismiss = () => setOpen(false)
+    map.on('dismisspanels', dismiss)
     const close = (e) => {
       if (e.key === 'Escape') {
         e.stopPropagation()
@@ -377,10 +381,21 @@ export function TrafficMap({
       }
     }
     document.addEventListener('keydown', close, true)
-    return () => document.removeEventListener('keydown', close, true)
+    return () => {
+      document.removeEventListener('keydown', close, true)
+      map.off('dismisspanels', dismiss)
+    }
   }, [open])
   const locate = (p) => {
     setOpen(false)
+    if (onLocate)
+      return onLocate({
+        place: p,
+        label: [junctionName(p.name), t(mode), t(period), num(p.value)].join(
+          ' · ',
+        ),
+        existing: true,
+      })
     const map = api.current
     map.setView(at(p), Math.max(15.5, map.getZoom()), { animate: false })
     refs.current.get(p)?.openPopup()
