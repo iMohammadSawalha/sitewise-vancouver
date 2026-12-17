@@ -1,3 +1,4 @@
+import { contextLayers, pointKey } from './context.js'
 import { trafficActive, defaultFlow } from './traffic.js'
 // The map controls and MCP use the same layer IDs.
 export const layers = {
@@ -14,9 +15,11 @@ export const layers = {
   parks: ['Parks', '#269654'],
   lots: ['Study parcels', '#2773ed'],
   buildings: ['2015 footprints · 200 m', '#926334'],
+  homes: ['Nearest mapped homes', '#c04664'],
+  ...contextLayers,
   competitors: ['Possible competitors', '#df5619'],
 }
-export const maxPlaceQueries = 6
+export const maxPlaceQueries = 24
 export const bufferLayers = ['schools', 'stations', 'businesses', 'parks']
 export const defaultView = { layers: ['radius'], within: [], target: 'results' }
 
@@ -27,6 +30,14 @@ export const fullLayers = {
   storefront: 'businesses',
   school: 'schools',
   building: 'buildings',
+  housing: 'homes',
+}
+export function fullLayer(kind) {
+  return Object.hasOwn(fullLayers, kind)
+    ? fullLayers[kind]
+    : kind === 'any'
+      ? undefined
+      : pointKey(kind)
 }
 export function changeView(
   current,
@@ -38,9 +49,9 @@ export function changeView(
     (replace
       ? []
       : (current.places ?? []).filter(
-          (q) => ![...show, ...hide, ...within].includes(fullLayers[q.kind]),
+          (q) => ![...show, ...hide, ...within].includes(fullLayer(q.kind)),
         ))
-  const excluded = new Set(queries.map((q) => fullLayers[q.kind]))
+  const excluded = new Set(queries.map((q) => fullLayer(q.kind)))
   const selected = [
     ...new Set([...(replace ? [] : current.layers), ...show, ...within]),
   ].filter((k) => !hide.includes(k) && !excluded.has(k))
@@ -83,7 +94,7 @@ export function rankedView(current, config, count) {
     target: 'results',
     show: auto ? ['competitors'] : [],
     hide: !count
-      ? ['competitors', 'buildings', ...current.within]
+      ? ['competitors', 'buildings', 'homes', ...current.within]
       : current.autoCompetitors && !competition
         ? ['competitors']
         : [],

@@ -1,12 +1,22 @@
 import { streetButton } from './streets'
 import { useEffect, useState } from 'react'
 import L from 'leaflet'
+import {
+  contextLayers,
+  areaLayers,
+  isPointLayer,
+  pointColor,
+} from '../shared/context.js'
 import { layers } from '../shared/map.js'
-import { t, useLanguage } from './i18n.js'
+import { t, useLanguage, placeTitle, placeDetail } from './i18n.js'
 
 const data = {}
 export function loadLayer(name) {
-  return (data[name] ??= fetch('/data/' + name + '.json')
+  return (data[name] ??= fetch(
+    isPointLayer(name)
+      ? '/api/points?layer=' + encodeURIComponent(name)
+      : '/data/' + name + '.json',
+  )
     .then((r) => {
       if (!r.ok) throw Error('Layer unavailable')
       return r.json()
@@ -36,7 +46,12 @@ function geo(layer, file, name, color, map) {
       return {
         color,
         fillColor,
-        weight: name === 'areas' ? 1.6 : 1,
+        weight:
+          name === 'areas'
+            ? 1.6
+            : contextLayers[name] && !areaLayers.includes(name)
+              ? 3
+              : 1,
         dashArray: name === 'areas' ? '5 4' : null,
         fillOpacity: name === 'areas' ? 0 : 0.35,
         opacity: 0.7,
@@ -73,7 +88,9 @@ function geo(layer, file, name, color, map) {
         a.textContent = t('Traffic study ↗')
         el.appendChild(a)
       }
-      if (name === 'streets') {
+      if (
+        ['streets', 'arterials', 'collectors', 'quietStreets'].includes(name)
+      ) {
         el.append(streetButton(f, (point) => map.fire('streetview', { point })))
       }
       l.bindPopup(el)
@@ -83,6 +100,28 @@ function geo(layer, file, name, color, map) {
 }
 
 function draw(group, key, file, map) {
+  if (isPointLayer(key)) {
+    for (const [lon, lat, name, detail, osm] of file) {
+      const node = document.createElement('span')
+      node.textContent = [
+        placeTitle({ name, kind: key.slice(4) }),
+        placeDetail(detail),
+        osm,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+      L.circleMarker([lat, lon], {
+        radius: 4,
+        weight: 1,
+        color: '#fff',
+        fillColor: pointColor(key),
+        fillOpacity: 0.9,
+      })
+        .bindPopup(node)
+        .addTo(group)
+    }
+    return file.length
+  }
   if (key !== 'businesses') {
     geo(group, file, key, layers[key][1], map)
     return file.features?.length ?? file.length
@@ -108,11 +147,14 @@ function draw(group, key, file, map) {
 const order = [
   'population',
   'zoning',
+  ...areaLayers,
   'areas',
   'parks',
   'lots',
   'buildings',
+  'homes',
   'streets',
+  ...Object.keys(contextLayers).filter((key) => !areaLayers.includes(key)),
   'businesses',
   'traffic',
   'schools',
@@ -121,9 +163,12 @@ const order = [
 export function useOverlays(api, view, analysis, radius, site) {
   const lang = useLanguage()
   const [info, setInfo] = useState([])
-  const keys = order.filter((k) => view.layers.includes(k))
+  const keys = [
+    ...order.filter((k) => view.layers.includes(k)),
+    ...view.layers.filter(isPointLayer),
+  ]
   const scoped = keys.filter(
-    (k) => k === 'buildings' || view.within.includes(k),
+    (k) => k === 'buildings' || k === 'homes' || view.within.includes(k),
   )
   const query = new URLSearchParams({ radius })
   if (scoped.length) {

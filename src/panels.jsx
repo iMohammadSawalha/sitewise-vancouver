@@ -1,16 +1,9 @@
+import { Criteria, Measure, featureName } from './Criteria'
 import { TrafficProfile, TrafficComparison } from './Traffic'
 import { modes, periods, trafficActive } from '../shared/traffic'
 import { formatRadius } from './units.js'
 import { Nearby } from './Context'
-import {
-  t,
-  iso,
-  metres,
-  serverText,
-  isArabic,
-  kindName,
-  toolText,
-} from './i18n.js'
+import { t, iso, metres, serverText, isArabic, toolText } from './i18n.js'
 import React, { useState, useEffect, useRef } from 'react'
 import {
   ArrowLeft,
@@ -132,7 +125,7 @@ export function Filters({ meta, initial, apply }) {
       className="filter-form"
       onSubmit={(e) => {
         e.preventDefault()
-        apply(c)
+        apply({ ...c, offset: 0 })
       }}
     >
       <section className="buffer-controls">
@@ -184,7 +177,9 @@ export function Filters({ meta, initial, apply }) {
               set({
                 ...c,
                 priority: 'Balanced',
-                customWeights: c.customWeights ? null : [...profile.weights],
+                customWeights: c.customWeights
+                  ? null
+                  : [...(profile?.weights ?? [25, 25, 25, 25])],
               })
             }
           >
@@ -285,12 +280,13 @@ export function Filters({ meta, initial, apply }) {
           )}
         </p>
       </details>
+      <Criteria config={c} set={set} meta={meta} />
       <h3>{t('Distance preferences')}</h3>
       {c.distances.map(
         ({ name, category, target, relation, secondary, metres: m }, i) => (
           <div key={i} className="line">
             <p>
-              {name ? <bdi>{name}</bdi> : kindName(category || target)} ·{' '}
+              {name ? <bdi>{name}</bdi> : featureName(category || target)} ·{' '}
               {relation === 'near'
                 ? t('Prefer closer')
                 : relation === 'far'
@@ -301,7 +297,7 @@ export function Filters({ meta, initial, apply }) {
             <button
               type="button"
               aria-label={t('Remove distance to {name}', {
-                name: name ? iso(name) : kindName(category || target),
+                name: name ? iso(name) : featureName(category || target),
               })}
               onClick={() =>
                 set({
@@ -545,9 +541,15 @@ export function Details({
               { radius: formatRadius(s.radius) },
             )}
           </p>
+          {s.measures?.map((item, i) => (
+            <p key={i}>
+              <Measure item={item} />
+            </p>
+          ))}
           {s.proximity?.map(({ name, metres: m, target }, i) => (
             <p key={i}>
-              {t('Nearest matching {target}', { target: kindName(target) })} ·{' '}
+              {t('Nearest matching {target}', { target: featureName(target) })}{' '}
+              ·{' '}
               {name !== target && (
                 <>
                   <bdi>{name}</bdi> ·{' '}
@@ -801,6 +803,7 @@ export function download(analysis) {
           weights,
           examples,
           proximity,
+          measures,
           flow,
           ...s
         },
@@ -810,7 +813,8 @@ export function download(analysis) {
         geometry: { type: 'Point', coordinates: [lon, lat] },
         properties: {
           ...s,
-          rank: i + 1,
+          rank: (analysis.config.offset ?? 0) + i + 1,
+          measures: JSON.stringify(measures ?? []),
           junction: flow?.name ?? null,
           traffic_m: flow?.metres ?? null,
           traffic_p95: flow?.p95 ?? null,
@@ -881,6 +885,7 @@ export function Trace({ analysis, trace, meta, guide }) {
               <div className="line" key={k}>
                 <span>
                   {{
+                    criteria: t('Custom rules'),
                     trafficMissing: t('No measured traffic in buffer'),
                     trafficMinimum: t('Below traffic minimum'),
                   }[k] ?? t('Excluded by {key}', { key: k })}

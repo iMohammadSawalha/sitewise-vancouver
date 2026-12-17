@@ -1,6 +1,7 @@
+import { researchTools } from './research.js'
 import { trafficInfo } from './traffic.js'
 import { placeCatalog } from './places.js'
-import { setMapView, viewInputs } from './map.js'
+import { pointTypes, setMapView, viewInputs } from './map.js'
 import { layers } from '../shared/map.js'
 import { competitorMap } from './competitors.js'
 import { initialSearch, rankingSchema } from './search.js'
@@ -12,6 +13,7 @@ import { z } from 'zod'
 import {
   sites,
   catalog,
+  profileFor,
   areas,
   counts,
   districts,
@@ -42,6 +44,7 @@ const scoreInputs = {
   customWeights: schema.customWeights.default(null),
 }
 const tools = {
+  ...researchTools,
   list_layers: [
     'List QGIS source counts, derived layers, CRS, business types and Vancouver neighbourhoods.',
     {},
@@ -49,6 +52,8 @@ const tools = {
       counts,
       traffic: trafficInfo,
       placeTypes: placeCatalog.types,
+      pointOverlays:
+        'For every listed OSM category use poi:<kind> in show, within or hide. Use dedicated layers for parks, stations, schools, storefronts, competitors and buildings.',
       overlays: Object.fromEntries(
         Object.entries(layers).map(([id, [label]]) => [id, label]),
       ),
@@ -75,7 +80,7 @@ const tools = {
     analyze,
   ],
   set_map_view: [
-    'Use flow for observed pedestrian/vehicle heatmaps, street counts or busiest intersections. Compose layers or use places to find and rank categories by distance, area, height or Wikipedia coverage without reranking sites. Show, hide, replace or restrict point layers to buffers. Buildings are historical outlines within 200 m of ranked sites. Returns a view for the map and unique feature counts for scoped overlays.',
+    'Use flow for observed pedestrian/vehicle heatmaps, street counts or busiest intersections. Compose layers or use places to find and rank categories by distance, area, height or Wikipedia coverage without reranking sites. Show, hide, replace or restrict point layers to buffers. Quick buildings overlay covers 200 m. Use places with kind building or housing for any radius or citywide footprints. Returns a view for the map and unique feature counts for scoped overlays.',
     viewInputs,
     setMapView,
   ],
@@ -105,11 +110,7 @@ const tools = {
     'Read area-weighted population in the requested radius, nearby shop counts, name-based rivals, station, school and traffic study. No vacancy guarantee.',
     { id: siteId, ...scoreInputs },
     ({ id, business, ...settings }) =>
-      score(
-        site(id),
-        catalog.find((b) => b.name === business),
-        settings,
-      ),
+      score(site(id), profileFor(business), settings),
   ],
   compare_sites: [
     'Compare candidates using the same buffer and weights.',
@@ -138,7 +139,7 @@ const tools = {
       radius,
       priority,
       customWeights,
-      profile: catalog.find((b) => b.name === business),
+      profile: profileFor(business),
       factors,
       formula: [
         '100 × residents / 10,000',
@@ -188,7 +189,7 @@ export async function connect() {
 export function metadata(tools) {
   return {
     catalog,
-    placeCatalog,
+    placeCatalog: { ...placeCatalog, pointTypes },
     traffic: trafficInfo,
     areas,
     counts,

@@ -1,3 +1,4 @@
+import { criteriaSchema, compileCriteria } from './criteria.js'
 import { trafficAt } from './traffic.js'
 import { trafficActive, modes, periods } from '../shared/traffic.js'
 import { nearestShop, populationAt, shopIds } from './catchments.js'
@@ -120,6 +121,18 @@ export const catalog = [
   weights: weights[profile],
   pattern,
 }))
+export function profileFor(name) {
+  if (!name) return null
+  return (
+    catalog.find((b) => b.name.toLowerCase() === name.toLowerCase()) ?? {
+      name,
+      type: 'custom',
+      use: 'Unreviewed business use',
+      pattern: RegExp.escape(name),
+      weights: [25, 25, 25, 25],
+    }
+  )
+}
 export const districts = {
   'C-1': {
     section: '3.1',
@@ -150,10 +163,11 @@ export const city =
   'https://vancouver.ca/doing-business/types-of-businesses.aspx'
 const zones = Object.keys(districts)
 export function rule(business, zone) {
-  const b = catalog.find((b) => b.name === business),
+  const b = profileFor(business),
     i = zones.indexOf(zone)
-  if (i < 0)
+  if (i < 0 || b.type === 'custom')
     return {
+      ...(i >= 0 ? districts[zone] : {}),
       zone,
       status: 'Needs review',
       use: b.use,
@@ -174,10 +188,31 @@ export function rule(business, zone) {
   }
 }
 export const schema = {
-  business: z.enum(catalog.map((b) => b.name)),
+  business: z
+    .string()
+    .trim()
+    .min(1)
+    .max(100)
+    .describe(
+      'Use matching profile when available: ' +
+        catalog.map((b) => b.name).join(', ') +
+        '. Other business names use equal weights, literal name matches and unreviewed zoning.',
+    ),
   mode: z
     .enum(['all', 'lease', 'build'])
     .describe('All site types unless the user specifies one.'),
+  bounds: z
+    .object({
+      west: z.number().min(-180).max(180),
+      east: z.number().min(-180).max(180),
+      north: z.number().min(-90).max(90),
+      south: z.number().min(-90).max(90),
+    })
+    .refine((b) => b.west < b.east && b.south < b.north)
+    .nullable()
+    .describe(
+      'Restrict candidate points to WGS84 bounds supplied by the user or a requested viewport. Null clears.',
+    ),
   area: z.enum(['All Vancouver', ...areas]),
   priority: z.enum(['Balanced', ...factors]),
   trafficMode: z
@@ -272,9 +307,28 @@ export const schema = {
     .max(200)
     .nullable()
     .describe('Proposed building height in metres for construction'),
+  criteria: criteriaSchema,
+  preferenceShare: z
+    .number()
+    .min(0)
+    .max(100)
+    .describe(
+      'Share of ordering from distance and metric preferences. 100 for pure preference ordering. Default 75.',
+    ),
+  distinct: z
+    .enum(['point', 'address', 'neighbourhood', 'street'])
+    .describe('Show only the best site per selected grouping.'),
+  offset: z
+    .number()
+    .int()
+    .min(0)
+    .max(sites.length)
+    .describe(
+      'Skip this many ranked matches after grouping and spacing. Use for the next page.',
+    ),
   distances: z
     .array(distanceRule)
-    .max(8)
+    .max(24)
     .describe(
       'Use near/far without metres to rank by the nearest mapped feature. Use within/at least with explicit metres to filter. Preserve existing rules unless changed. Empty clears all.',
     ),
@@ -288,6 +342,7 @@ export const defaults = {
   business: null,
   mode: 'all',
   area: 'All Vancouver',
+  bounds: null,
   priority: 'Balanced',
   orderBy: 'Suitability',
   trafficMode: 'Pedestrians',
@@ -307,6 +362,10 @@ export const defaults = {
   height: null,
   separation: 0,
   distances: [],
+  criteria: [],
+  preferenceShare: 75,
+  distinct: 'point',
+  offset: 0,
 }
 const pct = (n) => Math.min(100, Math.max(0, n * 100))
 const pretty = (s) =>
@@ -315,13 +374,13 @@ const pretty = (s) =>
     .replace(/\b[a-z]/g, (c) => c.toUpperCase())
     .replace(/\bAv\b/g, 'Ave')
     .replace(/\bBc\b/g, 'BC')
-const rivalIds = new Map()
-const nearestCache = new Map()
+const rivalIds = new WeakMap()
+const nearestCache = new WeakMap()
 export function rivalsFor(b) {
-  if (!rivalIds.has(b.name)) {
+  if (!rivalIds.has(b)) {
     const re = new RegExp(b.pattern, 'i')
     rivalIds.set(
-      b.name,
+      b,
       new Set(
         [...stores.values()]
           .filter((row) => re.test(row[1]))
@@ -329,13 +388,14 @@ export function rivalsFor(b) {
       ),
     )
   }
-  return rivalIds.get(b.name)
+  return rivalIds.get(b)
 }
 function nearestRival(site, b) {
-  const key = b.name + ':' + site.id
-  if (!nearestCache.has(key))
-    nearestCache.set(key, nearestShop(site.id, rivalsFor(b)))
-  return nearestCache.get(key)
+  if (!nearestCache.has(b)) nearestCache.set(b, new Map())
+  const cache = nearestCache.get(b)
+  if (!cache.has(site.id))
+    cache.set(site.id, nearestShop(site.id, rivalsFor(b)))
+  return cache.get(site.id)
 }
 export function score(site, b, config) {
   const { nearby: baseline, ...info } = site
@@ -385,8 +445,7 @@ export function score(site, b, config) {
 // Midranks give equally distant sites identical credit, including sites inside a polygon.
 function preferenceRanks(eligible, preferences) {
   const total = preferences.reduce((sum, { weight }) => sum + weight, 0)
-  for (const { index, weight, far } of preferences) {
-    const distance = (c) => c.result.proximity[index].metres
+  for (const { distance, weight, far } of preferences) {
     const sorted = [...eligible].sort((a, b) => distance(a) - distance(b))
     for (let i = 0, j; i < sorted.length; i = j) {
       j = i + 1
@@ -401,7 +460,7 @@ function preferenceRanks(eligible, preferences) {
   }
 }
 export function analyze(config) {
-  const b = catalog.find((b) => b.name === config.business)
+  const b = profileFor(config.business)
   const excluded = {
     area: 0,
     zoning: 0,
@@ -410,6 +469,7 @@ export function analyze(config) {
     transit: 0,
     school: 0,
     proximity: 0,
+    criteria: 0,
     residents: 0,
     storefronts: 0,
     rivals: 0,
@@ -424,18 +484,37 @@ export function analyze(config) {
     rule.metres == null
       ? [
           {
-            index,
-            weight: rule.secondary ? 1 : 2,
+            distance: (c) => c.result.proximity[index].metres,
+            weight: rule.weight ?? (rule.secondary ? 0.5 : 1),
             far: rule.relation === 'far',
           },
         ]
       : [],
   )
+  const criteria = compileCriteria(config, stores, b, sites)
+  config.criteria
+    ?.filter((c) => !c.values)
+    .forEach((c, index) => {
+      if (c.prefer)
+        preferences.push({
+          distance: (row) => row.result.measures[index].value,
+          weight: c.weight ?? 1,
+          far: c.prefer === 'more',
+        })
+    })
+  const share = config.preferenceShare ?? 75
   const eligible = []
   for (const s of sites) {
     if (config.mode !== 'all' && s.mode !== config.mode) continue
     const r = rule(b.name, s.zone)
-    if (config.area !== 'All Vancouver' && config.area !== s.area)
+    if (
+      (config.area !== 'All Vancouver' && config.area !== s.area) ||
+      (config.bounds &&
+        (s.lon < config.bounds.west ||
+          s.lon > config.bounds.east ||
+          s.lat < config.bounds.south ||
+          s.lat > config.bounds.north))
+    )
       excluded.area++
     else if (
       (config.zoning !== 'All districts' && r.status === 'Needs review') ||
@@ -478,7 +557,8 @@ export function analyze(config) {
       if (proximity.length !== checks.length) excluded.proximity++
       else {
         const result = score(s, b, config)
-        if (result.people < config.minResidents) excluded.residents++
+        if (!criteria.every((test) => test(result))) excluded.criteria++
+        else if (result.people < config.minResidents) excluded.residents++
         else if (result.shops < config.minShops) excluded.storefronts++
         else if (
           config.maxRivals != null &&
@@ -512,8 +592,8 @@ export function analyze(config) {
     }
     if (preferences.length) {
       const diff =
-        75 * (right.preference - left.preference) +
-        0.25 * (right.result.score - left.result.score)
+        share * (right.preference - left.preference) +
+        (1 - share / 100) * (right.result.score - left.result.score)
       if (Math.abs(diff) > 1e-9) return diff
     }
     return (
@@ -523,10 +603,19 @@ export function analyze(config) {
   })
   const selected = []
   const positions = new Set()
+  const offset = config.offset ?? 0
   for (const c of eligible) {
-    const position = c.s.lat + ',' + c.s.lon
+    const position =
+      config.distinct === 'address'
+        ? c.result.address
+        : config.distinct === 'neighbourhood'
+          ? c.s.area
+          : config.distinct === 'street'
+            ? c.result.address.replace(/^\d+\s+/, '')
+            : c.s.lat + ',' + c.s.lon
     if (positions.has(position)) continue
     if (
+      !config.separation ||
       selected.every(
         ({ s }) => Math.hypot(c.s.x - s.x, c.s.y - s.y) >= config.separation,
       )
@@ -534,7 +623,7 @@ export function analyze(config) {
       selected.push(c)
       positions.add(position)
     }
-    if (selected.length === config.limit) break
+    if (selected.length === offset + config.limit + 1) break
   }
   return {
     config,
@@ -549,7 +638,13 @@ export function analyze(config) {
           : preferences.length
             ? 'Distance preferences'
             : 'Suitability',
+    ...(b.type === 'custom' && {
+      customProfile: true,
+      coverage:
+        'Equal weights. Competitors use a literal name substring only. Business use needs review.',
+    }),
     mappedRivals: rivalsFor(b).size,
-    results: selected.map((c) => c.result),
+    hasMore: selected.length > offset + config.limit,
+    results: selected.slice(offset, offset + config.limit).map((c) => c.result),
   }
 }

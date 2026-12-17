@@ -10,6 +10,7 @@
 data/**
 !data/*.json
 !data/*.json.gz
+!data/*.blocks
 !gis/
 gis/**
 !gis/Sitewise.qgz

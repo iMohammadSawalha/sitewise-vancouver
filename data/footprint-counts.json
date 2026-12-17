@@ -1,0 +1,90 @@
+{
+  "Arbutus Ridge": {
+    "building": 5711,
+    "housing": 176
+  },
+  "Grandview-Woodland": {
+    "building": 6080,
+    "housing": 2657
+  },
+  "Killarney": {
+    "building": 7747,
+    "housing": 1413
+  },
+  "Strathcona": {
+    "building": 2031,
+    "housing": 479
+  },
+  "Sunset": {
+    "building": 11331,
+    "housing": 1253
+  },
+  "Hastings-Sunrise": {
+    "building": 13735,
+    "housing": 7114
+  },
+  "Kerrisdale": {
+    "building": 6230,
+    "housing": 142
+  },
+  "South Cambie": {
+    "building": 2732,
+    "housing": 768
+  },
+  "Riley Park": {
+    "building": 8312,
+    "housing": 1201
+  },
+  "Shaughnessy": {
+    "building": 4237,
+    "housing": 655
+  },
+  "Victoria-Fraserview": {
+    "building": 10296,
+    "housing": 1290
+  },
+  "West Point Grey": {
+    "building": 6029,
+    "housing": 129
+  },
+  "Mount Pleasant": {
+    "building": 3933,
+    "housing": 1401
+  },
+  "Renfrew-Collingwood": {
+    "building": 14552,
+    "housing": 5225
+  },
+  "West End": {
+    "building": 1045,
+    "housing": 792
+  },
+  "Downtown": {
+    "building": 1191,
+    "housing": 355
+  },
+  "Marpole": {
+    "building": 7067,
+    "housing": 657
+  },
+  "Oakridge": {
+    "building": 4698,
+    "housing": 1239
+  },
+  "Dunbar-Southlands": {
+    "building": 11317,
+    "housing": 90
+  },
+  "Fairview": {
+    "building": 2129,
+    "housing": 844
+  },
+  "Kensington-Cedar Cottage": {
+    "building": 14871,
+    "housing": 3427
+  },
+  "Kitsilano": {
+    "building": 8756,
+    "housing": 1195
+  }
+}

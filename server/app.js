@@ -1,4 +1,5 @@
 import {
+  pointFeatures,
   exploreSchema,
   exploreMap,
   featureInputs,
@@ -12,6 +13,7 @@ import { pipeline } from 'node:stream/promises'
 import { resolve, extname } from 'node:path'
 import { z } from 'zod'
 import { connect, metadata } from './tools.js'
+import { schema } from './analysis.js'
 import { draftSchema, rankingInputs, missingFields } from './search.js'
 import { createChatAccess } from './chatAccess.js'
 import { createChatLimits } from './chatLimits.js'
@@ -38,6 +40,7 @@ const dev = process.argv.includes('--dev')
   : null
 const bodySchema = z.object({
   config: draftSchema,
+  viewport: schema.bounds.optional(),
   view: viewSchema.optional(),
   message: z.string().trim().max(2000).optional(),
   language: z.enum(['en', 'ar']).default('en'),
@@ -81,7 +84,18 @@ async function serve(req, res) {
       mapsEmbedKey: process.env.PUBLIC_MAPS_EMBED_KEY?.trim() || undefined,
     })
   }
-  if (path === '/api/explore') {
+  if (path === '/api/points') {
+    try {
+      return json(
+        pointFeatures(
+          new URL(req.url, 'http://localhost').searchParams.get('layer'),
+        ),
+      )
+    } catch {
+      return json({ error: 'Unknown category' }, 400)
+    }
+  }
+  if (path === '/api/explore' && req.method === 'GET') {
     try {
       const query = new URL(req.url, 'http://localhost').searchParams.get('q')
       return json(exploreMap(exploreSchema.parse(JSON.parse(query))))
@@ -137,7 +151,9 @@ async function serve(req, res) {
     }
   }
   if (
-    (path === '/api/search' || path === '/api/access') &&
+    (path === '/api/search' ||
+      path === '/api/access' ||
+      path === '/api/explore') &&
     req.method === 'POST'
   ) {
     const abort = new AbortController()
@@ -159,6 +175,8 @@ async function serve(req, res) {
         if (body.length > 64000)
           return json({ error: 'Message too large.' }, 413)
       }
+      if (path === '/api/explore')
+        return json(exploreMap(exploreSchema.parse(JSON.parse(body))))
       if (path === '/api/access') {
         res.setHeader('Cache-Control', 'private, no-store')
         const { code } = z
@@ -169,7 +187,7 @@ async function serve(req, res) {
         res.setHeader('Set-Cookie', result.cookie)
         return json(result.access)
       }
-      const { message, config, previous, history, view, language } =
+      const { message, config, previous, history, view, language, viewport } =
         bodySchema.parse(JSON.parse(body))
       const trace = []
       let analysis
@@ -258,7 +276,7 @@ async function serve(req, res) {
           mcp.tools,
           call,
           fetch,
-          { emit, signal: abort.signal, view, language },
+          { emit, signal: abort.signal, view, language, viewport },
         )
         reply = turn.reply
         draft = turn.draft

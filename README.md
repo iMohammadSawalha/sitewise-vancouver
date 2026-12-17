@@ -41,6 +41,14 @@ Open [Sitewise](http://127.0.0.1:5173). For development, use `npm run dev` in pl
 - **GIS analyst** adds the MCP log, scoring weights, UTM coordinates and QGIS workflow. On small screens use Settings to change roles and the Map button to switch views.
 - Open [Sitewise.qgz](gis/Sitewise.qgz) with [Vancouver.gpkg](gis/Vancouver.gpkg) beside it. Both are available from the in-app project guide.
 
+## Combine map layers and search rules
+
+- Open **Layers** to search 29 standard overlays and 549 additional point categories. Try cycle paths, industrial zoning, main roads and bus stops together. Use **Search this map area** to restrict candidate points to a snapshot of the visible rectangle. Panning afterwards leaves that restriction in place until you clear it.
+- Try “Find sites for a 300 m² gym away from homes, near cycle paths, with at least three bus stops within 400 m. One result per street.” Inspect each candidate’s measurements. Under **Filters → Custom rules & grouping**, change the limits or weights and rerun the search.
+- Ask “Compare 250 m and 800 m buffers for the top two and measure the distance between them.” Reopen the measurements from the answer without reranking. Ask “What would be left if I required 10 stops?” for a preview.
+- The 30 built-in business profiles use reviewed assumptions. Other business names get equal base weights and literal name matching for possible competitors. Their use is marked **Needs review** even in a district with known height and floor space limits.
+- A search can combine 24 distance rules, 24 other criteria and up to 24 map selections. The app pages through up to 30 candidate sites at a time and up to 500 features per ranked place selection. A full point layer can display more than 500 features. Filter a large category by name, neighbourhood or distance for easier inspection.
+
 ## Explore a block in 3D or Street View
 
 Select **3D** to tilt, rotate and zoom around a shortlisted site or the city centre. Select a numbered pin to see its address and score. Click a building to inspect its height source. The scene loads on demand and requires WebGL 2. Buildings and the basemap are served locally. Street label fonts load from OpenFreeMap.
@@ -71,7 +79,7 @@ The snapshot contains 1,512 peak hours at 650 intersections from 2018–2024. Co
 
 Copy [.env.example](.env.example) to `.env` in the project root and set `OPENAI_API_KEY` on the server. Restart the server, reload the page and check Settings. Every chat message uses [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) through the Responses API. A missing key disables chat. Example searches, the basemap, layer controls and saved sites remain available. Sending a message shares recent chat, settings, ranked IDs, addresses and requested tool outputs and may incur charges. The key stays on the server. Never put it in a Vite variable or commit it.
 
-[Chat routing](server/chat.js) uses the [Responses function calling protocol](https://developers.openai.com/api/docs/guides/function-calling) with up to six model turns. The server gets tool schemas from MCP, validates tool inputs via the SDK and returns outputs to the model. Model text cannot supply replacement map coordinates. Only a successful rank_sites call updates the candidate set. See the [OpenAI quickstart](https://developers.openai.com/api/docs/quickstart) for account setup. The automated test simulates model responses and invokes the actual local MCP server.
+[Chat routing](server/chat.js) uses the [Responses function calling protocol](https://developers.openai.com/api/docs/guides/function-calling) with up to twelve model turns. The server gets tool schemas from MCP, validates tool inputs via the SDK and returns outputs to the model. Model text cannot supply replacement map coordinates. Only a successful rank_sites call updates the candidate set. See the [OpenAI quickstart](https://developers.openai.com/api/docs/quickstart) for account setup. The automated test simulates model responses and invokes the actual local MCP server.
 
 ### Live answers and history
 
@@ -112,7 +120,7 @@ The [QGIS launcher](scripts/qgis.sh) defaults to /Applications/QGIS-LTR.app/Cont
 
 Refresh all derived layers together. Storefront lookup IDs are internal to one run. The web map uses EPSG:3857 for display, GeoJSON uses WGS 84 longitude and latitude, and analysis uses EPSG:26910.
 
-For a custom radius the [buffer calculation](server/catchments.js) clips census rings against a 128-sided polygon using the QGIS project CRS. Storefronts, schools and rail stations use point distances. The map displays the selected circle. The separate street and 2015 building context layers retain their 250 m and 200 m limits. To rebuild the metric inputs and independent test fixtures from the existing GeoPackage, run `bash scripts/qgis.sh scripts/catchments.py`. The full GIS build includes this step.
+For a custom radius the [buffer calculation](server/catchments.js) clips census rings against a 128-sided polygon using the QGIS project CRS. Storefronts, schools and rail stations use point distances. The map displays the selected circle. The Nearby panel keeps a quick preview of streets within 250 m and 2015 buildings within 200 m. Use Explore places for wider footprint searches. To rebuild the metric inputs and independent test fixtures from the existing GeoPackage, run `bash scripts/qgis.sh scripts/catchments.py`. The full GIS build includes this step.
 
 ### Refresh the optional place catalogue
 
@@ -161,4 +169,16 @@ The system screens potential sites. Actual rent, live traffic, footfall at a spe
 
 After refreshing sites, streets, zoning or the Vancouver OSM extract, run `data/raw/osm-env/bin/python scripts/site_distances.py`. The derived `data/site-distances.json.gz` joins each candidate point to its nearest explicitly tagged OSM housing footprint (© OpenStreetMap contributors, ODbL), City residential zoning polygon including rental and inclusive districts, and City arterial or secondary arterial centreline. The script uses a spatial index in EPSG:26910. Reproduce in QGIS with **Join attributes by nearest** on projected candidate points, setting neighbours to 1 for each filtered layer. Distances are zero inside polygons. Untagged homes, mixed uses and missing features can overstate separation. These measurements cannot establish setbacks or direct access.
 
-In `rank_sites`, numeric limits exclude sites before ranking. Qualitative near/far rules use midrank percentiles of whole-metre distances among eligible sites, reversed for near. Each secondary preference carries half weight. The weighted average contributes 75% of the ordering value and base suitability 25%. Cards keep the original suitability score. Explicit traffic or competitor ordering takes precedence, with preferences breaking ties.
+In `rank_sites`, numeric limits exclude sites before ranking. Qualitative near/far rules use midrank percentiles of whole-metre distances among eligible sites, reversed for near. A secondary preference carries half weight by default. Numeric preferences use the same percentile method. Relative weights and the overall preference share are adjustable. The defaults give preferences 75% and base suitability 25%. Cards keep the original suitability score. Explicit traffic or competitor ordering takes precedence, with preferences breaking ties.
+
+### Rebuild the additional spatial indexes
+
+After refreshing the City GeoJSON, QGIS web exports and regional PBF, run these steps in order using the place catalogue environment.
+
+```sh
+data/raw/osm-env/bin/python scripts/site_distances.py
+data/raw/osm-env/bin/python scripts/context_layers.py
+data/raw/osm-env/bin/python scripts/footprint_index.py
+```
+
+The [context builder](scripts/context_layers.py) filters City streets and zones, extracts regional ways intersecting Vancouver and computes nearest joins. The [footprint builder](scripts/footprint_index.py) groups 154,124 historical City outlines and a separate set of explicitly tagged residential polygons into compressed 500 m blocks. The block index covers the full polygon extents. Proximity tests use the projected geometry. Nearby searches may intersect housing outside city limits, while citywide and neighbourhood housing totals use representative points inside Vancouver. A footprint can contain several units. The OSM-derived lines, home footprints and joins use © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL](https://opendatacommons.org/licenses/odbl/1-0/), from the same BBBike snapshot as the place catalogue.

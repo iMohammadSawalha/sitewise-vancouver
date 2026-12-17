@@ -185,7 +185,7 @@ export function serverText(message) {
 // Only replace catalogue defaults. A real venue or street keeps its own name.
 export function placeTitle({ name, kind }) {
   if (!isArabic() || !name) return name
-  if (kind === 'building' && name.startsWith('Building '))
+  if (['building', 'housing'].includes(kind) && name.startsWith('Building '))
     return t('Building {id}', { id: name.slice(9) })
   const key = name.toLowerCase().replaceAll(' ', '_')
   return key === kind || (kind === 'skyscraper' && key === 'tower')

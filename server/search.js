@@ -26,6 +26,11 @@ export function chatRankingSchema(inputSchema) {
       ([key, { default: _, ...field }]) => [key, field],
     ),
   )
+  properties.appendRules = {
+    type: 'boolean',
+    description:
+      'Append supplied distances and criteria to existing rules on follow-up. Omit to replace those lists.',
+  }
   properties.resetFilters = {
     type: 'boolean',
     description:
@@ -34,14 +39,23 @@ export function chatRankingSchema(inputSchema) {
   return { ...inputSchema, properties, required: [] }
 }
 export function updateSearch(current, args) {
-  const { resetFilters, ...change } = args
+  const { resetFilters, appendRules, ...change } = args
   const newBusiness =
     current.business && change.business && change.business !== current.business
   const base =
     resetFilters || newBusiness
       ? { ...defaults, business: current.business }
       : current
-  const next = draftSchema.parse({ ...base, ...change })
+  if (appendRules)
+    for (const field of ['criteria', 'distances'])
+      if (change[field]) {
+        change[field] = [...(base[field] ?? []), ...change[field]]
+      }
+  if (change.offset === undefined && Object.keys(change).length)
+    change.offset = 0
+  if (change.criteria?.some((c) => c.metric === 'area') && !change.area)
+    change.area = 'All Vancouver'
+  const next = draftSchema.strict().parse({ ...base, ...change })
   if (change.priority && change.customWeights === undefined)
     next.customWeights = null
   if (next.customWeights) next.priority = 'Balanced'

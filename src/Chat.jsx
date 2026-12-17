@@ -1,3 +1,4 @@
+import { preferenceLabel } from './Criteria'
 import { answerActions } from './answerActions'
 import React, { useEffect, useState } from 'react'
 import {
@@ -21,6 +22,13 @@ import { formatRadius } from './units'
 import { t, tp, num, iso, isArabic, inputDir } from './i18n.js'
 
 const actions = {
+  search_layers: ['Searching layers', 'Layers found'],
+  find_features: ['Looking up places', 'Places found'],
+  count_features: ['Counting nearby features', 'Nearby counts ready'],
+  compare_buffers: ['Comparing radii', 'Radii compared'],
+  measure_sites: ['Measuring distances', 'Distances measured'],
+  summarize_areas: ['Comparing areas', 'Areas compared'],
+  preview_scenario: ['Testing changes', 'Scenario checked'],
   set_map_view: ['Updating map layers', 'Map view updated'],
   map_competitors: ['Mapping competitors', 'Competitor layer updated'],
   rank_sites: ['Ranking locations', 'Locations ranked'],
@@ -81,10 +89,7 @@ function searchSummary(turn) {
   const { total, eligible, results } = turn.analysis
   const scored =
     turn.analysis.orderBy === 'Distance preferences'
-      ? ' ' +
-        t(
-          'Ranked by distance preferences (75%) and suitability (25%). Scores show suitability.',
-        )
+      ? ' ' + preferenceLabel(turn.config)
       : turn.analysis.orderBy === 'Highest traffic'
         ? ' ' + t('Ordered by observed peak-hour counts.')
         : turn.config.trafficWeight

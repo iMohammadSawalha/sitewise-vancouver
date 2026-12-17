@@ -9,12 +9,19 @@ import {
   defaultView,
   layers,
   bufferLayers,
-  fullLayers,
+  fullLayer,
 } from '../shared/map.js'
 import { useOverlays, loadLayer } from './Overlays'
 import { Competitors, useCompetitors } from './Competitors'
 import { formatRadius } from './units.js'
 import { contextLayer, ContextLegend } from './Context'
+import {
+  pointKey,
+  pointColor,
+  isPointLayer,
+  contextLayers,
+} from '../shared/context.js'
+import { kindLabel, kindLabels } from './i18n.js'
 import { ar } from './ar.js'
 import { t, iso, num, useLanguage, inputDir } from './i18n.js'
 import React, {
@@ -126,6 +133,8 @@ export function MapView({
   hot,
   setHot,
   filterArea,
+  viewport,
+  searchBounds,
   editRadius,
 }) {
   const lang = useLanguage()
@@ -133,13 +142,17 @@ export function MapView({
     api = useRef(),
     show = useRef(),
     labels = useRef()
+  const [browse, setBrowse] = useState(false)
   const [layerQuery, setLayerQuery] = useState('')
   const layerInput = useRef(null)
   const [menu, setMenu] = useState(false),
     [query, setQuery] = useState(''),
     [search, setSearch] = useState(false)
   useEffect(() => {
-    if (!menu) setLayerQuery('')
+    if (!menu) {
+      setLayerQuery('')
+      setBrowse(false)
+    }
   }, [menu])
   const [zoom, setZoom] = useState(12)
   const [scene, setScene] = useState(null)
@@ -238,9 +251,43 @@ export function MapView({
     document.addEventListener('keydown', escape, true)
     return () => document.removeEventListener('keydown', escape, true)
   }, [scene])
+  useEffect(() => {
+    viewport.current = () => {
+      const map = api.current
+      if (!map?.getSize().x) return null
+      const box = map.getBounds()
+      return {
+        west: box.getWest(),
+        south: box.getSouth(),
+        east: box.getEast(),
+        north: box.getNorth(),
+      }
+    }
+    return () => {
+      viewport.current = null
+    }
+  }, [viewport])
+  const bounds = analysis?.config.bounds
+  useEffect(() => {
+    if (!bounds) return
+    const rectangle = L.rectangle(
+      [
+        [bounds.south, bounds.west],
+        [bounds.north, bounds.east],
+      ],
+      {
+        interactive: false,
+        color: '#5644da',
+        weight: 2,
+        dashArray: '7 5',
+        fillOpacity: 0.025,
+      },
+    ).addTo(api.current)
+    return () => rectangle.remove()
+  }, [bounds])
   const shown = view.layers
   const filtered = new Set(
-    view.places?.map((q) => fullLayers[q.kind]).filter(Boolean),
+    view.places?.map((q) => fullLayer(q.kind)).filter(Boolean),
   )
   const [placeRevision, reframePlaces] = useState(0)
   const waiting = useRef(true)
@@ -300,21 +347,33 @@ export function MapView({
   const radius = focus
     ? (focus.radius ?? meta.defaults.radius)
     : (analysis?.config.radius ?? meta.defaults.radius)
-  const terms = normalizeSearch(layerQuery).trim().split(/\s+/)
+  const layerLabel = (key) =>
+    isPointLayer(key) ? kindLabel(key.slice(4)) : t(layers[key][0])
+  const terms = normalizeSearch(layerQuery.replaceAll('_', ' '))
+    .trim()
+    .split(/\s+/)
   const matchesLayer = (key, extra = '') => {
     if (!terms[0]) return true
-    const label = layers[key][0]
+    const kind = isPointLayer(key) ? key.slice(4) : null
+    const label = kind ? kind.replaceAll('_', ' ') : (layers[key]?.[0] ?? key)
     const text = normalizeSearch(
       [
         key,
         label,
-        ar[label],
+        kind ? kindLabels[kind] : ar[label],
         layerAliases[key],
         key === 'radius' ? formatRadius(radius) : '',
         extra,
       ].join(' '),
     )
-    return terms.every((term) => text.includes(term))
+    return terms.every(
+      (term) =>
+        text.includes(term) ||
+        (!!kind &&
+          term.length > 3 &&
+          term.endsWith('s') &&
+          text.includes(term.replace(/ies$/, 'y').replace(/s$/, ''))),
+    )
   }
   const showCompetition =
     results.length > 0 &&
@@ -323,14 +382,24 @@ export function MapView({
   const visibleLayers = Object.entries(layers).filter(
     ([key]) =>
       key !== 'competitors' &&
-      (key !== 'buildings' || results.length) &&
+      (!['buildings', 'homes'].includes(key) || results.length) &&
       matchesLayer(key),
   )
+  const pointOptions = menu
+    ? (meta.placeCatalog.pointTypes ?? [])
+        .map(pointKey)
+        .filter(
+          (k) =>
+            matchesLayer(k) &&
+            (browse || terms[0] || shown.includes(k) || filtered.has(k)),
+        )
+    : []
   const expandable = [...filtered].filter(
-    (key) => key !== 'competitors' && matchesLayer(key),
+    (key) =>
+      !['competitors', 'homes', 'buildings'].includes(key) && matchesLayer(key),
   )
   const scopedLayers = results.length
-    ? bufferLayers.filter(
+    ? [...bufferLayers, ...shown.filter(isPointLayer)].filter(
         (key) => shown.includes(key) && matchesLayer(key, 'buffer نطاق'),
       )
     : []
@@ -777,6 +846,21 @@ export function MapView({
                   {t('Reset')}
                 </button>
               </div>
+              {!terms[0] && analysis && searchBounds && !focus && (
+                <div className="catalog-switch">
+                  <button
+                    onClick={() => {
+                      setMenu(false)
+                      searchBounds(bounds ? null : viewport.current())
+                    }}
+                  >
+                    <Scan size={15} />
+                    {bounds
+                      ? t('Clear map boundary')
+                      : t('Search this map area')}
+                  </button>
+                </div>
+              )}
               <div className="layer-search">
                 <Search size={16} />
                 <input
@@ -802,10 +886,43 @@ export function MapView({
               </div>
               {!showCompetition &&
                 !visibleLayers.length &&
+                !pointOptions.length &&
                 !scopedLayers.length && (
                   <p role="status">{t('No matching layers')}</p>
                 )}
               {showCompetition && <CompetitionControls {...competition} />}
+              {scopedLayers.length > 0 && (
+                <div className="scope-options">
+                  {scopedLayers.map((key) => (
+                    <button
+                      key={key}
+                      aria-pressed={view.within.includes(key)}
+                      onClick={() =>
+                        setView(
+                          changeView(
+                            view,
+                            view.within.includes(key)
+                              ? { show: [key] }
+                              : { within: [key] },
+                          ),
+                        )
+                      }
+                    >
+                      {t('{layer} in buffer', {
+                        layer:
+                          key === 'stations' ? t('Stations') : layerLabel(key),
+                      })}
+                      <span
+                        className={
+                          'tick ' + (view.within.includes(key) ? 'checked' : '')
+                        }
+                      >
+                        {view.within.includes(key) && <Check size={12} />}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
               {visibleLayers.map(([key, [label, color]]) => (
                 <button
                   key={key}
@@ -831,6 +948,47 @@ export function MapView({
                   </span>
                 </button>
               ))}
+              {!terms[0] && (
+                <div className="catalog-switch">
+                  <button
+                    aria-expanded={browse}
+                    onClick={() => setBrowse(!browse)}
+                  >
+                    {t('Place categories')} ·{' '}
+                    {meta.placeCatalog.pointTypes?.length}
+                    <ChevronDown size={15} />
+                  </button>
+                </div>
+              )}
+              {pointOptions.length > 0 && (
+                <div className="point-options">
+                  {pointOptions.map((key) => (
+                    <button
+                      key={key}
+                      aria-pressed={shown.includes(key) || filtered.has(key)}
+                      onClick={() => toggle(key)}
+                    >
+                      <i style={{ background: pointColor(key) }} />
+                      <span>
+                        {layerLabel(key)}
+                        {filtered.has(key) ? ' · ' + t('Selection') : ''}
+                      </span>
+                      <span
+                        className={
+                          'tick ' +
+                          (shown.includes(key) || filtered.has(key)
+                            ? 'checked'
+                            : '')
+                        }
+                      >
+                        {(shown.includes(key) || filtered.has(key)) && (
+                          <Check size={12} />
+                        )}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
               {expandable.length > 0 && (
                 <>
                   <small>{t('EXPAND SELECTION')}</small>
@@ -840,47 +998,10 @@ export function MapView({
                       onClick={() => setView(changeView(view, { show: [k] }))}
                     >
                       {t('Show all {layer}', {
-                        layer: t(layers[k][0].toLowerCase()),
+                        layer: isPointLayer(k)
+                          ? layerLabel(k)
+                          : t(layers[k][0].toLowerCase()),
                       })}
-                    </button>
-                  ))}
-                </>
-              )}
-              {scopedLayers.length > 0 && (
-                <>
-                  <small>
-                    {t('LIMIT TO {radius} BUFFERS', {
-                      radius: formatRadius(radius),
-                    })}
-                  </small>
-                  {scopedLayers.map((key) => (
-                    <button
-                      key={key}
-                      aria-pressed={view.within.includes(key)}
-                      onClick={() =>
-                        setView(
-                          changeView(
-                            view,
-                            view.within.includes(key)
-                              ? { show: [key] }
-                              : { within: [key] },
-                          ),
-                        )
-                      }
-                    >
-                      {t('{layer} in buffer', {
-                        layer:
-                          key === 'stations'
-                            ? t('Stations')
-                            : t(layers[key][0]),
-                      })}
-                      <span
-                        className={
-                          'tick ' + (view.within.includes(key) ? 'checked' : '')
-                        }
-                      >
-                        {view.within.includes(key) && <Check size={12} />}
-                      </span>
                     </button>
                   ))}
                 </>
@@ -975,14 +1096,20 @@ export function MapView({
             <button
               className="float"
               key={key}
-              aria-label={t('Hide {layer}', { layer: t(layers[key][0]) })}
-              title={t('Hide {layer}', { layer: t(layers[key][0]) })}
+              aria-label={t('Hide {layer}', { layer: layerLabel(key) })}
+              title={t('Hide {layer}', { layer: layerLabel(key) })}
               onClick={() => toggle(key)}
             >
-              <i style={{ background: layers[key][1] }} />
+              <i
+                style={{
+                  background: isPointLayer(key)
+                    ? pointColor(key)
+                    : layers[key][1],
+                }}
+              />
               {view.within.includes(key) && key === 'stations'
                 ? t('Stations')
-                : t(layers[key][0])}
+                : layerLabel(key)}
               {status === 'loading'
                 ? '…'
                 : status === 'error'
@@ -993,7 +1120,10 @@ export function MapView({
                         n: fmt(count),
                         radius: formatRadius(radius),
                       })
-                    : key === 'buildings'
+                    : isPointLayer(key) ||
+                        key === 'homes' ||
+                        contextLayers[key] ||
+                        key === 'buildings'
                       ? ' · ' + fmt(count)
                       : ''}
               <X size={12} />

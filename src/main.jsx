@@ -1,3 +1,6 @@
+import { Evidence } from './Evidence'
+import { Measure, preferenceLabel, featureName } from './Criteria'
+import { contextLayers } from '../shared/context'
 import { useLegacyTraffic } from './Traffic'
 import { changeView } from '../shared/map'
 import { trafficActive, defaultFlow } from '../shared/traffic'
@@ -265,7 +268,12 @@ function App({ meta }) {
     close()
     setFocus(null)
     setHot('')
-    select(turn.id, false, !!action)
+    select(turn.id, false, !!action, action?.view)
+    if (action?.type === 'evidence') {
+      setInspected(turn)
+      setModal('evidence')
+      return
+    }
     refit((n) => n + 1)
     setMapAction(
       action?.type === 'map' || action?.type === 'layers'
@@ -310,6 +318,7 @@ function App({ meta }) {
         )
     }
   }
+  const viewport = useRef(null)
   const go = async (c, message = '') => {
     if (busy) return
     close()
@@ -317,7 +326,7 @@ function App({ meta }) {
     setHot('')
     if (message) setText('')
     setMapAction(null)
-    const retry = await send(c, message)
+    const retry = await send(c, message, viewport.current?.())
     if (retry) setText((prev) => prev || retry)
   }
   const stopReply = (event) => {
@@ -381,7 +390,7 @@ function App({ meta }) {
     document.addEventListener('keydown', key)
     return () => document.removeEventListener('keydown', key)
   }, [modal, menu, focus])
-  const patch = (change) => go({ ...config, ...change })
+  const patch = (change) => go({ ...config, offset: 0, ...change })
   const result = analysis?.results || []
   const rows = saved.map((r) => r.site)
   const focusConfig = savedConfig || config
@@ -435,7 +444,9 @@ function App({ meta }) {
       'floor',
       'separation',
     ].filter((key) => displayConfig[key] !== meta.defaults[key]).length +
-    displayConfig.distances.length
+    displayConfig.distances.length +
+    (displayConfig.criteria?.length ?? 0) +
+    Number(!!displayConfig.distinct && displayConfig.distinct !== 'point')
   const bookmark = (s, c = config) => (
     <button
       className={'bookmark ' + (isSaved(s) ? 'saved' : '')}
@@ -764,12 +775,23 @@ function App({ meta }) {
                             </button>
                           </div>
                         </div>
-                        {analysis.orderBy === 'Distance preferences' && (
+                        {config.bounds && (
+                          <button
+                            className="outline clear-extent"
+                            onClick={() => patch({ bounds: null })}
+                          >
+                            {t('Clear map boundary')} <X size={14} />
+                          </button>
+                        )}
+                        {analysis.customProfile && (
                           <p className="note">
                             {t(
-                              'Ranked by distance preferences (75%) and suitability (25%). Scores show suitability.',
+                              'General profile with equal weights. Rivals match the business name only. Zoning needs review.',
                             )}
                           </p>
+                        )}
+                        {analysis.orderBy === 'Distance preferences' && (
+                          <p className="note">{preferenceLabel(config)}</p>
                         )}
                         {config.distances.some((d) =>
                           [
@@ -920,12 +942,20 @@ function App({ meta }) {
                                     })}
                                   </small>
                                 )}
+                                {s.measures?.map((item, i) => (
+                                  <small key={i}>
+                                    <Measure item={item} />
+                                  </small>
+                                ))}
                                 {s.proximity?.map((hit, i) => (
                                   <small key={i}>
                                     {t('{n} m to {name}', {
                                       n: hit.metres,
-                                      name:
-                                        hit.target === 'residential building'
+                                      name: contextLayers[hit.target]
+                                        ? featureName(hit.target) +
+                                          ' · ' +
+                                          iso(hit.name)
+                                        : hit.target === 'residential building'
                                           ? kindName(hit.target)
                                           : [
                                                 'main road',
@@ -944,6 +974,40 @@ function App({ meta }) {
                             {bookmark(s)}
                           </article>
                         ))}
+                        {(analysis.hasMore || config.offset > 0) && (
+                          <div className="result-pages">
+                            <button
+                              disabled={!config.offset || !!pending}
+                              onClick={() =>
+                                patch({
+                                  offset: Math.max(
+                                    0,
+                                    config.offset - config.limit,
+                                  ),
+                                })
+                              }
+                            >
+                              {t('Previous sites')}
+                            </button>
+                            <span>
+                              {result.length
+                                ? num((config.offset ?? 0) + 1) +
+                                  ' – ' +
+                                  num((config.offset ?? 0) + result.length)
+                                : ''}
+                            </span>
+                            <button
+                              disabled={!analysis.hasMore || !!pending}
+                              onClick={() =>
+                                patch({
+                                  offset: (config.offset ?? 0) + config.limit,
+                                })
+                              }
+                            >
+                              {t('Next sites')}
+                            </button>
+                          </div>
+                        )}
                         {!result.length && (
                           <div className="stack">
                             <p>{t('No sites match these filters.')}</p>
@@ -1105,6 +1169,8 @@ function App({ meta }) {
             mobileMap,
             setMobileMap,
           }}
+          viewport={viewport}
+          searchBounds={busy ? null : (bounds) => patch({ bounds })}
           editRadius={() => !busy && setModal('filters')}
           onSelect={(site) => focusSite(site, pending?.analysis?.config)}
           filterArea={setArea}
@@ -1128,12 +1194,16 @@ function App({ meta }) {
               history: 'Chat history',
               saved: 'Saved locations',
               compare: 'Compare locations',
+              evidence: 'Measurements',
               trace: 'Analysis details',
             }[modal],
           )}
-          wide={modal === 'compare' || modal === 'guide'}
+          wide={
+            modal === 'evidence' || modal === 'compare' || modal === 'guide'
+          }
           close={close}
         >
+          {modal === 'evidence' && <Evidence turn={inspected} />}
           {modal === 'settings' && (
             <Config
               {...{ meta, mode, access }}

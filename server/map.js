@@ -1,3 +1,9 @@
+import { isPointLayer, pointKey } from '../shared/context.js'
+import { categories } from './placeIndex.js'
+import { homeId } from './proximity.js'
+import { sitePoint } from './catchments.js'
+import { readFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
 import { flowSchema, flowSummary } from './traffic.js'
 import { canonical } from './placeIndex.js'
 import { placeQueries, explore, bufferParks } from './places.js'
@@ -8,8 +14,36 @@ import { shopIds } from './catchments.js'
 import { nearbyBuildings, nearbyServices } from './nearby.js'
 
 const layerIds = Object.keys(layers)
-const names = z.array(z.enum(layerIds)).max(layerIds.length)
-const within = z.array(z.enum(bufferLayers)).max(bufferLayers.length)
+export const pointTypes = [...categories.keys()]
+  .filter((k) => k !== 'park')
+  .sort()
+const pointIds = new Set(pointTypes.map(pointKey))
+const overlayNames = (keys) =>
+  z
+    .array(
+      z
+        .string()
+        .max(80)
+        .refine((k) => keys.includes(k) || pointIds.has(k)),
+    )
+    .max(keys.length + pointIds.size)
+const names = overlayNames(layerIds)
+const within = overlayNames(bufferLayers)
+let homes
+export function pointFeatures(key, sites = [], radius = 0) {
+  if (!pointIds.has(key)) throw Error('Unknown category')
+  const origins = sites.map((s) => sitePoint(s.id))
+  return categories
+    .get(key.slice(4))
+    .filter(
+      (p) =>
+        !origins.length ||
+        origins.some(
+          ([x, y]) => (p.x - x) ** 2 + (p.y - y) ** 2 <= radius ** 2,
+        ),
+    )
+    .map((p) => [p.lon, p.lat, p.name, p.detail, p.osm])
+}
 const target = z.union([
   z.enum(['results', 'city', ...areas]),
   z.number().int().min(1).max(30),
@@ -73,10 +107,7 @@ function resolveSites(ids) {
 export const featureInputs = z.object({
   ids: ids.min(1),
   radius: schema.radius,
-  requested: z
-    .array(z.enum([...bufferLayers, 'buildings']))
-    .min(1)
-    .max(bufferLayers.length + 1),
+  requested: overlayNames([...bufferLayers, 'buildings', 'homes']).min(1),
 })
 
 // Join each candidate to matching features, deduplicating overlaps by source ID.
@@ -84,6 +115,25 @@ export function mapFeatures({ ids, radius, requested }) {
   const selected = resolveSites(ids)
   const result = {}
   for (const key of new Set(requested)) {
+    if (isPointLayer(key)) {
+      result[key] = pointFeatures(key, selected, radius)
+      continue
+    }
+    if (key === 'homes') {
+      homes ??= JSON.parse(
+        gunzipSync(
+          readFileSync(
+            new URL('../data/nearest-homes.json.gz', import.meta.url),
+          ),
+        ),
+      )
+      result.homes = [...new Set(ids.map(homeId))].map((osm) => ({
+        type: 'Feature',
+        properties: { osm },
+        geometry: homes[osm],
+      }))
+      continue
+    }
     if (key === 'parks') {
       result.parks = bufferParks(selected, radius)
       continue
@@ -137,7 +187,8 @@ export function setMapView({ current, ids, radius, business, ...change }) {
   const selected =
     typeof view.target === 'number' ? [ids[view.target - 1]] : ids
   const requested = [...view.within]
-  if (view.layers.includes('buildings')) requested.push('buildings')
+  for (const key of ['buildings', 'homes'])
+    if (view.layers.includes(key)) requested.push(key)
   if (
     !selected.length &&
     (requested.length || view.layers.includes('competitors'))
@@ -164,6 +215,11 @@ export function setMapView({ current, ids, radius, business, ...change }) {
       view.layers.includes('radius') && {
         note: 'Analysis circles appear once sites are ranked.',
       }),
+    pointCounts: Object.fromEntries(
+      view.layers
+        .filter((k) => isPointLayer(k) && !requested.includes(k))
+        .map((k) => [k, categories.get(k.slice(4)).length]),
+    ),
     scopedCounts: Object.fromEntries(
       Object.entries(data).map(([k, v]) => [k, v.length]),
     ),

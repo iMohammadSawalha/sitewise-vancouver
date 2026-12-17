@@ -85,7 +85,14 @@ export function usePlaceData(view, analysis, focus) {
   useEffect(() => {
     if (!key || (loaded?.key === key && Array.isArray(loaded.data))) return
     const controller = new AbortController()
-    fetch('/api/explore?q=' + encodeURIComponent(key), {
+    const query = encodeURIComponent(key)
+    const post = query.length > 3500
+    fetch(post ? '/api/explore' : '/api/explore?q=' + query, {
+      ...(post && {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: key,
+      }),
       signal: controller.signal,
     })
       .then((r) => r.json())
@@ -157,11 +164,12 @@ function Editor({ types, sites, initial, save, close, target }) {
           save(
             {
               ...q,
+              offset: undefined,
               kind: clean,
-              minArea: ['park', 'building'].includes(clean)
+              minArea: ['park', 'building', 'housing'].includes(clean)
                 ? q.minArea
                 : undefined,
-              maxArea: ['park', 'building'].includes(clean)
+              maxArea: ['park', 'building', 'housing'].includes(clean)
                 ? q.maxArea
                 : undefined,
               minHeight: ['tower', 'skyscraper'].includes(clean)
@@ -357,7 +365,7 @@ function Editor({ types, sites, initial, save, close, target }) {
             />
           </label>
         )}
-        {['park', 'building'].includes(clean) && (
+        {['park', 'building', 'housing'].includes(clean) && (
           <div className="place-fields dimensions">
             {['minArea', 'maxArea'].map((k, i) => (
               <label key={k}>
@@ -439,7 +447,8 @@ export function PlaceExplorer({
     const map = api.current,
       group = L.layerGroup().addTo(map)
     for (const [i, g] of data.entries()) {
-      const color = g.kind === 'competitor' ? '#df5619' : colors[i]
+      const color =
+        g.kind === 'competitor' ? '#df5619' : colors[i % colors.length]
       if (g.origin) {
         const label = document.createElement('span')
         label.textContent = g.origin.name
@@ -649,7 +658,9 @@ export function PlaceExplorer({
                         <i
                           style={{
                             background:
-                              q.kind === 'competitor' ? '#df5619' : colors[i],
+                              q.kind === 'competitor'
+                                ? '#df5619'
+                                : colors[i % colors.length],
                           }}
                         />
                         {text(q.kind)}
@@ -694,6 +705,35 @@ export function PlaceExplorer({
                           })}
                         </small>
                         {g.note && <p>{serverText(g.note)}</p>}
+                        {!q.perSite &&
+                          ((q.offset ?? 0) > 0 ||
+                            (g.eligible > (q.offset ?? 0) + g.items.length &&
+                              g.items.length > 0)) && (
+                            <div className="result-pages">
+                              {[-1, 1].map((dir) => {
+                                const step =
+                                  q.limit ?? (q.sort === 'all' ? 500 : 1)
+                                const offset = (q.offset ?? 0) + dir * step
+                                return (
+                                  <button
+                                    key={dir}
+                                    disabled={
+                                      offset < 0 || offset >= g.eligible
+                                    }
+                                    onClick={() =>
+                                      update(
+                                        queries.map((item, j) =>
+                                          i === j ? { ...item, offset } : item,
+                                        ),
+                                      )
+                                    }
+                                  >
+                                    {dir < 0 ? t('Previous') : t('Next')}
+                                  </button>
+                                )
+                              })}
+                            </div>
+                          )}
                         <div className="place-hits">
                           {g.items.map((p, j) => (
                             <button key={j} onClick={() => locate(p)}>

@@ -71,7 +71,7 @@ FSR means total proposed floor area divided by parcel area. Yard depths, angular
 
 ### Optional distance exercise
 
-Try “Within 250 m of Main Street and at least 100 m from a park”. Open a result to see the nearest matching street segment and park. The [distance calculation](../server/proximity.js) uses the QGIS nearest-school and nearest-station values for whole-layer queries. Competitor filters use the same projected coordinates as the map distances. Parks and OpenStreetMap place categories use projected coordinates. Other named targets, streets and storefronts use approximate straight-line distances on the exported geometries in a local plane. Points inside a park have zero distance. Street distances refer to road centrelines. Each test starts at the candidate point, so these measurements cannot establish property setbacks. A request like “near a park” leaves the threshold open for the user to define.
+Try “Within 250 m of Main Street and at least 100 m from a park”. Open a result to see the nearest matching street segment and park. The [distance calculation](../server/proximity.js) uses the QGIS nearest-school and nearest-station values for whole-layer queries. Competitor filters use the same projected coordinates as the map distances. Parks and OpenStreetMap place categories use projected coordinates. Other named targets, streets and storefronts use approximate straight-line distances on the exported geometries in a local plane. Points inside a park have zero distance. Street distances refer to road centrelines. Each test starts at the candidate point, so these measurements cannot establish property setbacks. “Near a park” immediately favours shorter distances. “Within 250 m of a park” excludes more distant sites.
 
 ## 5. Explain the agent
 
@@ -81,13 +81,20 @@ The website uses an MCP client connected to the [tool server](../server/tools.js
 |---|---|
 | list_layers | Returns source counts, coverage, business profiles and CRS. |
 | zoning_rules | Returns use status, numerical baselines, manual checks and bylaw links. |
-| rank_sites | Recomputes buffer metrics, screens sites, applies weights and returns up to 30 distinct locations. Six is the default. |
+| rank_sites | Recomputes buffer metrics, screens sites, applies weights and pages through up to 30 sites at a time. Six is the default. Group by point, address, street or neighbourhood. |
 | inspect_site | Retrieves measured attributes and a score breakdown for one site. |
 | nearby_features | Returns sampled context for chat or full geometry for the map. |
 | set_map_view | Adds, hides or replaces overlays, frames a neighbourhood or ranked candidate, and counts distinct features in selected buffers. |
 | map_competitors | Shows or hides the shortlist’s competitor layer. Returns distinct storefronts, candidate distances and the nearest outside match for empty buffers. |
 | compare_sites | Compares two to 30 sites at the same radius with the same weights. |
 | explain_score | Returns the business profile, normalization functions and assumptions. |
+| search_layers | Discover layer keys and feature categories by keyword. Try “bus stop”. |
+| find_features | Resolve a named park, shop or site address to mapped coordinates and identifiers. |
+| count_features | Count nearby features for each site using a separate radius per category. |
+| compare_buffers | Compare population, stores, rivals and traffic at different scales for the same candidates. |
+| measure_sites | Compute pairwise point distances in EPSG:26910. |
+| summarize_areas | Compare neighbourhood site inventories and category counts. |
+| preview_scenario | Test a rule change and inspect exclusion counts without changing the shortlist. |
 
 Expand **Activity** beside an answer to inspect each MCP tool name, duration and result. An optional model-generated summary describes the approach. Use the recorded tool inputs and outputs to verify which analysis ran. Select the address beside that answer to inspect the candidate, then use **History** to restore a different buffer and its saved rankings without a fresh query.
 
@@ -104,7 +111,32 @@ The web log summarizes ranking outputs. The Nearby tab also shows its own lookup
 3. Ask “Focus on #2 and add building footprints.” The point counts now cover just the second site. The 2015 footprint layer uses the separate 200 m context prepared in QGIS. Click a footprint to see its area. Select the previous answer to restore both sites.
 4. To check the spatial join independently, select both candidate points in QGIS, buffer them in EPSG:26910, dissolve the buffers and use **Extract by location** on the school and station layers. Compare the counts with `scopedCounts`. The application tests projected point distances against the radius and deduplicates overlapping matches by source record. A polygon approximation of a circle can differ for points at the edge.
 
-Schools, rapid transit stations, parks and active storefronts support the `within` option. Use `places` for ranked or more specific queries. The rapid transit overlay includes rail lines when displayed citywide. The legacy traffic layer locates studies. Use the flow option for measured traffic. A neighbourhood target centres the view and leaves the full city layers available while panning.
+Schools, rapid transit stations, parks, active storefronts and point layers such as `poi:bus_stop` support the `within` option. Use `places` for ranked or more specific queries. The rapid transit overlay includes rail lines when displayed citywide. The legacy traffic layer locates studies. Use the flow option for measured traffic. A neighbourhood target centres the view and leaves the full city layers available while panning.
+
+### Reproduce a multi-criteria search
+
+1. Try “Build a 300 m² gym away from residential buildings and near cycle paths. Require three bus stops within 400 m. Give me one result per street.” In **Activity**, check the call to `rank_sites`. The 400 m radius belongs to the stop count. The population buffer stays at its previous value. The two distance preferences reorder eligible sites without inventing minimum distances.
+2. In a standalone MCP client, try the following input to reproduce the settings.
+
+```json
+{"business":"Gym","mode":"build","floor":300,"distinct":"street","criteria":[{"metric":"count","kind":"bus_stop","min":3,"radius":400}],"distances":[{"target":"residential building","relation":"far"},{"target":"cycleways","relation":"near"}]}
+```
+
+3. Drag [cycleways.json](../public/data/cycleways.json) into QGIS and use **Reproject layer** to EPSG:26910. Run **Join attributes by nearest** from the redevelopment points. Filter `osm_places` to `"kind" = 'bus_stop'`, buffer the candidate points by 400 m without dissolving, then run **Count points in polygon**. Compare with the measurements in the answer. A point close to the edge can fall outside a polygon approximation of a circle.
+4. Each eligible site gets a percentile for each preference. Equal distances share a midrank. Near reverses the percentile. The weighted mean of those percentiles accounts for 75% of the default ordering and the base score accounts for 25%. Change the weights under Filters. The score on a card still describes base suitability. Grouping keeps the highest ranked qualifying site on each street.
+5. Try “Compare 250 m and 800 m buffers for the first two sites and measure how far apart they are.” Check `compare_buffers` and `measure_sites`. Then ask for a preview with a higher minimum stop count. The original results remain available.
+
+### Check footprint counts independently
+
+Call `count_features` with this input.
+
+```json
+{"business":"Gym","ids":["S3888"],"features":[{"kind":"building","radius":200},{"kind":"building","radius":500},{"kind":"housing","radius":500}]}
+```
+
+The snapshot returns 245 and 1,340 historical footprints, plus 795 mapped residential polygons. Use the full [City 2015 source](https://opendata.vancouver.ca/explore/dataset/building-footprints-2015/) for the first two counts. Reproject it to EPSG:26910, select S3888 in `survey_vacancies` and run **Extract within distance** on the footprints at each radius. A footprint counts once if any part is in range. The GeoPackage's small context layer omits more distant buildings. The housing value uses OSM building tags and cannot tell you how many households live there.
+
+The additional [context layers](../scripts/context_layers.py) and [footprint blocks](../scripts/footprint_index.py) are prepared with Python, Shapely and pyproj alongside the PyQGIS exports. An STRtree accelerates nearest joins. At runtime Node reads precomputed site distances and indexed polygon blocks. These web layers can be loaded alongside the 18 layers in the original QGIS project.
 
 ## 6. Explore and rank nearby features
 
@@ -117,13 +149,13 @@ The [extractor](../scripts/extract_places.py) clips representative points to Van
 {"ids":["S3888"],"radius":500,"places":[{"kind":"park","sort":"largest","range":2000,"limit":3},{"kind":"roundabout","sort":"nearest"},{"kind":"library","sort":"nearest","minDistance":700,"range":2000}]}
 ```
 
-3. Open **Activity** to inspect the matched, eligible and displayed counts. A missing measurement excludes that record from the corresponding ranking. Switch a selection to **Farthest**. With multiple candidates, the combined query sorts by distance to the nearest candidate. **Rank separately for each site** takes the top results independently and merges shared records. A custom range applies to the place selection without changing population or suitability. A query may include up to six selections with up to 500 displayed features each.
+3. Open **Activity** to inspect the matched, eligible and displayed counts. A missing measurement excludes that record from the corresponding ranking. Switch a selection to **Farthest**. With multiple candidates, the combined query sorts by distance to the nearest candidate. **Rank separately for each site** takes the top results independently and merges shared records. A custom range applies to the place selection without changing population or suitability. A query may include up to 24 selections with up to 500 features per page in each selection.
 4. Try “Where could I open a café within 200 m of a pharmacy and at least 100 m from a roundabout?” The `rank_sites` tool uses distance rules with `target` set to `place` and a mapped category. This changes candidate eligibility. Asking to display those features uses `set_map_view` and preserves the rankings.
 
 ### Interpret the measures
 
 - A nearby park qualifies when its polygon is within range. Distance is zero inside the polygon. Size is the entire projected polygon area. A named search origin such as Stanley Park uses a representative point, so distances from that origin have a different interpretation.
-- A building size query uses the historical 2015 footprint within 200 m of a candidate. The separate tower catalogue uses [OSM height tags](https://wiki.openstreetmap.org/wiki/Key:height) in metres, including tower parts. The study uses 50 m as the tower cutoff and 150 m as the skyscraper cutoff. Nearby parts of the same named tower are grouped using a 30 m tolerance. There are eight qualifying skyscraper records. Missing height tags prevent a complete skyline inventory.
+- The quick Nearby preview covers 200 m. A building size query can search historical 2015 outlines over a custom radius or across the city. Housing queries use a separate set of explicitly tagged OSM polygons. The separate tower catalogue uses [OSM height tags](https://wiki.openstreetmap.org/wiki/Key:height) in metres, including tower parts. The study uses 50 m as the tower cutoff and 150 m as the skyscraper cutoff. Nearby parts of the same named tower are grouped using a 30 m tolerance. There are eight qualifying skyscraper records. Missing height tags prevent a complete skyline inventory.
 - “Most famous” uses the number of Wikipedia language editions for a matched article. Of 256 City parks, only 15 have a matched measure. Stanley Park leads those 15 with 31 editions. This measures international article coverage. Pedestrian activity, popularity and visitor counts remain unknown.
 
 ## 7. Verify the traffic analysis

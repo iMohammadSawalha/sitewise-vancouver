@@ -648,6 +648,30 @@ aside {
   max-height: min(54dvh, 440px);
   border-radius: 14px;
 }
+.layers .catalog-switch button {
+  width: 100%;
+  justify-content: space-between;
+  color: var(--accent);
+  padding: 10px;
+  font-size: 13px;
+}
+.catalog-switch button[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.layers .point-options button,
+.layers .scope-options button,
+.layers.dropdown > button {
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.layers .scope-options {
+  background: #f6f5ff;
+  border-radius: 10px;
+  margin: 6px 0;
+}
+.layers .point-options button,
+.layers .scope-options button,
 .dropdown > button {
   width: 100%;
   padding: 10px 10px;
@@ -658,6 +682,8 @@ aside {
   border-radius: 8px;
   font-weight: 500;
 }
+.point-options button:hover,
+.scope-options button:hover,
 .dropdown > button:hover {
   background: #f5f5fa;
 }
@@ -3730,4 +3756,49 @@ pre[dir='ltr'] {
   .title-short {
     display: inline;
   }
+}
+.rule-editor {
+  background: #f7f8fc;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 4px 13px 13px;
+  margin: 12px 0;
+}
+.rule-editor .line button {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--muted);
+}
+.rule-editor .line button:hover {
+  background: white;
+  color: var(--accent);
+}
+.rule-editor .two {
+  align-items: end;
+}
+.rule-editor .two > * {
+  min-width: 0;
+}
+.add-rule {
+  margin-top: 10px;
+}
+.result-pages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0;
+  font-size: 12px;
+}
+.result-pages button {
+  color: var(--accent);
+  min-height: 34px;
+}
+.result-pages button:disabled {
+  color: var(--muted);
+}
+.layers i,
+.layers .tick {
+  flex-shrink: 0;
 }

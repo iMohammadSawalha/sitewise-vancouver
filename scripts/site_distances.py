@@ -50,7 +50,8 @@ def housing():
             yield shapely.make_valid(geom), ('way/' if area.from_way() else 'relation/') + str(area.orig_id())
 
 
-join(housing())
-join(city('zoning', 'zoning_district', lambda p: p['zoning_classification'].startswith('Residential')))
-join(city('streets', 'hblock', lambda p: p['streetuse'] in {'Arterial', 'Secondary Arterial'}))
-Path('data/site-distances.json.gz').write_bytes(gzip.compress(json.dumps(rows, separators=(',', ':')).encode(), mtime=0))
+if __name__ == '__main__':
+    join(housing())
+    join(city('zoning', 'zoning_district', lambda p: p['zoning_classification'].startswith('Residential')))
+    join(city('streets', 'hblock', lambda p: p['streetuse'] in {'Arterial', 'Secondary Arterial'}))
+    Path('data/site-distances.json.gz').write_bytes(gzip.compress(json.dumps(rows, separators=(',', ':')).encode(), mtime=0))

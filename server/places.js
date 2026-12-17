@@ -2,10 +2,10 @@ import { maxPlaceQueries } from '../shared/map.js'
 import { readFileSync } from 'node:fs'
 import { categories, parks, stamp, normalize, canonical } from './placeIndex.js'
 import { z } from 'zod'
-import { catalog, rivalsFor, stores } from './analysis.js'
+import { profileFor, rivalsFor, stores, sites as allSites } from './analysis.js'
 import { geometryDistance } from './proximity.js'
 import { servicePoint, shopPoint, sitePoint } from './catchments.js'
-import { nearbyBuildings } from './nearby.js'
+import { footprints, footprintShape } from './footprints.js'
 
 const groups = new Map(categories)
 const load = (key) =>
@@ -53,6 +53,10 @@ for (const [kind, group] of groups) {
 groups.set('any', [...allNamed.values()])
 function originMatches(value) {
   const key = normalize(value)
+  const matches = allSites.filter(
+    (s) => normalize(s.id) === key || normalize(s.address) === key,
+  )
+  if (matches.length) return matches.map((s) => ({ ...s, name: s.address }))
   const named = groups.get('any')
   const exact = named.filter((p) => normalize(p.name) === key)
   const candidates = exact.length
@@ -72,7 +76,7 @@ function originMatches(value) {
 }
 export const placeCatalog = {
   stamp,
-  types: [...groups.keys(), 'competitor', 'building'].sort(),
+  types: [...groups.keys(), 'competitor', 'building', 'housing'].sort(),
 }
 export const placeQueries = z
   .array(
@@ -131,6 +135,12 @@ export const placeQueries = z
         .describe(
           'Return top N for each candidate. Default is one combined selection.',
         ),
+      offset: z
+        .number()
+        .int()
+        .nonnegative()
+        .optional()
+        .describe('Skip this many ordered matches for pagination.'),
       minHeight: z.number().min(50).max(1000).optional(),
       minArea: z
         .number()
@@ -167,42 +177,22 @@ export function bufferParks(sites, radius) {
     .filter((p) => sites.some((s) => parkDistance(p, s) <= radius))
     .map((p) => parkWeb.get(p))
 }
-function entries(kind, sites, business) {
+function entries(kind, sites, business, max) {
   if (kind === 'competitor') {
-    const b = catalog.find((b) => b.name === business)
+    const b = profileFor(business)
     if (!b) return null
     const ids = rivalsFor(b)
     return groups.get('storefront').filter((p) => ids.has(p.id))
   }
-  if (kind === 'building') {
-    const buildings = new Map()
-    for (const site of sites) {
-      for (const b of nearbyBuildings(site.id)) {
-        if (!buildings.has(b.id)) {
-          const [lon, lat] = b.geometry.coordinates.flat(
-            b.geometry.type === 'MultiPolygon' ? 2 : 1,
-          )[0]
-          buildings.set(b.id, {
-            name: 'Building ' + b.id,
-            kind,
-            sqm: b.sqm,
-            lon,
-            lat,
-            geometry: b.geometry,
-            distances: {},
-          })
-        }
-        buildings.get(b.id).distances[site.id] = b.metres
-      }
-    }
-    return [...buildings.values()]
-  }
+  if (kind === 'building' || kind === 'housing')
+    return footprints(kind, sites, max)
   return groups.get(kind)
 }
 function distance(p, site) {
   if (p.kind === 'park') return parkDistance(p, site)
-  if (p.distances) return p.distances[site.id] ?? Infinity
+
   const [x, y] = site.origin ?? sitePoint(site.id)
+  if (p.polygon) return geometryDistance({ lon: x, lat: y }, p.polygon, 1, 1)
   return Math.hypot(x - p.x, y - p.y)
 }
 const metrics = {
@@ -246,24 +236,24 @@ function select(q, sites, target, radius, business, geometry) {
         : 'No mapped origin matched that name.',
     )
   if (origin) {
-    if (kind === 'building')
-      return fail(
-        'Historical footprints are indexed only around ranked candidates.',
-      )
     response.origin = { name: origin.name, lon: origin.lon, lat: origin.lat }
   }
   if (
     (q.minDistance ||
       Number.isFinite(max) ||
       ['nearest', 'farthest'].includes(sort) ||
-      kind === 'building' ||
       typeof target === 'number') &&
     !subset.length
   )
     return fail(
       'Select a ranked site first for that distance or footprint search.',
     )
-  const source = entries(kind, subset, business)
+  if (
+    ['building', 'housing'].includes(kind) &&
+    ['famous', 'tallest'].includes(sort)
+  )
+    return fail('No mapped matches have this measure.')
+  const source = entries(kind, subset, business, max)
   if (!source)
     return fail(
       kind === 'competitor'
@@ -272,6 +262,18 @@ function select(q, sites, target, radius, business, geometry) {
     )
   const name = q.name && normalize(q.name)
   const candidates = []
+  const compare = (a, b) => {
+    const sign = ['farthest', 'largest', 'tallest', 'famous'].includes(sort)
+      ? -1
+      : 1
+    return (
+      sign * ((field ? a.p[field] : a.d) - (field ? b.p[field] : b.d)) ||
+      a.d - b.d ||
+      a.p.name.localeCompare(b.p.name)
+    )
+  }
+  let eligible = 0
+  const keep = (q.offset ?? 0) + (q.limit ?? (sort === 'all' ? 500 : 1))
   for (const p of source) {
     if (origin && (p === origin || (p.osm && p.osm === origin.osm))) continue
     if (area && !inArea(p, area)) continue
@@ -291,9 +293,14 @@ function select(q, sites, target, radius, business, geometry) {
     if (ds.length && (!Number.isFinite(d) || d > max)) continue
     response.matched++
     if (field && p[field] == null) continue
+    eligible++
     candidates.push({ p, ds, d })
+    if (!q.perSite && candidates.length >= keep + 3000) {
+      candidates.sort(compare)
+      candidates.length = keep
+    }
   }
-  response.eligible = candidates.length
+  response.eligible = eligible
   const limit = q.limit ?? (sort === 'all' ? 500 : 1)
   const selected = new Map()
   const perSite = q.perSite && subset.length > 1
@@ -306,12 +313,14 @@ function select(q, sites, target, radius, business, geometry) {
       ? candidates.filter((r) => Number.isFinite(r.ds[i]) && r.ds[i] <= max)
       : candidates
     rows.sort(
-      (a, b) =>
-        sign * (value(a) - value(b)) ||
-        a.d - b.d ||
-        a.p.name.localeCompare(b.p.name),
+      !perSite
+        ? compare
+        : (a, b) =>
+            sign * (value(a) - value(b)) ||
+            a.d - b.d ||
+            a.p.name.localeCompare(b.p.name),
     )
-    for (const row of rows.slice(0, limit)) {
+    for (const row of rows.slice(q.offset ?? 0, (q.offset ?? 0) + limit)) {
       if (!selected.has(row)) selected.set(row, [])
       if (perSite) selected.get(row).push(i + 1)
     }
@@ -320,7 +329,9 @@ function select(q, sites, target, radius, business, geometry) {
   for (const [row, ranks] of selected) {
     if (response.items.length >= 500) break
     const { p, ds } = row
-    const { x, y, distances, geometry: shape, ...item } = p
+    const { x, y, polygon, block, row: rowIndex, geometry: shape, ...item } = p
+    if (geometry && block != null)
+      item.geometry = footprintShape(kind, block, rowIndex)
     item.kind = kind === 'any' ? p.kind : kind
     if (geometry && shape)
       item.geometry = p.kind === 'park' ? parkWeb.get(p).geometry : shape
@@ -363,8 +374,9 @@ function select(q, sites, target, radius, business, geometry) {
         Math.max(q.minHeight ?? 0, kind === 'tower' ? 50 : 150) +
         ' m. Coverage is incomplete.',
     )
-  if (kind === 'building')
-    notes.push('2015 footprints only, limited to 200 m around sites.')
+  if (kind === 'building') notes.push('Historical 2015 building footprints.')
+  if (kind === 'housing')
+    notes.push('Mapped housing only. Regional coverage is incomplete.')
   if (kind === 'roundabout')
     notes.push(
       'Includes mapped mini roundabouts. Distances use junction centres.',

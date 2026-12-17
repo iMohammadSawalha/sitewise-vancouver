@@ -1,7 +1,7 @@
 import { shopIds, shopDistance, serviceDistances } from './catchments.js'
 import { gunzipSync } from 'node:zlib'
 import { existsSync, readFileSync } from 'node:fs'
-import { catalog, stores } from './analysis.js'
+import { profileFor, stores } from './analysis.js'
 
 const load = (name) =>
   JSON.parse(
@@ -59,10 +59,7 @@ export function surroundings(site, business, map = false, radius = 500) {
   const buildings = read('buildings'),
     streets = read('streets'),
     parcels = read('parcels')
-  const pattern = new RegExp(
-    catalog.find((b) => b.name === business).pattern,
-    'i',
-  )
+  const pattern = new RegExp(profileFor(business).pattern, 'i')
   const places = shopIds(site, radius).map((id) => {
     const [, name, category, lon, lat, address] = stores.get(id)
     return {

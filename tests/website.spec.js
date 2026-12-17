@@ -1449,7 +1449,10 @@ test('layer search filters controls in either language without changing the map'
   await expect(input).toBeFocused()
   await expect(parks).toHaveAttribute('aria-pressed', 'true')
   await input.fill('roads')
-  await expect(panel.locator('> button')).toHaveText(['Public streets'])
+  await expect(panel.locator('> button')).toHaveText([
+    'Public streets',
+    'Main roads',
+  ])
   await input.press('Escape')
   await toArabic(p)
   await p.locator('.layer-button').click()
@@ -1519,4 +1522,122 @@ test('gym preferences change the shortlist and can be removed without losing the
       .click()
   await dialog.getByText('Apply filters').click()
   await expect(first).toContainText('5301 Joyce St')
+})
+
+test('category layers, scoped overlays and custom rules work together', async ({
+  page: p,
+}) => {
+  await ask(p, 'Where can I build a 300 m² gym?')
+  await p.locator('.layer-button').click()
+  const input = p.getByRole('searchbox', { name: 'Search layers' })
+  await input.fill('bus stops')
+  await p
+    .locator('.point-options')
+    .getByText('Bus stop', { exact: true })
+    .click()
+  const layer = p.getByRole('button', { name: 'Hide Bus stop', exact: true })
+  await expect(layer).toContainText('1,728')
+  await p.locator('.scope-options button').click()
+  await expect(layer).toContainText('in 500 m')
+  await input.fill('cycle')
+  await p.getByText('Cycle paths', { exact: true }).click()
+  await expect(
+    p.getByRole('button', { name: 'Hide Cycle paths' }),
+  ).toContainText('2,026')
+  await input.press('Escape')
+  await p.getByRole('button', { name: 'Filters' }).click()
+  await p.getByText('Custom rules & grouping').click()
+  await p.getByLabel('One result per').selectOption('street')
+  await p.getByRole('button', { name: 'Add rule' }).click()
+  await p.locator('.rule-editor').getByLabel('Minimum').fill('3')
+  await p.locator('.rule-editor').getByLabel('Buffer radius (m)').fill('400')
+  await p.getByText('Apply filters').click()
+  await expect(p.locator('.site').first()).toContainText('Bus stop · 400 m')
+  const address = await p.locator('.site').first().innerText()
+  await p.getByText('Next sites').click()
+  await expect(p.locator('.result-pages')).toContainText('7 – 12')
+  expect(await p.locator('.site').first().innerText()).not.toBe(address)
+  await p.getByText('Previous sites').click()
+  await expect(p.locator('.result-pages')).toContainText('1 – 6')
+  await expect(layer).toContainText('in 500 m')
+})
+test('map evidence button restores housing and arterial layers for the gym follow-up', async ({
+  page: p,
+}) => {
+  await ask(p, 'Where can I build a 300 m² gym?')
+  await ask(
+    p,
+    'it should be away from residential buildings and maybe on main roads',
+  )
+  const action = p.getByText('Show matching layers', { exact: true })
+  await action.click()
+  await expect(
+    p.getByRole('button', { name: 'Hide Nearest mapped homes' }),
+  ).toHaveText(/· [1-6]/)
+  await expect(
+    p.getByRole('button', { name: 'Hide Main roads' }),
+  ).toContainText('3,351')
+  await p.getByRole('button', { name: 'Hide Main roads' }).click()
+  await action.click()
+  await expect(
+    p.getByRole('button', { name: 'Hide Main roads' }),
+  ).toContainText('3,351')
+})
+
+test('search this map area adds a reversible geographic restriction', async ({
+  page: p,
+}) => {
+  await ask(p, 'Find a coffee shop')
+  const sent = []
+  await p.route('**/api/search', async (route) => {
+    sent.push(route.request().postDataJSON())
+    await route.fallback()
+  })
+  await p.locator('.layer-button').click()
+  await p.getByRole('button', { name: 'Search this map area' }).click()
+  await expect(
+    p.getByRole('button', { name: 'Clear map boundary' }),
+  ).toBeVisible()
+  const b = sent.at(-1).config.bounds
+  expect(b.west).toBeLessThan(b.east)
+  expect(b.north).toBeGreaterThan(b.south)
+  await p.getByRole('button', { name: 'Clear map boundary' }).click()
+  await expect(p.locator('.pending')).toHaveCount(0)
+  expect(sent.at(-1).config.bounds).toBeNull()
+})
+
+test('read-only measurement answers open a bilingual table without another search', async ({
+  page: p,
+}) => {
+  await ask(p, 'Broadway coffee comparison')
+  await p.route('**/api/search', async (route) => {
+    const body = route.request().postDataJSON()
+    await route.fulfill({
+      json: {
+        reply: 'Measured.',
+        draft: body.config,
+        trace: [
+          {
+            name: 'measure_sites',
+            args: { ids: body.previous.map((s) => s.id) },
+            output: [
+              {
+                from: body.previous[0].id,
+                to: body.previous[1].id,
+                metres: 25,
+              },
+            ],
+          },
+        ],
+      },
+    })
+  })
+  await ask(p, 'Measure the distance between them')
+  await p.getByText('View measurements', { exact: true }).click()
+  await expect(p.getByRole('dialog')).toContainText('25 m')
+  await expect(p.getByRole('dialog')).toContainText('3284 E Broadway')
+  await p.keyboard.press('Escape')
+  await toArabic(p)
+  await p.getByText('عرض القياسات', { exact: true }).click()
+  await expect(p.getByRole('dialog')).toContainText('25 م')
 })

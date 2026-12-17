@@ -1,4 +1,4 @@
-import { layers } from '../shared/map.js'
+import { layers, changeView, maxPlaceQueries } from '../shared/map.js'
 import { formatRadius } from './units.js'
 import {
   t,
@@ -22,7 +22,15 @@ function countLabel(n, kind) {
   )
 }
 const names = (keys) =>
-  keys.map((k) => (layers[k] ? t(layers[k][0]) : k)).join(' · ')
+  keys
+    .map((k) =>
+      layers[k]
+        ? t(layers[k][0])
+        : k.startsWith('poi:')
+          ? kindLabel(k.slice(4))
+          : k,
+    )
+    .join(' · ')
 const measure = (p) =>
   [
     p.distances
@@ -155,6 +163,69 @@ export function answerActions(turn) {
         formatRadius(turn.config.radius),
     })
   }
+  if (
+    trace.some((step) =>
+      [
+        'measure_sites',
+        'count_features',
+        'compare_buffers',
+        'summarize_areas',
+      ].includes(step.name),
+    )
+  ) {
+    actions.push({ type: 'evidence', title: t('View measurements') })
+  }
+  if (
+    !map &&
+    !actions.length &&
+    sites.length &&
+    trace.some((step) => step.name === 'rank_sites')
+  ) {
+    const show = new Set()
+    const places = []
+    for (const d of turn.config.distances ?? []) {
+      const overlay =
+        {
+          'main road': 'arterials',
+          'residential building': 'homes',
+          'residential area': 'housingZones',
+          street: 'streets',
+        }[d.target] ?? (Object.hasOwn(layers, d.target) ? d.target : null)
+      if (overlay) show.add(overlay)
+      else if (!['coordinate', 'competitor'].includes(d.target))
+        places.push({
+          kind: d.category ?? d.target,
+          name: d.name,
+          sort: 'nearest',
+          limit: 1,
+          perSite: true,
+          range: 'city',
+        })
+    }
+    for (const rule of turn.config.criteria ?? [])
+      if (rule.metric === 'count')
+        places.push({
+          kind: rule.kind,
+          name: rule.name,
+          sort: 'all',
+          range: rule.radius ?? 'buffer',
+        })
+    const nextPlaces = [...(view?.places ?? []), ...places]
+    if ((show.size || places.length) && nextPlaces.length <= maxPlaceQueries) {
+      actions.push({
+        type: 'map',
+        title: t('Show matching layers'),
+        detail: [names([...show]), ...places.map((q) => kindLabel(q.kind))]
+          .filter(Boolean)
+          .join(' · '),
+        view: changeView(view, {
+          target: 'results',
+          show: [...show],
+          places: nextPlaces,
+        }),
+      })
+    }
+  }
   const comparison = trace.findLast((t) => t.name === 'compare_sites')
   if (comparison) {
     const rows = comparison.args.ids
@@ -191,7 +262,9 @@ export function answerActions(turn) {
       actions.push({ type: 'rules', title: t('View zoning rules') })
     else if (trace.some((step) => step.name === 'explain_score'))
       actions.push({ type: 'trace', title: t('See score calculation') })
-    else if (trace.some((step) => step.name === 'list_layers'))
+    else if (
+      trace.some((step) => ['list_layers', 'search_layers'].includes(step.name))
+    )
       actions.push({ type: 'layers', title: t('Explore map layers') })
   }
   return actions

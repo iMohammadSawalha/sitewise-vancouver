@@ -6,7 +6,12 @@ import {
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { z } from 'zod'
-import { nearestShop, sitePoint } from './catchments.js'
+import {
+  nearestShop,
+  sitePoint,
+  servicePoint,
+  shopPoint,
+} from './catchments.js'
 
 const joinedTargets = ['residential building', 'residential area', 'main road']
 const joins = JSON.parse(
@@ -14,9 +19,20 @@ const joins = JSON.parse(
     readFileSync(new URL('../data/site-distances.json.gz', import.meta.url)),
   ),
 )
+export const geometryJoins = JSON.parse(
+  gunzipSync(
+    readFileSync(new URL('../data/linear-distances.json.gz', import.meta.url)),
+  ),
+)
+export const homeId = (id) => joins[id][0][1]
 const feature = z.object({
+  weight: z.number().positive().max(1000).optional(),
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
   target: z.enum([
+    'coordinate',
     ...joinedTargets,
+    ...Object.keys(geometryJoins),
     'school',
     'station',
     'park',
@@ -46,10 +62,12 @@ const feature = z.object({
 })
 export const distanceRule = z
   .union([
-    feature.extend({
-      relation: z.enum(['within', 'at least']),
-      metres: z.number().min(1).max(50000),
-    }),
+    feature
+      .extend({
+        relation: z.enum(['within', 'at least']),
+        metres: z.number().min(1).max(50000),
+      })
+      .strict(),
     feature
       .extend({
         relation: z.enum(['near', 'far']),
@@ -62,12 +80,17 @@ export const distanceRule = z
   ])
   .refine(
     (rule) =>
-      !joinedTargets.includes(rule.target) || (!rule.name && !rule.category),
+      (!joinedTargets.includes(rule.target) &&
+        !Object.hasOwn(geometryJoins, rule.target)) ||
+      (!rule.name && !rule.category),
     'Use street for named roads. Housing and arterial joins are unnamed.',
   )
 
 // Use the original PyQGIS measurements for whole-layer school and rail tests.
 // For named features use a local tangent plane on the exported web geometries.
+const loadedSchoolCount = JSON.parse(
+  readFileSync(new URL('../public/data/schools.json', import.meta.url)),
+).features.length
 const sources = {
   school: ['schools', 'school_name'],
   station: ['stations', 'station'],
@@ -117,7 +140,7 @@ function targets(rule, stores, profile) {
       features.push({
         id,
         title,
-        geometry: { type: 'Point', coordinates: [lon, lat] },
+        geometry: { type: 'Point', coordinates: shopPoint(id) },
       })
     }
   } else {
@@ -130,9 +153,17 @@ function targets(rule, stores, profile) {
       )
       loaded.set(
         target,
-        data.features.map((f) => ({
+        data.features.map((f, i) => ({
           title: f.properties[key],
-          geometry: f.geometry,
+          geometry:
+            target === 'street'
+              ? f.geometry
+              : {
+                  type: 'Point',
+                  coordinates: servicePoint(
+                    i + (target === 'station' ? loadedSchoolCount : 0),
+                  ),
+                },
         })),
       )
     }
@@ -224,7 +255,25 @@ export function geometryDistance(site, geom, scale, northScale = 111230) {
   return Math.sqrt(best)
 }
 
-export function measurement(rule, stores, profile) {
+export function measurement(rule, stores, profile, countRadius) {
+  const counting = countRadius != null
+  if (rule.target === 'coordinate') {
+    if (rule.latitude == null || rule.longitude == null)
+      throw Error('No mapped coordinate matches incomplete latitude/longitude.')
+    return (site) => ({
+      name: rule.latitude + ', ' + rule.longitude,
+      metres: geometryDistance(
+        site,
+        { type: 'Point', coordinates: [rule.longitude, rule.latitude] },
+        111320 * Math.cos((site.lat * Math.PI) / 180),
+      ),
+    })
+  }
+  if (Object.hasOwn(geometryJoins, rule.target))
+    return (site) => {
+      const [metres, name] = geometryJoins[rule.target][site.id]
+      return { metres, name }
+    }
   const column = joinedTargets.indexOf(rule.target)
   if (column >= 0)
     return (site) => {
@@ -235,11 +284,12 @@ export function measurement(rule, stores, profile) {
         ...(column === 0 && { osm: source }),
       }
     }
-  if (!rule.name && rule.target === 'school')
+  if (!counting && !rule.name && rule.target === 'school')
     return (site) => ({ name: site.schoolName, metres: site.school })
-  if (!rule.name && rule.target === 'station')
+  if (!counting && !rule.name && rule.target === 'station')
     return (site) => ({ name: site.station, metres: site.transit })
   const features = targets(rule, stores, profile)
+  if (!features.length && counting && !rule.name) return () => 0
   if (!features.length)
     throw Error(
       'No mapped ' +
@@ -249,14 +299,14 @@ export function measurement(rule, stores, profile) {
         '. Ask for a different target.',
     )
   // Use the same projected points as the map and distance ranking.
-  if (rule.target === 'competitor') {
+  if (!counting && rule.target === 'competitor') {
     const ids = features.map((f) => f.id)
     return (site) => {
       const { id, metres } = nearestShop(site.id, ids)
       return { name: stores.get(id)[1], metres }
     }
   }
-  const projected = rule.target === 'place' || rule.target === 'park'
+  const projected = rule.target !== 'street'
   const groups = spatialGroups(features, projected)
   return (site) => {
     if (projected) {
@@ -265,22 +315,27 @@ export function measurement(rule, stores, profile) {
     }
     const northScale = projected ? 1 : 111230
     const scale = projected ? 1 : 111320 * Math.cos((site.lat * Math.PI) / 180)
-    let metres = Infinity,
+    let count = 0
+    let metres = countRadius ?? Infinity,
       name
     for (const group of groups) {
       const dx =
         Math.max(group.west - site.lon, 0, site.lon - group.east) * scale
       const dy =
         Math.max(group.south - site.lat, 0, site.lat - group.north) * northScale
-      if (dx * dx + dy * dy >= metres * metres) continue
+      if (dx * dx + dy * dy > metres * metres) continue
       for (const f of group.items) {
         const d = geometryDistance(site, f.geometry, scale, northScale)
+        if (counting) {
+          if (d <= metres) count++
+          continue
+        }
         if (d < metres) {
           metres = d
           name = f.title
         }
       }
     }
-    return { name, metres }
+    return counting ? count : { name, metres }
   }
 }

@@ -249,7 +249,7 @@ export function useConversation(defaults) {
     controller.current = null
     setPending(null)
   }
-  function select(id, clear = false, replay = false) {
+  function select(id, clear = false, replay = false, override) {
     stop()
     setError('')
     setInitial(defaults)
@@ -262,13 +262,15 @@ export function useConversation(defaults) {
             active: id,
             items: replay
               ? j.items.map((t) =>
-                  t.id === id ? { ...t, view: t.answerView ?? t.view } : t,
+                  t.id === id
+                    ? { ...t, view: override ?? t.answerView ?? t.view }
+                    : t,
                 )
               : j.items,
           },
     )
   }
-  async function send(c, message = '') {
+  async function send(c, message = '', viewport) {
     if (!message && !analysis && !c.business) {
       setInitial(c)
       return
@@ -321,6 +323,7 @@ export function useConversation(defaults) {
         },
         body: JSON.stringify({
           config: c,
+          viewport,
           view: activeView,
           message,
           language: language(),
