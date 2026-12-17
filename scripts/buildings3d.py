@@ -1,9 +1,10 @@
-"""Build zoom-14 vector tiles for the optional 3D view. See README."""
+"""Build zoom-14 vector tiles for the default 3D view. See README."""
 import json
 import re
 import shutil
 import subprocess
 import tempfile
+import sys
 from collections import Counter
 from pathlib import Path
 
@@ -21,11 +22,36 @@ processor = (osmium.FileProcessor(str(raw/'Vancouver.osm.pbf')).with_locations()
 counts = Counter()
 footprints = []
 out = Path('public/buildings')
+# Match the survey point to geometry before tiling so that a building split by
+# a tile seam can still be highlighted in full. Never snap to a neighbour.
+leases = [s for s in json.loads(Path('data/sites.json').read_text()) if s['mode']=='lease']
+points = shapely.STRtree(shapely.points([(s['lon'], s['lat']) for s in leases]))
+matches = {}
+
+def match(g, kind, height=0, method=None):
+    for i in points.query(g, predicate='covers'):
+        site = leases[i]['id']
+        # Prefer a mapped building over the historical layer and a parcel.
+        # Where building parts overlap, retain the highest roof.
+        priority = (kind == 'building', method != 'outline', height, -g.area)
+        if site not in matches or matches[site][0] < priority:
+            matches[site] = (priority, dict(kind=kind, height=height, method=method,
+                geometry=json.loads(shapely.to_geojson(g))))
+
+def save_matches():
+    for feature in json.loads((raw/'property-parcel-polygons.geojson').read_text())['features']:
+        if feature['geometry']:
+            match(shape(feature['geometry']), 'parcel')
+    index = {site: entry for site, (_, entry) in matches.items()}
+    print('Survey matches',Counter(e['kind'] for e in index.values()), 'unmatched',len(leases)-len(index))
+    Path('public/data/site-shapes.json').write_text(json.dumps(index, separators=(',',':'))+'\n')
+
 with tempfile.TemporaryDirectory() as folder:
     folder = Path(folder)
     source = folder/'buildings.geojsonl'
     with source.open('w') as stream:
         def write(g, height, method, name='', base=0):
+            match(g, 'building', height, method)
             counts[method] += 1
             attrs = {'height': height, 'method': method, 'name': name, 'base': base}
             stream.write(json.dumps(dict(type='Feature', properties=attrs, geometry=g.__geo_interface__))+'\n')
@@ -60,6 +86,9 @@ with tempfile.TemporaryDirectory() as folder:
                 continue
             write(g, 6, 'outline')
 
+    save_matches()
+    if '--index-only' in sys.argv:
+        sys.exit(0)
     tiles = folder/'tiles'
     subprocess.run(['ogr2ogr','-f','MVT',str(tiles),str(source),'-nln','buildings',
                     '-dsco','MINZOOM=14','-dsco','MAXZOOM=14','-dsco','COMPRESS=NO',

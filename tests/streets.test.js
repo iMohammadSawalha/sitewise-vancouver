@@ -128,3 +128,38 @@ test('street camera prefers the addressed road, avoids coincident positions and 
   assert.equal(building.label, 'Building 5')
   assert.equal(facingStreet(streets, building).heading, 270)
 })
+
+test('candidate polygons cover the survey pin or reference the original development parcel', () => {
+  const shapes = JSON.parse(readFileSync('public/data/site-shapes.json'))
+  const sites = JSON.parse(readFileSync('data/sites.json'))
+  const lots = JSON.parse(readFileSync('public/data/lots.json'))
+  const ids = new Set(lots.features.map((f) => f.properties.id))
+  const inside = ([x, y], ring) =>
+    ring.reduce((hit, [a, b], i) => {
+      const [c, d] = ring[(i + 1) % ring.length]
+      return b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a
+        ? !hit
+        : hit
+    }, false)
+  for (const s of sites) {
+    if (s.mode === 'build') {
+      assert.ok(ids.has(s.id))
+      continue
+    }
+    const match = shapes[s.id]
+    if (!match) {
+      assert.equal(s.id, 'S11593')
+      continue
+    }
+    const g = match.geometry
+    const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates
+    assert.ok(
+      polys.some((poly) =>
+        poly.reduce((hit, ring) => hit !== inside([s.lon, s.lat], ring), false),
+      ),
+      s.id,
+    )
+  }
+  assert.equal(shapes.S8468.kind, 'building')
+  assert.equal(shapes.S740.kind, 'parcel')
+})

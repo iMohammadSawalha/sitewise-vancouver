@@ -4319,3 +4319,88 @@ main:has(.map-wide) > aside {
 .sent-file bdi {
   max-width: 100%;
 }
+.city-actions,
+.city-step {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+}
+.city-actions {
+  right: 10px;
+  top: 214px;
+  flex-direction: column;
+}
+.city-actions button,
+.city-step button {
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  height: 34px;
+  width: 34px;
+  border-radius: 8px;
+}
+.city-actions button:hover,
+.city-step button:hover {
+  background: #f0edff;
+}
+.city-step {
+  top: 74px;
+  inset-inline-start: 20px;
+  direction: ltr;
+  font-size: 13px;
+}
+.city-step b {
+  min-width: 42px;
+  text-align: center;
+}
+.city-scene .city-pin[aria-pressed='true'] {
+  background: #4b1dbd;
+  outline: 4px solid #af95ff88;
+  z-index: 3;
+}
+.city-info .shape-label {
+  color: #5635c2;
+  font-weight: 650;
+}
+.city-info .street-action {
+  margin-top: 3px;
+}
+@media (max-width: 750px) {
+  .city-step {
+    top: 64px;
+    inset-inline-start: 10px;
+  }
+  .city-actions {
+    right: 10px;
+    top: 192px;
+  }
+}
+.city-scene .city-pin:after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--lead);
+  height: 2px;
+  background: #5d39da;
+  transform-origin: left center;
+  transform: rotate(var(--angle)) translateX(14px);
+}
+[dir='rtl'] .city-actions {
+  right: auto;
+  left: 10px;
+}
+[dir='rtl'] .city-scene .maplibregl-ctrl-top-right {
+  right: auto;
+  left: 10px;
+}
+@media (max-width: 750px) {
+  [dir='rtl'] .city-scene .maplibregl-ctrl-top-right {
+    left: 2px;
+  }
+}

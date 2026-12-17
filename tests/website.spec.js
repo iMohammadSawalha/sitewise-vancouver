@@ -1,6 +1,19 @@
-import { test, expect } from '@playwright/test'
+import { test as base, expect } from '@playwright/test'
 const url = process.env.SITEWISE_TEST_URL || 'http://127.0.0.1:5173'
-test.beforeEach(async ({ page }) => {
+const test = base.extend({ startMap: ['2d', { option: true }] })
+test.beforeEach(async ({ page, startMap }) => {
+  // Exercise the Leaflet interactions with the user's saved 2D preference.
+  if (startMap === '2d')
+    await page.addInitScript(() =>
+      localStorage.setItem('sitewise-map-mode', '2d'),
+    )
+  if (startMap === 'fallback')
+    await page.addInitScript(() => {
+      const context = HTMLCanvasElement.prototype.getContext
+      HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+        return type === 'webgl2' ? null : context.call(this, type, ...args)
+      }
+    })
   page.on('pageerror', (err) => {
     throw err
   })
@@ -1770,6 +1783,7 @@ test('compact Arabic map keeps touch controls reachable and measurement usable',
   await p.goto(url)
   await toArabic(p)
   await p.locator('.mobile-switch').tap()
+  await p.getByRole('button', { name: 'ارجع إلى 2D' }).tap()
   const buttons = p.locator(
     '.view-history button:visible,.map-tools button:visible,.mobile-switch',
   )
@@ -2053,4 +2067,67 @@ test('cafe requirements expose assumed thresholds, units, activity and personali
   await p.setViewportSize({ width: 360, height: 800 })
   await expect(p.locator('.fit-assumed')).toContainText('الحيوية')
   expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+})
+
+test.describe('default city scene', () => {
+  test.use({ startMap: '3d' })
+  test('highlights buildings and parcels across searches and remembers an explicit 2D choice', async ({
+    page: p,
+  }) => {
+    const scene = p.locator('.city-canvas')
+    await expect(scene).toBeVisible()
+    await ask(p, 'Find a coffee shop to lease')
+    await expect(scene).toHaveAttribute('data-highlight', 'building')
+    await expect(p.locator('.shape-label')).toContainText(
+      'Unit boundary unknown',
+    )
+    await expect(p.locator('.city-pin')).toHaveCount(6)
+    await p.getByRole('button', { name: 'Next candidate' }).click()
+    await expect(p.locator('.city-pin').nth(1)).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await p.getByRole('button', { name: 'Fit all candidates' }).click()
+    await expect(p.locator('.shape-label')).toHaveCount(0)
+    await p.locator('.city-pin').first().click()
+    await expect(scene).toHaveAttribute('data-highlight', 'building')
+    await ask(p, 'Where can I build a 300 m² gym?')
+    await expect(scene).toHaveAttribute('data-highlight', 'lot')
+    await p.locator('.site .row').nth(2).click()
+    await expect(p.locator('.city-pin').nth(2)).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(p.locator('.shape-label')).toHaveText('Selected parcel')
+    await p.getByRole('button', { name: 'Back to 2D' }).click()
+    await expect(scene).toHaveCount(0)
+    await p.reload()
+    await expect(p.getByLabel('Explore 3D buildings')).toBeVisible()
+  })
+  test('mobile candidates, Arabic controls and layers remain accessible', async ({
+    page: p,
+  }) => {
+    await p.setViewportSize({ width: 390, height: 844 })
+    await ask(p, 'Survey unit')
+    await p.locator('.mobile-switch').click()
+    await expect(p.locator('.city-canvas')).toHaveAttribute(
+      'data-highlight',
+      'building',
+    )
+    await toArabic(p)
+    await expect(p.locator('.shape-label')).toContainText('المبنى')
+    await p.locator('.city-actions button').nth(1).click()
+    await expect(p.locator('.city-scene')).toHaveCount(0)
+    await expect(p.locator('.layer-button')).toBeVisible()
+  })
+})
+test.describe('no graphics acceleration', () => {
+  test.use({ startMap: 'fallback' })
+  test('default city scene falls back to the 2D map without WebGL', async ({
+    page: p,
+  }) => {
+    await expect(p.getByLabel('Explore 3D buildings')).toBeVisible()
+    await ask(p, 'Find a coffee shop')
+    await expect(p.locator('.map-pin')).toHaveCount(6)
+  })
 })

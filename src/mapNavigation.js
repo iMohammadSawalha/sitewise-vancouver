@@ -141,7 +141,9 @@ export function pinLayout(map, sites) {
   return points.map((point, i) => {
     const below = points.some(
       (other, j) =>
-        j !== i && other.y < point.y && other.distanceTo(point) < 42,
+        j !== i &&
+        other.y < point.y &&
+        Math.hypot(other.x - point.x, other.y - point.y) < 42,
     )
     const offsets = [
       [0, below ? 24 : -24],

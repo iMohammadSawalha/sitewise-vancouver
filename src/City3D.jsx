@@ -1,7 +1,20 @@
+import { pinLayout } from './mapNavigation'
+import { useSiteShape } from './siteShape'
 import React, { useEffect, useRef, useState } from 'react'
 import { Map, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { RotateCcw, RotateCw, X, Scan, MapPin } from 'lucide-react'
+import {
+  RotateCcw,
+  RotateCw,
+  X,
+  Scan,
+  MapPin,
+  Search,
+  Layers,
+  ChevronLeft,
+  ChevronRight,
+  LocateFixed,
+} from 'lucide-react'
 import { loadLayer } from './Overlays'
 import { nearestStreet, facingStreet, viewTarget } from './streets'
 import { StreetCard } from './StreetView'
@@ -124,15 +137,60 @@ const style = () => ({
     },
   ],
 })
-export default function City3D({ origin, sites, street, embedKey, close }) {
+export default function City3D({
+  origin,
+  sites,
+  street,
+  embedKey,
+  close,
+  active,
+  onSelect,
+  openLayers,
+  openSearch,
+  openStreet,
+  cameraRef,
+  fallback,
+}) {
   const lang = useLanguage()
   const pins = useRef([])
   const node = useRef(null),
     api = useRef(null)
-  const [error, setError] = useState(''),
-    [ready, setReady] = useState(false)
+  const [ready, setReady] = useState(false)
   const [detail, setDetail] = useState(null),
     [tilt, setTilt] = useState(54)
+  const chosen = detail?.site ?? detail?.previous?.site
+  const shape = useSiteShape(chosen)
+  const selection = useRef(0)
+  const currentIndex = sites.findIndex((s) => s.id === chosen?.id)
+  function choose(site) {
+    if (!site) return
+    selection.current++
+    setDetail({ site })
+    api.current?.easeTo({
+      center: [site.lon, site.lat],
+      zoom: 17.2,
+      pitch: Math.max(40, api.current.getPitch()),
+      duration: 480,
+    })
+  }
+  function overview() {
+    if (!sites.length) return
+    setDetail(null)
+    const xs = sites.map((s) => s.lon),
+      ys = sites.map((s) => s.lat)
+    api.current.fitBounds(
+      [
+        [Math.min(...xs), Math.min(...ys)],
+        [Math.max(...xs), Math.max(...ys)],
+      ],
+      {
+        padding: { top: 112, right: 56, left: 56, bottom: 170 },
+        maxZoom: 17,
+        pitch: 18,
+        duration: 550,
+      },
+    )
+  }
   const camera = {
     center: [origin.lng, origin.lat],
     zoom: origin.zoom,
@@ -147,7 +205,7 @@ export default function City3D({ origin, sites, street, embedKey, close }) {
         container: node.current,
         style: style(),
         ...camera,
-        minZoom: 14.1,
+        minZoom: 10.5,
         maxZoom: 19,
         maxPitch: 70,
         maxBounds: [
@@ -158,14 +216,60 @@ export default function City3D({ origin, sites, street, embedKey, close }) {
         canvasContextAttributes: { antialias: true },
       })
     } catch {
-      setError(
-        '3D needs WebGL 2. Enable graphics acceleration or use the 2D map.',
-      )
+      fallback()
       return
     }
     api.current = map
+    const track = () => {
+      const center = map.getCenter()
+      cameraRef.current = {
+        lat: center.lat,
+        lng: center.lng,
+        zoom: map.getZoom(),
+        bounds: map.getBounds(),
+      }
+    }
+    track()
+    map.on('moveend', track)
     map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right')
     map.on('load', () => {
+      map.addSource('selected-site', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      })
+      map.addLayer(
+        {
+          id: 'site-fill',
+          type: 'fill',
+          source: 'selected-site',
+          paint: { 'fill-color': '#8050ff', 'fill-opacity': 0.52 },
+        },
+        'buildings',
+      )
+      map.addLayer(
+        {
+          id: 'site-roof',
+          type: 'fill-extrusion',
+          source: 'selected-site',
+          filter: ['==', 'kind', 'building'],
+          paint: {
+            'fill-extrusion-color': '#6940ef',
+            'fill-extrusion-height': ['+', 1.5, ['get', 'height']],
+            'fill-extrusion-opacity': 1,
+          },
+        },
+        'labels',
+      )
+      map.addLayer(
+        {
+          id: 'site-edge',
+          type: 'line',
+          source: 'selected-site',
+          filter: ['!=', 'kind', 'building'],
+          paint: { 'line-width': 3, 'line-color': '#5022d3' },
+        },
+        'labels',
+      )
       setReady(true)
       map.addSource('block', {
         type: 'geojson',
@@ -182,13 +286,13 @@ export default function City3D({ origin, sites, street, embedKey, close }) {
       )
     })
     map.on('pitchend', () => setTilt(Math.round(map.getPitch())))
-    map.on('webglcontextlost', () =>
-      setError('3D rendering stopped. Return to 2D and reopen the view.'),
-    )
-    let selection = 0
+    map.on('webglcontextlost', () => {
+      if (live) fallback()
+    })
+
     map.on('click', async (e) => {
       if (!map.getLayer('buildings')) return
-      const seq = ++selection
+      const seq = ++selection.current
       const building = map.queryRenderedFeatures(e.point, {
         layers: ['buildings'],
       })[0]
@@ -201,38 +305,94 @@ export default function City3D({ origin, sites, street, embedKey, close }) {
       }
       try {
         const roads = await loadLayer('streets')
-        if (!live || selection !== seq) return
+        if (!live || selection.current !== seq) return
         const point = nearestStreet(roads.features, e.lngLat)
         setDetail(point && point.metres < 45 ? { point } : null)
       } catch {
         if (live) setDetail({ message: 'Street data unavailable.' })
       }
     })
+    const observer = new ResizeObserver(() => map.resize())
+    observer.observe(node.current)
+    return () => {
+      live = false
+      observer.disconnect()
+      cameraRef.current = null
+      api.current = null
+      map.remove()
+    }
+  }, [])
+  useEffect(() => {
+    const map = api.current
+    if (!map) return
     pins.current = []
-    sites.forEach((site, i) => {
+    const markers = sites.map((site, i) => {
       const el = document.createElement('button')
       el.className = 'city-pin'
       el.textContent = String(i + 1)
       pins.current.push([el, site])
       el.onclick = (e) => {
         e.stopPropagation()
-        selection++
-        map.easeTo({ center: [site.lon, site.lat], zoom: 17, duration: 450 })
-        setDetail({ site })
+        choose(site)
       }
-      new Marker({ element: el, anchor: 'bottom', occludedOpacity: 1 })
+      return new Marker({ element: el, anchor: 'center', occludedOpacity: 1 })
         .setLngLat([site.lon, site.lat])
         .addTo(map)
     })
-    labelPins()
-    const observer = new ResizeObserver(() => map.resize())
-    observer.observe(node.current)
-    return () => {
-      live = false
-      observer.disconnect()
-      map.remove()
+    const spread = () => {
+      const layout = pinLayout(
+        {
+          getSize: () => ({
+            x: node.current.clientWidth,
+            y: node.current.clientHeight,
+          }),
+          latLngToContainerPoint: ([lat, lon]) => map.project([lon, lat]),
+        },
+        sites,
+      )
+      layout.forEach(({ dx, dy }, i) => {
+        markers[i].setOffset([dx, dy])
+        const style = markers[i].getElement().style
+        style.setProperty('--lead', Math.hypot(dx, dy) - 14 + 'px')
+        style.setProperty('--angle', Math.atan2(-dy, -dx) + 'rad')
+      })
     }
-  }, [])
+    spread()
+    map.on('moveend', spread)
+    labelPins()
+    return () => {
+      map.off('moveend', spread)
+      markers.forEach((m) => m.remove())
+      pins.current = []
+    }
+  }, [sites])
+  useEffect(() => {
+    if (!street && sites.length) choose(active ?? sites[0])
+    else setDetail(null)
+  }, [sites, active, street])
+  useEffect(() => {
+    for (const [el, site] of pins.current)
+      el.setAttribute('aria-pressed', String(site.id === chosen?.id))
+    if (!ready) return
+    const map = api.current
+    const features = shape?.geometry
+      ? [
+          {
+            type: 'Feature',
+            geometry: shape.geometry,
+            properties: { height: shape.height ?? 0, kind: shape.kind },
+          },
+        ]
+      : []
+    map
+      .getSource('selected-site')
+      .setData({ type: 'FeatureCollection', features })
+    map.setPaintProperty(
+      'buildings',
+      'fill-extrusion-opacity',
+      shape?.geometry && shape.kind !== 'building' ? 0.36 : 0.95,
+    )
+  }, [ready, shape, chosen, sites])
   function labelPins() {
     for (const [el, site] of pins.current) {
       el.title = site.address
@@ -288,54 +448,84 @@ export default function City3D({ origin, sites, street, embedKey, close }) {
 
   return (
     <section className="city-scene" aria-label={t('3D Vancouver')}>
-      <div ref={node} className="city-canvas" />
+      <div
+        ref={node}
+        className="city-canvas"
+        data-highlight={shape?.kind}
+        data-site={shape?.id}
+      />
+      <div className="city-actions float">
+        <button
+          onClick={openSearch}
+          aria-label={t('Search map')}
+          title={t('Search map')}
+        >
+          <Search size={17} />
+        </button>
+        <button
+          onClick={openLayers}
+          aria-label={t('Layers')}
+          title={t('Layers')}
+        >
+          <Layers size={17} />
+        </button>
+        <button
+          onClick={() => openStreet(chosen)}
+          aria-label={t('Select a street for Street View')}
+        >
+          360°
+        </button>
+        {sites.length > 0 && (
+          <button
+            onClick={overview}
+            title={t('Fit all candidates')}
+            aria-label={t('Fit all candidates')}
+          >
+            <LocateFixed size={17} />
+          </button>
+        )}
+      </div>
       <div className="city-bar float">
         <button onClick={close}>
           <X size={16} /> {t('Back to 2D')}
         </button>
-        {!error && (
-          <>
-            <button
-              aria-label={t('Rotate left')}
-              onClick={() =>
-                api.current.rotateTo(api.current.getBearing() - 35)
-              }
-            >
-              <RotateCcw size={17} />
-            </button>
-            <button
-              aria-label={t('Rotate right')}
-              onClick={() =>
-                api.current.rotateTo(api.current.getBearing() + 35)
-              }
-            >
-              <RotateCw size={17} />
-            </button>
-            <label>
-              {t('Tilt')}
-              <input
-                aria-label={t('Map tilt')}
-                type="range"
-                min="0"
-                max="70"
-                value={tilt}
-                onChange={(e) => {
-                  setTilt(+e.target.value)
-                  api.current.setPitch(+e.target.value)
-                }}
-              />
-            </label>
-            <button
-              aria-label={t('Reset 3D camera')}
-              onClick={() => {
-                setDetail(null)
-                api.current.easeTo({ ...camera, duration: 420 })
+        <>
+          <button
+            aria-label={t('Rotate left')}
+            onClick={() => api.current.rotateTo(api.current.getBearing() - 35)}
+          >
+            <RotateCcw size={17} />
+          </button>
+          <button
+            aria-label={t('Rotate right')}
+            onClick={() => api.current.rotateTo(api.current.getBearing() + 35)}
+          >
+            <RotateCw size={17} />
+          </button>
+          <label>
+            {t('Tilt')}
+            <input
+              aria-label={t('Map tilt')}
+              type="range"
+              min="0"
+              max="70"
+              value={tilt}
+              onChange={(e) => {
+                setTilt(+e.target.value)
+                api.current.setPitch(+e.target.value)
               }}
-            >
-              <Scan size={17} />
-            </button>
-          </>
-        )}
+            />
+          </label>
+          <button
+            aria-label={t('Reset 3D camera')}
+            onClick={() => {
+              setDetail(null)
+              api.current.easeTo({ ...camera, duration: 420 })
+            }}
+          >
+            <Scan size={17} />
+          </button>
+        </>
       </div>
       {detail?.point ? (
         <StreetCard
@@ -364,10 +554,7 @@ export default function City3D({ origin, sites, street, embedKey, close }) {
               <X size={16} />
             </button>
           )}
-          {error ? (
-            <span>{t(error)}</span>
-          ) : (
-            t(detail?.message) ||
+          {t(detail?.message) ||
             (b ? (
               <>
                 <strong>
@@ -387,10 +574,29 @@ export default function City3D({ origin, sites, street, embedKey, close }) {
                 <strong>
                   <bdi>{detail.site.address}</bdi>
                 </strong>
-                <bdi>{detail.site.area}</bdi> ·{' '}
-                {t('{score}/100', {
-                  score: detail.site.matchScore ?? detail.site.score,
-                })}
+                <div>
+                  <bdi>{detail.site.area}</bdi> ·{' '}
+                  {t('{score}/100', {
+                    score: detail.site.matchScore ?? detail.site.score,
+                  })}
+                </div>
+                <div className="shape-label">
+                  {!shape
+                    ? t('Finding site boundary…')
+                    : shape.kind === 'lot'
+                      ? t('Selected parcel')
+                      : shape.kind === 'building'
+                        ? t('Building at survey point · Unit boundary unknown')
+                        : shape.kind === 'parcel'
+                          ? t('Parcel at survey point · Building unconfirmed')
+                          : t('Survey point only · Boundary unknown')}
+                </div>
+                <button
+                  className="street-action"
+                  onClick={() => onSelect(detail.site)}
+                >
+                  {t('Site details')}
+                </button>
               </>
             ) : (
               <>
@@ -413,9 +619,8 @@ export default function City3D({ origin, sites, street, embedKey, close }) {
                   <span>{t('Unknown')}</span>
                 </div>
               </>
-            ))
-          )}
-          {(b || detail?.site) && !error && (
+            ))}
+          {(b || detail?.site) && (
             <button
               className="street-action"
               onClick={() => setDetail({ ...detail, loading: true })}
@@ -428,6 +633,29 @@ export default function City3D({ origin, sites, street, embedKey, close }) {
                   : t('View candidate in 360°')}
             </button>
           )}
+        </div>
+      )}
+      {sites.length > 1 && !detail?.point && (
+        <div className="city-step float" dir="ltr">
+          <button
+            aria-label={t('Previous candidate')}
+            onClick={() =>
+              choose(
+                sites[currentIndex <= 0 ? sites.length - 1 : currentIndex - 1],
+              )
+            }
+          >
+            <ChevronLeft size={18} />
+          </button>
+          <b>
+            {currentIndex < 0 ? '–' : currentIndex + 1} / {sites.length}
+          </b>
+          <button
+            aria-label={t('Next candidate')}
+            onClick={() => choose(sites[(currentIndex + 1) % sites.length])}
+          >
+            <ChevronRight size={18} />
+          </button>
         </div>
       )}
       <div className="attribution" dir="ltr">

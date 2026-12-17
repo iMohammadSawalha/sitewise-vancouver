@@ -1,3 +1,4 @@
+import { useSiteShape } from './siteShape'
 import { mapNavigation, pinLayout } from './mapNavigation'
 import MapMeasure from './MapMeasure'
 import MapSearch from './MapSearch'
@@ -6,6 +7,24 @@ import StreetView from './StreetView'
 import { useFlow, TrafficMap } from './Traffic'
 import { defaultFlow } from '../shared/traffic'
 const emptySites = []
+const downtownScene = {
+  kind: 'city',
+  origin: { lat: 49.2826, lng: -123.116, zoom: 15.7 },
+}
+function preferredScene() {
+  try {
+    return localStorage.getItem('sitewise-map-mode') === '2d'
+      ? null
+      : downtownScene
+  } catch {
+    return downtownScene
+  }
+}
+function rememberMode(mode) {
+  try {
+    localStorage.setItem('sitewise-map-mode', mode)
+  } catch {}
+}
 import { PlaceExplorer, usePlaceData } from './Places'
 import {
   changeView,
@@ -163,7 +182,9 @@ export function MapView({
     }
   }, [menu])
   const [zoom, setZoom] = useState(12.4)
-  const [scene, setScene] = useState(null)
+  const [scene, setScene] = useState(preferredScene)
+  const cityCamera = useRef(null)
+  const failed3D = useRef(false)
   const nav = useRef(null)
   const [history, setHistory] = useState({})
   const [wide, setWide] = useState(false)
@@ -233,19 +254,33 @@ export function MapView({
   }, [])
   // Restore the original camera only on explicit exit. A new chat result
   // supplies its own bounds, even if the picker was open when it arrived.
-  const closeScene = () => {
-    if (scene?.camera)
+  const closeScene = (stayFlat = false) => {
+    if (stayFlat === true) rememberMode('2d')
+    const camera = cityCamera.current
+    if (scene?.kind === 'city' && camera) {
+      api.current.setView([camera.lat, camera.lng], camera.zoom + 1, {
+        animate: false,
+      })
+    } else if (scene?.camera)
       api.current.setView(scene.camera.center, scene.camera.zoom, {
         animate: false,
       })
     setScene(null)
   }
-  function openScene(kind, point, panorama = false) {
+  function openScene(kind, point, panorama = false, candidate) {
+    if (kind === 'city' && !point) {
+      rememberMode('3d')
+      failed3D.current = false
+    }
     const map = api.current
     nav.current.stop()
     hidePanels()
+    if (kind === 'street' && cityCamera.current) {
+      const { lat, lng, zoom } = cityCamera.current
+      map.setView([lat, lng], zoom + 1, { animate: false })
+    }
     const center = map.getCenter()
-    const site = focus || selected
+    const site = candidate || focus || selected
     const anchor = site || (map.getZoom() < 14 && results[0])
     const downtown = !anchor && map.getZoom() < 13.5
     const origin = point
@@ -322,7 +357,8 @@ export function MapView({
       if (e.key === 'Escape') {
         e.stopPropagation()
         // Let the modal's native cancel event exit inspection first.
-        if (!document.querySelector('.street-card:modal')) closeScene()
+        if (!document.querySelector('dialog:modal'))
+          closeScene(scene.kind === 'city')
       }
     }
     document.addEventListener('keydown', escape, true)
@@ -332,7 +368,7 @@ export function MapView({
     viewport.current = () => {
       const map = api.current
       if (!map?.getSize().x) return null
-      const box = map.getBounds()
+      const box = cityCamera.current?.bounds ?? map.getBounds()
       return {
         west: box.getWest(),
         south: box.getSouth(),
@@ -404,6 +440,35 @@ export function MapView({
     results.length > 0 && !scene && !measure && !focus && !glance
   const target = focus ? null : view.target
   const selected = typeof target === 'number' ? results[target - 1] : null
+  const activeSite =
+    glance ?? focus ?? selected ?? results.find((s) => s.id === hot)
+  const shape = useSiteShape(scene ? null : activeSite)
+  useEffect(() => {
+    if (scene || picked || !shape?.geometry) return
+    const polygon = L.geoJSON(shape.geometry, {
+      interactive: false,
+      style: {
+        color: '#5324da',
+        weight: 3,
+        fillColor: '#8354fa',
+        fillOpacity: 0.4,
+      },
+    }).addTo(api.current)
+    return () => polygon.remove()
+  }, [scene, picked, shape])
+  const sceneSites = useMemo(
+    () =>
+      focus && !results.some((s) => s.id === focus.id) ? [focus] : results,
+    [focus, results],
+  )
+  const needsFlat = !!(
+    view.places?.length ||
+    view.layers.some((l) => l !== 'radius') ||
+    view.within.length ||
+    bounds ||
+    target === 'city' ||
+    (target === 'results' && view.allBuffers)
+  )
   const focusedRank = results.indexOf(focus ?? selected) + 1
   const layerCount =
     filtered.size + shown.filter((k) => k !== 'radius' || results.length).length
@@ -629,7 +694,7 @@ export function MapView({
   show.current = () => {
     if (picked && focus) return
     if (focus && !overlay && !specific && !heatmap)
-      api.current.setView(here(focus), 15.8, { animate: false })
+      api.current.setView(here(focus), 17, { animate: false })
     else {
       fit(mapAction?.single)
       autoFrame.current = true
@@ -703,7 +768,11 @@ export function MapView({
   // Only navigations request new bounds. Layer visibility, marker loads and
   // resizing the workspace must respect the user's current pan and zoom.
   useEffect(() => {
-    setScene(null)
+    setScene((prev) => {
+      if (needsFlat || failed3D.current) return null
+      if (prev?.kind === 'city' && !prev.point) return prev
+      return preferredScene()
+    })
     setMeasure(false)
     setGlance(null)
     nav.current.stop()
@@ -738,7 +807,10 @@ export function MapView({
     if (picked) setScene(null)
   }, [picked])
   useEffect(() => {
-    if (mapAction?.type === 'layers') setMenu(true)
+    if (mapAction?.type === 'layers') {
+      setScene(null)
+      setMenu(true)
+    }
     if (mapAction?.type === 'panorama' && focus) openScene('street', null, true)
   }, [mapAction])
   useEffect(() => {
@@ -1325,14 +1397,28 @@ export function MapView({
           <City3D
             origin={scene.origin}
             street={scene.point}
-            sites={
-              focus && !results.some((s) => s.id === focus.id)
-                ? [focus]
-                : results
+            sites={sceneSites}
+            active={focus ?? selected}
+            cameraRef={cityCamera}
+            onSelect={selectSite}
+            fallback={() => {
+              failed3D.current = true
+              setScene(null)
+            }}
+            openLayers={() => {
+              closeScene()
+              setMenu(true)
+            }}
+            openSearch={() => {
+              closeScene()
+              setSearch(true)
+            }}
+            openStreet={(candidate) =>
+              openScene('street', null, false, candidate)
             }
             embedKey={meta.mapsEmbedKey}
             close={() =>
-              scene.point ? openScene('street', scene.point) : closeScene()
+              scene.point ? openScene('street', scene.point) : closeScene(true)
             }
           />
         </React.Suspense>

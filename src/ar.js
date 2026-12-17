@@ -12,6 +12,14 @@ const plural = (zero, one, two, few, many, other) => ({
 })
 
 export const ar = {
+  'Survey point only · Boundary unknown': 'نقطة المسح فقط · الحدود غير معروفة',
+  'Parcel at survey point · Building unconfirmed':
+    'القطعة عند نقطة المسح · لم يُحدّد المبنى',
+  'Building at survey point · Unit boundary unknown':
+    'المبنى عند نقطة المسح · حدود الوحدة غير معروفة',
+  'Selected parcel': 'القطعة المختارة',
+  'Finding site boundary…': 'جارٍ تحديد حدود الموقع…',
+  'Fit all candidates': 'عرض كل المواقع المرشحة',
   'Excluded sites': 'المواقع المستبعدة',
   'Drawing workflow': 'جارٍ رسم المخطط',
   'Workflow drawn': 'تم رسم المخطط',

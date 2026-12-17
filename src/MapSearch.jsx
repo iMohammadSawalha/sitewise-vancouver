@@ -78,6 +78,10 @@ export default function MapSearch({
     [index, setIndex] = useState(0),
     [matches, setMatches] = useState(null)
   const list = useRef(null)
+  const field = useRef(null)
+  useEffect(() => {
+    if (open) field.current?.focus()
+  }, [open])
   const term = query
     .trim()
     .toLowerCase()
@@ -185,6 +189,7 @@ export default function MapSearch({
       <div className="float search">
         <Search size={18} />
         <input
+          ref={field}
           value={query}
           dir={inputDir(query)}
           role="combobox"

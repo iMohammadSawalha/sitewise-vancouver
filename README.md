@@ -59,7 +59,9 @@ Open [Sitewise](http://127.0.0.1:5173). For development, use `npm run dev` in pl
 
 ## Explore a block in 3D or Street View
 
-Select **3D** to tilt, rotate and zoom around a shortlisted site or the city centre. Select a numbered pin to see its address and score. Click a building to inspect its height source. The scene loads on demand and requires WebGL 2. Buildings and the basemap are served locally. Street label fonts load from OpenFreeMap.
+Vancouver opens in 3D on devices with WebGL 2. Select a pin or use the candidate arrows to zoom to a site. Purple marks the building containing the storefront survey point, or the parcel when only that boundary is known. A building may contain several units. For construction sites the highlight follows the parcel ID. **Fit all candidates** returns to the shortlist overview. Click a building to inspect its height source.
+
+**Back to 2D** saves that preference on this device. Choose **3D** to change it back. Search and analytical layers use the 2D map, which also works when WebGL is unavailable. Buildings and the basemap are served locally. Street label fonts load from OpenFreeMap.
 
 Select **360°** to click a street or search for a block such as `3200 East Broadway`. A focused site starts on a public street within 100 m, preferring the road named in the address. Reverse the heading to look the other way, use **3D** to inspect the block, or open **Google Street View**. The [panorama link](https://developers.google.com/maps/documentation/urls/get-started#street-view-action) opens Google Maps separately without an API key. Google chooses the nearest available imagery. It can be older or on a different block.
 
@@ -167,7 +169,9 @@ Use the City GeoJSON downloads from `scripts/download.sh`, the Vancouver PBF and
 
 The [builder](scripts/buildings3d.py) selects OpenStreetMap building polygons and parts by a point inside each geometry falling within Vancouver. It prefers numeric heights in metres and estimates missing heights from storey counts at 3 m per level. A spatial index removes 2015 City outlines with an interior point inside a retained OSM polygon. Other outlines use a neutral 6 m placeholder. Historical shapes and parts can overlap or be missing. The 3D view has no effect on site scores or zoning checks.
 
-The derived building tiles in `public/buildings` use © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via BBBike and City of Vancouver building footprints and boundaries. The tile database is available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
+The builder also writes `public/data/site-shapes.json` before tiling. Run `data/raw/osm-env/bin/python scripts/buildings3d.py --index-only` to refresh just this index. A spatial join tests which polygons cover each survey point. Tagged buildings take priority over historical outlines, then the highest roof and smallest footprint break ties. Of 910 points, 793 match buildings, 116 match only parcels and one stays a point. The 2,823 construction candidates use the existing parcel layer in `public/data/lots.json`.
+
+The derived storefront index and building tiles in `public/buildings` use © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via BBBike and City of Vancouver building footprints and boundaries. The tile database is available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
 
 ## Verification
 
