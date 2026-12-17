@@ -11,20 +11,6 @@ const downtownScene = {
   kind: 'city',
   origin: { lat: 49.2826, lng: -123.116, zoom: 15.7 },
 }
-function preferredScene() {
-  try {
-    return localStorage.getItem('sitewise-map-mode') === '2d'
-      ? null
-      : downtownScene
-  } catch {
-    return downtownScene
-  }
-}
-function rememberMode(mode) {
-  try {
-    localStorage.setItem('sitewise-map-mode', mode)
-  } catch {}
-}
 import { PlaceExplorer, usePlaceData } from './Places'
 import {
   changeView,
@@ -182,11 +168,16 @@ export function MapView({
     }
   }, [menu])
   const [zoom, setZoom] = useState(12.4)
-  const [scene, setScene] = useState(preferredScene)
+  // A manual switch applies only to the current page, including chat replays.
+  const [scene, setScene] = useState(() =>
+    new URLSearchParams(location.search).get('map') === '2d'
+      ? null
+      : downtownScene,
+  )
+  const prefer2D = useRef(scene === null)
   const city = scene?.kind === 'city'
   const [cityHit, setCityHit] = useState(null)
   const cityCamera = useRef(null)
-  const failed3D = useRef(false)
   const nav = useRef(null)
   const [history, setHistory] = useState({})
   const [wide, setWide] = useState(false)
@@ -260,7 +251,7 @@ export function MapView({
     setCityHit(null)
     setSearch(false)
     setMenu(false)
-    if (stayFlat === true) rememberMode('2d')
+    if (stayFlat === true) prefer2D.current = true
     const camera = cityCamera.current
     if (scene?.kind === 'city' && camera) {
       api.current.setView([camera.lat, camera.lng], camera.zoom + 1, {
@@ -274,8 +265,7 @@ export function MapView({
   }
   function openScene(kind, point, panorama = false, candidate) {
     if (kind === 'city' && !point) {
-      rememberMode('3d')
-      failed3D.current = false
+      prefer2D.current = false
     }
     const map = api.current
     nav.current.stop()
@@ -784,9 +774,9 @@ export function MapView({
   // resizing the workspace must respect the user's current pan and zoom.
   useEffect(() => {
     setScene((prev) => {
-      if (failed3D.current) return null
+      if (prefer2D.current) return null
       if (prev?.kind === 'city' && !prev.point) return prev
-      return preferredScene()
+      return downtownScene
     })
     setCityHit(null)
     setMeasure(false)
@@ -1428,7 +1418,7 @@ export function MapView({
         <React.Suspense
           fallback={
             <div className="city-scene">
-              <button className="float" onClick={closeScene}>
+              <button className="float" onClick={() => closeScene(true)}>
                 {t('Loading 3D… · Cancel')}
               </button>
             </div>
@@ -1442,7 +1432,7 @@ export function MapView({
             cameraRef={cityCamera}
             onSelect={selectSite}
             fallback={() => {
-              failed3D.current = true
+              prefer2D.current = true
               setScene(null)
             }}
             layersOpen={menu}

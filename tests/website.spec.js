@@ -2,11 +2,6 @@ import { test as base, expect } from '@playwright/test'
 const url = process.env.SITEWISE_TEST_URL || 'http://127.0.0.1:5173'
 const test = base.extend({ startMap: ['2d', { option: true }] })
 test.beforeEach(async ({ page, startMap }) => {
-  // Exercise the Leaflet interactions with the user's saved 2D preference.
-  if (startMap === '2d')
-    await page.addInitScript(() =>
-      localStorage.setItem('sitewise-map-mode', '2d'),
-    )
   if (startMap === 'fallback')
     await page.addInitScript(() => {
       const context = HTMLCanvasElement.prototype.getContext
@@ -107,7 +102,7 @@ test.beforeEach(async ({ page, startMap }) => {
       },
     })
   })
-  await page.goto(url)
+  await page.goto(startMap === '2d' ? new URL('?map=2d', url).href : url)
   await expect(page.locator('.welcome')).toBeVisible()
 })
 const ask = async (p, message) => {
@@ -2071,7 +2066,7 @@ test('cafe requirements expose assumed thresholds, units, activity and personali
 
 test.describe('default city scene', () => {
   test.use({ startMap: '3d' })
-  test('highlights buildings and parcels across searches and remembers an explicit 2D choice', async ({
+  test('highlights buildings and parcels and starts in 3D on reload despite an old 2D preference', async ({
     page: p,
   }) => {
     const scene = p.locator('.city-canvas')
@@ -2101,8 +2096,10 @@ test.describe('default city scene', () => {
     await expect(p.locator('.shape-label')).toHaveText('Selected parcel')
     await p.getByRole('button', { name: 'Back to 2D' }).click()
     await expect(scene).toHaveCount(0)
+    await p.evaluate(() => localStorage.setItem('sitewise-map-mode', '2d'))
     await p.reload()
-    await expect(p.getByLabel('Explore 3D buildings')).toBeVisible()
+    await expect(scene).toBeVisible()
+    await expect(scene).toHaveAttribute('data-highlight', 'lot')
   })
   test('mobile candidates, Arabic controls and layers remain accessible', async ({
     page: p,
