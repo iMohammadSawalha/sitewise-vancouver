@@ -336,7 +336,8 @@ aside {
 .question {
   width: fit-content;
   max-width: 85%;
-  margin-inline-start: auto;
+  margin-left: auto;
+  text-align: right;
   background: #efedff;
   color: #302953;
   font-size: 14.5px;
@@ -682,6 +683,46 @@ aside {
 .layers {
   inset-inline-end: 0;
   width: 258px;
+}
+.layer-search {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 4px 6px;
+  padding: 0 6px 0 10px;
+  height: 38px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fafafd;
+  color: var(--muted);
+  box-shadow: 0 0 0 5px white;
+}
+.layer-search:focus-within {
+  border-color: var(--accent);
+  background: white;
+}
+.layer-search input {
+  flex: 1;
+  min-width: 0;
+  outline: none;
+  border: none;
+  background: transparent;
+  font-size: 13px;
+}
+.layer-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.layer-search button {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+}
+.layer-search button:hover {
+  background: var(--tint);
+  color: var(--accent);
 }
 .layers .line button {
   font-size: 12px;
@@ -1601,6 +1642,17 @@ th {
 .turn + .turn {
   margin-top: 24px;
 }
+.turn .answer:dir(ltr) {
+  flex-direction: row-reverse;
+}
+.turn .activity > button:first-child {
+  display: flex;
+  margin-left: auto;
+}
+.turn .answer p,
+.turn .activity .summary-preview {
+  text-align: right;
+}
 .turn .answer p {
   white-space: pre-line;
 }
@@ -2406,7 +2458,7 @@ th {
     border-color 0.16s;
 }
 .turn .answer-action {
-  margin-inline-start: 40px;
+  margin-right: 40px;
   width: calc(100% - 40px);
 }
 .answer-action.action-competitor {
@@ -2455,7 +2507,8 @@ th {
   margin-top: 2px;
 }
 .turn .turn-actions {
-  margin-inline-start: 40px;
+  justify-content: right;
+  margin-right: 40px;
 }
 .answer-action + .turn-actions {
   margin-top: 7px;
@@ -2511,7 +2564,7 @@ th {
 @media (max-width: 430px), (min-width: 751px) and (max-width: 1100px) {
   .turn .answer-action,
   .turn .turn-actions {
-    margin-inline-start: 0;
+    margin-right: 0;
     width: 100%;
   }
 }

@@ -15,6 +15,7 @@ import { useOverlays, loadLayer } from './Overlays'
 import { Competitors, useCompetitors } from './Competitors'
 import { formatRadius } from './units.js'
 import { contextLayer, ContextLegend } from './Context'
+import { ar } from './ar.js'
 import { t, iso, num, useLanguage, inputDir } from './i18n.js'
 import React, {
   useEffect,
@@ -40,6 +41,27 @@ import {
 const City3D = React.lazy(() => import('./City3D'))
 const fmt = num
 const here = (s) => [s.lat, s.lon]
+const layerAliases = {
+  radius: 'radius نطاق مسافة',
+  streets: 'roads طرق شوارع',
+  stations: 'metro train skytrain محطات قطار مترو',
+  population: 'residents سكان',
+  buildings: 'مباني مبان',
+  businesses: 'shops stores محلات متاجر',
+  competitors: 'rivals منافسين منافسة',
+  parks: 'حديقة',
+  schools: 'مدرسة',
+  flow: 'heat map cars pedestrians bikes مرور سيارات مشاة دراجات',
+  traffic: 'counts cars pedestrians bikes مرور سيارات مشاة دراجات',
+}
+function normalizeSearch(value) {
+  return value
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\p{M}ـ]/gu, '')
+    .replace(/[٠-٩]/g, (digit) => '٠١٢٣٤٥٦٧٨٩'.indexOf(digit))
+}
+
 function CompetitionControls({ mode, selection, set, atLimit }) {
   const query = selection[0]
   const limitHint = atLimit
@@ -111,9 +133,14 @@ export function MapView({
     api = useRef(),
     show = useRef(),
     labels = useRef()
+  const [layerQuery, setLayerQuery] = useState('')
+  const layerInput = useRef(null)
   const [menu, setMenu] = useState(false),
     [query, setQuery] = useState(''),
     [search, setSearch] = useState(false)
+  useEffect(() => {
+    if (!menu) setLayerQuery('')
+  }, [menu])
   const [zoom, setZoom] = useState(12)
   const [scene, setScene] = useState(null)
   // Restore the original camera only on explicit exit. A new chat result
@@ -215,7 +242,6 @@ export function MapView({
   const filtered = new Set(
     view.places?.map((q) => fullLayers[q.kind]).filter(Boolean),
   )
-  const expandable = [...filtered].filter((key) => key !== 'competitors')
   const [placeRevision, reframePlaces] = useState(0)
   const waiting = useRef(true)
   const canFit = useRef(false)
@@ -274,6 +300,40 @@ export function MapView({
   const radius = focus
     ? (focus.radius ?? meta.defaults.radius)
     : (analysis?.config.radius ?? meta.defaults.radius)
+  const terms = normalizeSearch(layerQuery).trim().split(/\s+/)
+  const matchesLayer = (key, extra = '') => {
+    if (!terms[0]) return true
+    const label = layers[key][0]
+    const text = normalizeSearch(
+      [
+        key,
+        label,
+        ar[label],
+        layerAliases[key],
+        key === 'radius' ? formatRadius(radius) : '',
+        extra,
+      ].join(' '),
+    )
+    return terms.every((term) => text.includes(term))
+  }
+  const showCompetition =
+    results.length > 0 &&
+    (!focus || (focusedRank > 0 && !picked)) &&
+    matchesLayer('competitors')
+  const visibleLayers = Object.entries(layers).filter(
+    ([key]) =>
+      key !== 'competitors' &&
+      (key !== 'buildings' || results.length) &&
+      matchesLayer(key),
+  )
+  const expandable = [...filtered].filter(
+    (key) => key !== 'competitors' && matchesLayer(key),
+  )
+  const scopedLayers = results.length
+    ? bufferLayers.filter(
+        (key) => shown.includes(key) && matchesLayer(key, 'buffer نطاق'),
+      )
+    : []
   const placeData = usePlaceData(view, analysis, focus)
   const specific =
     !!view.places?.length && (!focus || (focusedRank > 0 && !picked))
@@ -717,39 +777,60 @@ export function MapView({
                   {t('Reset')}
                 </button>
               </div>
-              {(!focus || (focusedRank > 0 && !picked)) &&
-                results.length > 0 && <CompetitionControls {...competition} />}
-              {Object.entries(layers)
-                .filter(
-                  ([key]) =>
-                    key !== 'competitors' &&
-                    (key !== 'buildings' || results.length),
-                )
-                .map(([key, [label, color]]) => (
+              <div className="layer-search">
+                <Search size={16} />
+                <input
+                  ref={layerInput}
+                  type="search"
+                  aria-label={t('Search layers')}
+                  placeholder={t('Search layers')}
+                  dir={inputDir(layerQuery)}
+                  value={layerQuery}
+                  onChange={(event) => setLayerQuery(event.target.value)}
+                />
+                {layerQuery && (
                   <button
-                    key={key}
-                    aria-pressed={shown.includes(key) || filtered.has(key)}
-                    onClick={() => toggle(key)}
+                    aria-label={t('Clear layer search')}
+                    onClick={() => {
+                      setLayerQuery('')
+                      layerInput.current.focus()
+                    }}
                   >
-                    <i style={{ background: color }} />
-                    {key === 'radius'
-                      ? t('{radius} radius', { radius: formatRadius(radius) })
-                      : t(label)}
-                    {filtered.has(key) ? ' · ' + t('Selection') : ''}
-                    <span
-                      className={
-                        'tick ' +
-                        (shown.includes(key) || filtered.has(key)
-                          ? 'checked'
-                          : '')
-                      }
-                    >
-                      {(shown.includes(key) || filtered.has(key)) && (
-                        <Check size={12} />
-                      )}
-                    </span>
+                    <X size={15} />
                   </button>
-                ))}
+                )}
+              </div>
+              {!showCompetition &&
+                !visibleLayers.length &&
+                !scopedLayers.length && (
+                  <p role="status">{t('No matching layers')}</p>
+                )}
+              {showCompetition && <CompetitionControls {...competition} />}
+              {visibleLayers.map(([key, [label, color]]) => (
+                <button
+                  key={key}
+                  aria-pressed={shown.includes(key) || filtered.has(key)}
+                  onClick={() => toggle(key)}
+                >
+                  <i style={{ background: color }} />
+                  {key === 'radius'
+                    ? t('{radius} radius', { radius: formatRadius(radius) })
+                    : t(label)}
+                  {filtered.has(key) ? ' · ' + t('Selection') : ''}
+                  <span
+                    className={
+                      'tick ' +
+                      (shown.includes(key) || filtered.has(key)
+                        ? 'checked'
+                        : '')
+                    }
+                  >
+                    {(shown.includes(key) || filtered.has(key)) && (
+                      <Check size={12} />
+                    )}
+                  </span>
+                </button>
+              ))}
               {expandable.length > 0 && (
                 <>
                   <small>{t('EXPAND SELECTION')}</small>
@@ -765,57 +846,53 @@ export function MapView({
                   ))}
                 </>
               )}
-              {!!results.length &&
-                bufferLayers.some((key) => shown.includes(key)) && (
-                  <>
-                    <small>
-                      {t('LIMIT TO {radius} BUFFERS', {
-                        radius: formatRadius(radius),
+              {scopedLayers.length > 0 && (
+                <>
+                  <small>
+                    {t('LIMIT TO {radius} BUFFERS', {
+                      radius: formatRadius(radius),
+                    })}
+                  </small>
+                  {scopedLayers.map((key) => (
+                    <button
+                      key={key}
+                      aria-pressed={view.within.includes(key)}
+                      onClick={() =>
+                        setView(
+                          changeView(
+                            view,
+                            view.within.includes(key)
+                              ? { show: [key] }
+                              : { within: [key] },
+                          ),
+                        )
+                      }
+                    >
+                      {t('{layer} in buffer', {
+                        layer:
+                          key === 'stations'
+                            ? t('Stations')
+                            : t(layers[key][0]),
                       })}
-                    </small>
-                    {bufferLayers
-                      .filter((key) => shown.includes(key))
-                      .map((key) => (
-                        <button
-                          key={key}
-                          aria-pressed={view.within.includes(key)}
-                          onClick={() =>
-                            setView(
-                              changeView(
-                                view,
-                                view.within.includes(key)
-                                  ? { show: [key] }
-                                  : { within: [key] },
-                              ),
-                            )
-                          }
-                        >
-                          {t('{layer} in buffer', {
-                            layer:
-                              key === 'stations'
-                                ? t('Stations')
-                                : t(layers[key][0]),
-                          })}
-                          <span
-                            className={
-                              'tick ' +
-                              (view.within.includes(key) ? 'checked' : '')
-                            }
-                          >
-                            {view.within.includes(key) && <Check size={12} />}
-                          </span>
-                        </button>
-                      ))}
-                  </>
-                )}
-              {shown.includes('population') && (
+                      <span
+                        className={
+                          'tick ' + (view.within.includes(key) ? 'checked' : '')
+                        }
+                      >
+                        {view.within.includes(key) && <Check size={12} />}
+                      </span>
+                    </button>
+                  ))}
+                </>
+              )}
+              {shown.includes('population') && matchesLayer('population') && (
                 <p>
                   {t('Residents/km² · Light to dark')}
                   <br />
                   {t('Under 6k · 6–12k · Over 12k')}
                 </p>
               )}
-              {shown.includes('zoning') && (
+              {shown.includes('zoning') && matchesLayer('zoning') && (
                 <p>
                   {t(
                     'Purple marks the four reviewed districts. Grey needs review.',

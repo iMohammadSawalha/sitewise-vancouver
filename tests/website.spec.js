@@ -1415,3 +1415,71 @@ test('the place editor keeps its category and criteria across a language switch'
   ])
   await expect(p.locator('.place-hits button').first()).toBeVisible()
 })
+
+test('layer search filters controls in either language without changing the map', async ({
+  page: p,
+}) => {
+  await ask(p, 'Broadway coffee comparison')
+  await p.locator('.layer-button').click()
+  const input = p.getByRole('searchbox', { name: 'Search layers' })
+  const panel = p.locator('.layers')
+  await input.fill('حَدائق')
+  const parks = panel.getByRole('button', { name: 'Parks', exact: true })
+  await parks.click()
+  await expect(parks).toHaveAttribute('aria-pressed', 'true')
+  await expect(panel.locator('.competitor-layer')).toHaveCount(0)
+  await input.fill('traffic heat')
+  await expect(panel.locator('> button')).toHaveText(['Traffic heatmap'])
+  await input.fill('competitor')
+  await expect(panel.locator('.competitor-layer')).toBeVisible()
+  await input.fill('xyzabc')
+  await expect(panel.getByRole('status')).toHaveText('No matching layers')
+  await panel.getByLabel('Clear layer search').click()
+  await expect(input).toBeFocused()
+  await expect(parks).toHaveAttribute('aria-pressed', 'true')
+  await input.fill('roads')
+  await expect(panel.locator('> button')).toHaveText(['Public streets'])
+  await input.press('Escape')
+  await toArabic(p)
+  await p.locator('.layer-button').click()
+  const arabic = p.getByRole('searchbox', { name: 'ابحث عن طبقة' })
+  await expect(arabic).toHaveValue('')
+  await arabic.fill('parks')
+  await expect(
+    panel.getByRole('button', { name: 'الحدائق', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('chat messages and replies sit on the right in both languages', async ({
+  page: p,
+}) => {
+  await ask(p, 'Find a coffee shop')
+  async function checkTurn() {
+    const turn = p.locator('.turn').last()
+    await expect(turn.locator('.answer-body > div > p').last()).toHaveCSS(
+      'text-align',
+      'right',
+    )
+    await expect(turn.locator('.question')).toHaveCSS('text-align', 'right')
+    const right = async (locator) =>
+      locator.evaluate((el) => el.getBoundingClientRect().right)
+    for (const selector of ['.question', '.spark']) {
+      expect(await right(turn.locator(selector))).toBeCloseTo(
+        await right(turn),
+        0,
+      )
+    }
+  }
+  await checkTurn()
+  await p.setViewportSize({ width: 360, height: 800 })
+  await toArabic(p)
+  await checkTurn()
+  const input = p.getByLabel('اسأل Sitewise')
+  await input.fill('بدي كوفي للإيجار')
+  await input.press('Enter')
+  await expect(p.locator('.pending')).toHaveCount(0)
+  await checkTurn()
+  await p.locator('.mobile-switch').click()
+  await p.locator('.layer-button').click()
+  await expect(p.locator('.layer-search')).toBeInViewport({ ratio: 1 })
+})
