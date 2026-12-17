@@ -15,8 +15,13 @@ import { pipeline } from 'node:stream/promises'
 import { resolve, extname } from 'node:path'
 import { z } from 'zod'
 import { connect, metadata } from './tools.js'
-import { schema } from './analysis.js'
-import { draftSchema, rankingInputs, missingFields } from './search.js'
+import { schema, auditSearch } from './analysis.js'
+import {
+  rankingSchema,
+  draftSchema,
+  rankingInputs,
+  missingFields,
+} from './search.js'
 import { createChatAccess } from './chatAccess.js'
 import { createChatLimits } from './chatLimits.js'
 import { agent } from './chat.js'
@@ -155,6 +160,7 @@ async function serve(req, res) {
   if (
     (path === '/api/search' ||
       path === '/api/access' ||
+      path === '/api/audit' ||
       path === '/api/explore') &&
     req.method === 'POST'
   ) {
@@ -179,6 +185,10 @@ async function serve(req, res) {
         if (body.length > limit)
           return json({ error: 'Message too large.' }, 413)
       }
+      if (path === '/api/audit')
+        return json(
+          auditSearch(z.object(rankingSchema).parse(JSON.parse(body))),
+        )
       if (path === '/api/explore')
         return json(exploreMap(exploreSchema.parse(JSON.parse(body))))
       if (path === '/api/access') {

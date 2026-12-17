@@ -13,11 +13,12 @@ import {
   Workflow,
   X,
 } from 'lucide-react'
-import { t, num } from './i18n'
-import { formatRadius } from './units'
+import { t } from './i18n'
+import { SearchAudit } from './Audit'
 import './workflow.css'
 
 const colors = {
+  excluded: ['#fff0e8', '#de8c71', '#913e28', 'Excluded sites'],
   input: ['#e0f1ff', '#6ca8df', '#164d83', 'Input data'],
   operation: ['#fff3c9', '#deb149', '#73470b', 'Operation'],
   output: ['#dcf7e9', '#56b994', '#105e48', 'Output data'],
@@ -283,8 +284,8 @@ function Diagram({ graph, large, expand, selected, select }) {
     </>
   )
 }
-function Card({ graph, executed = false, history }) {
-  const [open, setOpen] = useState(!history && !executed)
+function Card({ graph, executed = false, history, expanded = false }) {
+  const [open, setOpen] = useState(expanded || (!history && !executed))
   const [large, setLarge] = useState(false)
   const [selected, select] = useState(null)
   const dialog = useRef(null)
@@ -326,47 +327,7 @@ function Card({ graph, executed = false, history }) {
     </div>
   )
 }
-function searchGraph(turn) {
-  const { business, radius, area } = turn.trace.findLast(
-    (s) => s.name === 'rank_sites' && !s.error && !s.running,
-  ).args
-  const { total, eligible, results, orderBy } = turn.analysis
-  return {
-    title: t('View workflow') + ' · ' + t(business),
-    nodes: [
-      {
-        kind: 'input',
-        label: t('{n} study sites', { n: num(total) }),
-        detail: t(business) + ' · ' + t(area),
-        from: [],
-      },
-      {
-        kind: 'operation',
-        label: t('Measure and filter'),
-        detail:
-          t('Buffer · {radius}', { radius: formatRadius(radius) }) +
-          ' · ' +
-          t('Matching sites · {n}', { n: num(eligible) }),
-        from: [1],
-      },
-      {
-        kind: 'operation',
-        label: t('Rank and shortlist'),
-        detail: t('Order · {order}', { order: t(orderBy) }),
-        from: [2],
-      },
-      {
-        kind: 'output',
-        label: t('{n} sites shown', { n: num(results.length) }),
-        detail:
-          results.map((s) => s.address).join(' · ') ||
-          t('Matching sites · {n}', { n: 0 }),
-        from: [3],
-      },
-    ],
-  }
-}
-export function Workflows({ turn, history }) {
+export function Workflows({ turn, history, analyst }) {
   const ranked =
     turn.analysis &&
     turn.trace.some((s) => s.name === 'rank_sites' && !s.error && !s.running)
@@ -377,7 +338,7 @@ export function Workflows({ turn, history }) {
           <Card key={i} graph={s.output} history={history} />
         ) : null,
       )}
-      {ranked && <Card graph={searchGraph(turn)} executed />}
+      {ranked && analyst && <SearchAudit turn={turn} Card={Card} />}
     </>
   )
 }

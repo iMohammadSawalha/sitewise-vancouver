@@ -27,6 +27,7 @@ test.beforeEach(async ({ page }) => {
         ],
       },
       'Find a coffee shop': { business: 'Coffee shop' },
+      'No sites': { business: 'Coffee shop', minResidents: 10000000 },
       'Broadway coffee comparison': {
         business: 'Coffee shop',
         limit: 2,
@@ -1917,8 +1918,76 @@ test('workflow diagram for a completed search uses its measured results', async 
   page: p,
 }) => {
   await ask(p, 'Broadway coffee comparison')
+  await expect(p.locator('.audit-card')).toHaveCount(0)
+  await p.getByRole('button', { name: 'GIS analyst' }).click()
   await p.getByRole('button', { name: /View workflow/ }).click()
-  await p.getByRole('button', { name: /2\. Measure and filter/ }).click()
-  await expect(p.locator('.wf-info')).toContainText('2 km')
-  await expect(p.locator('.wf-scroll')).toContainText('2 sites shown')
+  const audit = p.locator('.audit')
+  await expect(audit.locator('.audit-stats')).toContainText('2Shown')
+  await audit.getByRole('button', { name: 'QGIS methods' }).click()
+  await expect(audit).toContainText('native:reprojectlayer')
+  await expect(audit).toContainText('populationAt()')
+  await audit.getByRole('button', { name: 'Workflow diagram' }).click()
+  await expect(audit.locator('.wf-scroll')).toContainText('2 km')
+  await expect(audit.locator('.wf-scroll')).toContainText('2 sites shown')
+  await audit.getByRole('button', { name: 'Score breakdown' }).click()
+  await expect(audit).toContainText('Σ')
+  await audit.getByRole('button', { name: 'Site decisions' }).click()
+  await audit.getByLabel('Decision', { exact: true }).selectOption('shown')
+  await expect(audit.locator('details')).toHaveCount(2)
+  const file = p.waitForEvent('download')
+  await audit.getByRole('button', { name: 'CSV' }).click()
+  expect((await file).suggestedFilename()).toBe('sitewise-decisions.csv')
+  await p.keyboard.press('Escape')
+  await expect(audit).toHaveCount(0)
+})
+test('analyst can trace a gym exclusion and distinguish weighted preferences', async ({
+  page: p,
+}) => {
+  await ask(p, 'Where can I build a 300 m² gym?')
+  await ask(
+    p,
+    'it should be away from residential buildings and maybe on main roads',
+  )
+  await p.getByRole('button', { name: 'GIS analyst' }).click()
+  await p.locator('.audit-card>button').last().click()
+  const audit = p.locator('.audit')
+  await expect(audit).toContainText('main road near × 0.5')
+  await audit.getByRole('button', { name: /Floor capacity/ }).click()
+  await expect(audit.getByLabel('Decision', { exact: true })).toHaveValue(
+    'floor',
+  )
+  await audit.locator('summary').first().click()
+  await expect(audit.locator('details[open]')).toContainText('Observed')
+  await audit.getByRole('button', { name: 'Score breakdown' }).click()
+  await expect(audit).toContainText('Passed rules')
+  await expect(audit).toContainText('Preference calculation')
+  await expect(audit).toContainText('Blended rank score')
+  await p.setViewportSize({ width: 360, height: 800 })
+  expect(await audit.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  )
+  await p.keyboard.press('Escape')
+  await p.locator('.audit-card>button').first().click()
+  await expect(audit).toContainText('Filter sequence')
+  await expect(audit).not.toContainText('main road near')
+})
+test('analyst can inspect a zero-result search on an Arabic phone', async ({
+  page: p,
+}) => {
+  await ask(p, 'No sites')
+  await p.getByRole('button', { name: 'GIS analyst' }).click()
+  await toArabic(p)
+  await p.setViewportSize({ width: 360, height: 800 })
+  await p.locator('.audit-card>button').click()
+  const audit = p.locator('.audit')
+  await expect(audit).toContainText('تسلسل التصفية')
+  await audit.getByRole('button', { name: 'تفاصيل الدرجات' }).click()
+  await expect(audit).toContainText('لا توجد مواقع مختارة')
+  await audit.getByRole('button', { name: 'قرارات المواقع' }).click()
+  await expect(audit.locator('summary').first()).toBeVisible()
+  expect(
+    await audit
+      .locator('.audit-body')
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true)
 })

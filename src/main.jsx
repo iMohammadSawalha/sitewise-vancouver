@@ -709,7 +709,7 @@ function App({ meta }) {
                 {turns.map((turn) => (
                   <Turn
                     key={turn.id}
-                    {...{ turn, restore, inspect }}
+                    {...{ turn, restore, inspect, analyst }}
                     live={turn === pending}
                     disabled={busy}
                   />
@@ -1259,7 +1259,7 @@ function App({ meta }) {
           )}
           {modal === 'history' && (
             <HistoryList
-              {...{ journal, restore, unavailable }}
+              {...{ journal, restore, unavailable, analyst }}
               clear={() => resetSearch(true)}
               disabled={busy}
             />

@@ -14,6 +14,7 @@ import {
   sites,
   counts,
   analyze,
+  auditSearch,
   defaults as baseDefaults,
   areas,
 } from '../server/analysis.js'
@@ -1363,4 +1364,72 @@ test('a rendered diagram completes a chat even when the model supplies no prose'
   assert.equal((await draw()).reply, '')
   graph.nodes[1].from = [2]
   await assert.rejects(draw, /No answer/)
+})
+
+test('audit reconciles first failures, ranking, grouping, spacing and pages without changing results', () => {
+  const config = {
+    ...baseDefaults,
+    business: 'Gym',
+    mode: 'build',
+    floor: 300,
+    separation: 350,
+    limit: 12,
+    offset: 5,
+    distinct: 'street',
+    distances: [
+      { target: 'residential building', relation: 'at least', metres: 10 },
+      { target: 'main road', relation: 'near', secondary: true },
+    ],
+    criteria: [
+      { metric: 'people', min: 1500, prefer: 'more' },
+      { metric: 'shops', min: 30 },
+    ],
+  }
+  const original = analyze(config)
+  const { analysis: a, rows } = auditSearch(config)
+  assert.equal(rows.length, a.total)
+  assert.equal(new Set(rows.map((r) => r.id)).size, a.total)
+  assert.deepEqual(
+    a.results.map(({ points, preferenceDetails, proximity, ...rest }) => ({
+      ...rest,
+      proximity: proximity.map(({ exactMetres, ...hit }) => hit),
+    })),
+    original.results,
+  )
+  assert.deepEqual(
+    rows.filter((r) => r.reason === 'shown').map((r) => r.id),
+    original.results.map((s) => s.id),
+  )
+  for (const [key, n] of Object.entries(original.excluded))
+    assert.equal(rows.filter((r) => r.reason === key).length, n)
+  for (const key of [
+    'previous',
+    'shown',
+    'next',
+    'unexamined',
+    'group',
+    'spacing',
+    'criteria',
+    'proximity',
+    'floor',
+  ])
+    assert.ok(
+      rows.some((r) => r.reason === key),
+      key,
+    )
+  for (const r of rows) {
+    if (r.reason === 'proximity') assert.ok(r.value < 10)
+    if (r.reason === 'spacing') assert.ok(r.value < 350 && r.feature)
+    if (r.reason === 'criteria')
+      assert.ok(r.value < config.criteria[r.index].min)
+  }
+  for (const s of a.results) {
+    const row = rows.find((r) => r.id === s.id)
+    assert.equal(Math.round(s.points.reduce((x, y) => x + y, 0)), s.score)
+    assert.ok(
+      Math.abs(
+        s.preferenceDetails.reduce((x, y) => x + y.points, 0) - row.preference,
+      ) < 1e-8,
+    )
+  }
 })

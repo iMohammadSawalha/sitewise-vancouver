@@ -89,7 +89,7 @@ export function compileCriteria(config, stores, b, sites) {
       c.metric === 'count'
         ? countMeasure(c, config.radius, stores, b, sites)
         : null
-    return (result) => {
+    return (result, record) => {
       const n = count
         ? count(result)
         : c.metric === 'traffic'
@@ -101,6 +101,7 @@ export function compileCriteria(config, stores, b, sites) {
                 ? null
                 : result.lot * result.rule.fsr
               : result[c.metric]
+      record?.(n)
       if (!Number.isFinite(n) || n < (c.min ?? 0) || n > (c.max ?? Infinity))
         return false
       ;(result.measures ??= []).push({

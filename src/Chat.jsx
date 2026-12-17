@@ -351,7 +351,7 @@ function ResultsLink({ turn, restore, disabled }) {
   )
 }
 
-export function Turn({ turn, live, restore, inspect, disabled }) {
+export function Turn({ turn, live, restore, inspect, disabled, analyst }) {
   return (
     <section className={'turn' + (live ? ' pending' : '')}>
       {turn.question ? (
@@ -379,7 +379,7 @@ export function Turn({ turn, live, restore, inspect, disabled }) {
           )}
         </div>
       </div>
-      <Workflows turn={turn} />
+      <Workflows analyst={analyst} turn={turn} />
       {!live && <ResultsLink {...{ turn, restore, disabled }} />}
     </section>
   )
@@ -387,6 +387,7 @@ export function Turn({ turn, live, restore, inspect, disabled }) {
 
 export function HistoryList({
   journal,
+  analyst,
   restore,
   clear,
   disabled,
@@ -481,7 +482,7 @@ export function HistoryList({
               />
             </div>
           )}
-          <Workflows turn={turn} history />
+          <Workflows analyst={analyst} turn={turn} history />
           <ResultsLink {...{ turn, restore, disabled }} />
         </section>
       ))}

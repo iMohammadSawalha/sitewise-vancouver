@@ -397,7 +397,7 @@ function nearestRival(site, b) {
     cache.set(site.id, nearestShop(site.id, rivalsFor(b)))
   return cache.get(site.id)
 }
-export function score(site, b, config) {
+export function score(site, b, config, explain = false) {
   const { nearby: baseline, ...info } = site
   const radius = config.radius ?? defaults.radius
   const people = radius === 500 ? site.people : populationAt(site.id, radius)
@@ -438,12 +438,15 @@ export function score(site, b, config) {
     nearestRival: nearest ? stores.get(nearest.id)[1] : null,
     nearestRivalMetres: nearest ? Math.round(nearest.metres) : null,
     examples: rivals.slice(0, 6).map((id) => stores.get(id)[1]),
+    ...(explain && {
+      points: components.map((n, i) => (n * weights[i]) / 100),
+    }),
     components: components.map(Math.round),
     weights: weights.map((n) => Math.round(n * 10) / 10),
   }
 }
 // Midranks give equally distant sites identical credit, including sites inside a polygon.
-function preferenceRanks(eligible, preferences) {
+function preferenceRanks(eligible, preferences, explain) {
   const total = preferences.reduce((sum, { weight }) => sum + weight, 0)
   for (const { distance, weight, far } of preferences) {
     const sorted = [...eligible].sort((a, b) => distance(a) - distance(b))
@@ -453,13 +456,36 @@ function preferenceRanks(eligible, preferences) {
         j++
       const percentile =
         sorted.length === 1 ? 0.5 : (i + j - 1) / 2 / (sorted.length - 1)
-      for (let k = i; k < j; k++)
-        sorted[k].preference +=
-          (weight * (far ? percentile : 1 - percentile)) / total
+      const credit = (weight * (far ? percentile : 1 - percentile)) / total
+      for (let k = i; k < j; k++) {
+        sorted[k].preference += credit
+        if (explain) {
+          const result = sorted[k].result
+          ;(result.preferenceDetails ??= []).push({
+            value: distance(sorted[k]),
+            percentile: percentile * 100,
+            points: 100 * credit,
+            weight: (100 * weight) / total,
+          })
+        }
+      }
     }
   }
 }
-export function analyze(config) {
+// A replay collects one terminal decision per site without putting thousands
+// of records into the chat context or localStorage.
+export function auditSearch(config) {
+  const rows = []
+  const analysis = analyze(config, rows)
+  return {
+    analysis,
+    rows,
+    counts,
+    pattern: profileFor(config.business).pattern,
+    baseWeights: profileFor(config.business).weights,
+  }
+}
+export function analyze(config, rows) {
   const b = profileFor(config.business)
   const excluded = {
     area: 0,
@@ -503,6 +529,22 @@ export function analyze(config) {
         })
     })
   const share = config.preferenceShare ?? 75
+  function record(s, reason, detail) {
+    rows.push({
+      id: s.id,
+      address: pretty(s.address),
+      zone: s.zone,
+      area: s.area,
+      x: s.x,
+      y: s.y,
+      reason,
+      ...detail,
+    })
+  }
+  function reject(s, reason, value, index, feature) {
+    excluded[reason]++
+    if (rows) record(s, reason, { value, index, feature })
+  }
   const eligible = []
   for (const s of sites) {
     if (config.mode !== 'all' && s.mode !== config.mode) continue
@@ -515,27 +557,31 @@ export function analyze(config) {
           s.lat < config.bounds.south ||
           s.lat > config.bounds.north))
     )
-      excluded.area++
+      reject(
+        s,
+        'area',
+        config.bounds ? [s.area, s.lon, s.lat].join(' · ') : s.area,
+      )
     else if (
       (config.zoning !== 'All districts' && r.status === 'Needs review') ||
       (config.zoning === 'Outright only' && r.status !== 'Outright use')
     )
-      excluded.zoning++
+      reject(s, 'zoning', r.status)
     else if (
       s.mode === 'build' &&
       config.height != null &&
       config.height > r.height
     )
-      excluded.height++
+      reject(s, 'height', r.height)
     else if (
       s.mode === 'build' &&
       config.floor != null &&
       config.floor > s.lot * r.fsr
     )
-      excluded.floor++
+      reject(s, 'floor', s.lot * r.fsr)
     else if (config.maxTransit && s.transit > config.maxTransit)
-      excluded.transit++
-    else if (s.school < config.minSchool) excluded.school++
+      reject(s, 'transit', s.transit)
+    else if (s.school < config.minSchool) reject(s, 'school', s.school)
     else {
       const proximity = []
       for (const { rule, measure } of checks) {
@@ -545,30 +591,59 @@ export function analyze(config) {
           (rule.relation === 'within'
             ? hit.metres > rule.metres
             : hit.metres < rule.metres)
-        )
+        ) {
+          reject(
+            s,
+            'proximity',
+            hit.metres,
+            proximity.length,
+            hit.osm ?? hit.name,
+          )
           break
+        }
         proximity.push({
           ...hit,
+          ...(rows && { exactMetres: hit.metres }),
           target: rule.target === 'place' ? rule.category : rule.target,
           relation: rule.relation,
           metres: Math.round(hit.metres),
         })
       }
-      if (proximity.length !== checks.length) excluded.proximity++
-      else {
-        const result = score(s, b, config)
-        if (!criteria.every((test) => test(result))) excluded.criteria++
-        else if (result.people < config.minResidents) excluded.residents++
-        else if (result.shops < config.minShops) excluded.storefronts++
+      if (proximity.length === checks.length) {
+        const result = score(s, b, config, !!rows)
+        let observed
+        const failed = criteria.findIndex(
+          (test) =>
+            !test(
+              result,
+              rows
+                ? (value) => {
+                    observed = value
+                  }
+                : undefined,
+            ),
+        )
+        if (failed >= 0) {
+          const rule = config.criteria[failed]
+          reject(
+            s,
+            'criteria',
+            rule.values ? result[rule.metric] : observed,
+            failed,
+          )
+        } else if (result.people < config.minResidents)
+          reject(s, 'residents', result.people)
+        else if (result.shops < config.minShops)
+          reject(s, 'storefronts', result.shops)
         else if (
           config.maxRivals != null &&
           result.competition > config.maxRivals
         )
-          excluded.rivals++
+          reject(s, 'rivals', result.competition)
         else if (trafficActive(config) && !result.flow)
-          excluded.trafficMissing++
+          reject(s, 'trafficMissing', null)
         else if (config.minTraffic > 0 && result.flow.value < config.minTraffic)
-          excluded.trafficMinimum++
+          reject(s, 'trafficMinimum', result.flow.value)
         else {
           if (proximity.length) result.proximity = proximity
           eligible.push({ s, result, preference: 0 })
@@ -576,7 +651,7 @@ export function analyze(config) {
       }
     }
   }
-  if (preferences.length) preferenceRanks(eligible, preferences)
+  if (preferences.length) preferenceRanks(eligible, preferences, !!rows)
   const byDistance =
     config.orderBy === 'Farthest from competitors' && rivalsFor(b).size > 0
   eligible.sort((left, right) => {
@@ -602,28 +677,78 @@ export function analyze(config) {
     )
   })
   const selected = []
-  const positions = new Set()
+  const positions = new Map()
   const offset = config.offset ?? 0
-  for (const c of eligible) {
+  const end = offset + config.limit
+  for (const [index, c] of eligible.entries()) {
+    const { s, result } = c
+    const evidence = rows && {
+      rank: index + 1,
+      score: result.score,
+      ...(preferences.length && {
+        preference: c.preference * 100,
+        combined: share * c.preference + (1 - share / 100) * result.score,
+      }),
+      people: result.people,
+      shops: result.shops,
+      competition: result.competition,
+      transit: s.transit,
+      traffic: result.flow?.value,
+      rival: result.nearestRivalMetres,
+      distances: result.proximity?.map((p) => p.exactMetres),
+      measures: result.measures?.map((m) => m.value),
+    }
+    // The production search stops after finding one extra result for "next".
+    // Later matches have a rank, but grouping and spacing were never evaluated.
+    if (selected.length > end) {
+      if (!rows) break
+      record(s, 'unexamined', evidence)
+      continue
+    }
     const position =
       config.distinct === 'address'
-        ? c.result.address
+        ? result.address
         : config.distinct === 'neighbourhood'
-          ? c.s.area
+          ? s.area
           : config.distinct === 'street'
-            ? c.result.address.replace(/^\d+\s+/, '')
-            : c.s.lat + ',' + c.s.lon
-    if (positions.has(position)) continue
-    if (
-      !config.separation ||
-      selected.every(
-        ({ s }) => Math.hypot(c.s.x - s.x, c.s.y - s.y) >= config.separation,
-      )
-    ) {
-      selected.push(c)
-      positions.add(position)
+            ? result.address.replace(/^\d+\s+/, '')
+            : s.lat + ',' + s.lon
+    if (positions.has(position)) {
+      if (rows)
+        record(s, 'group', {
+          ...evidence,
+          feature: positions.get(position),
+          value: position,
+        })
+      continue
     }
-    if (selected.length === offset + config.limit + 1) break
+    const conflict =
+      config.separation &&
+      selected.find(
+        ({ s: other }) =>
+          Math.hypot(s.x - other.x, s.y - other.y) < config.separation,
+      )
+    if (conflict) {
+      if (rows)
+        record(s, 'spacing', {
+          ...evidence,
+          feature: conflict.s.id,
+          value: Math.hypot(s.x - conflict.s.x, s.y - conflict.s.y),
+        })
+      continue
+    }
+    if (rows)
+      record(
+        s,
+        selected.length < offset
+          ? 'previous'
+          : selected.length === end
+            ? 'next'
+            : 'shown',
+        { ...evidence, position: selected.length + 1 },
+      )
+    selected.push(c)
+    positions.set(position, s.id)
   }
   return {
     config,

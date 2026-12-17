@@ -12,6 +12,7 @@ const plural = (zero, one, two, few, many, other) => ({
 })
 
 export const ar = {
+  'Excluded sites': 'المواقع المستبعدة',
   'Drawing workflow': 'جارٍ رسم المخطط',
   'Workflow drawn': 'تم رسم المخطط',
   'Workflow diagram': 'مخطط سير العمل',
