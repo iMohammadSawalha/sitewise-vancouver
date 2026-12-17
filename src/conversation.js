@@ -292,7 +292,13 @@ export function useConversation(defaults) {
           },
     )
   }
-  async function send(c, message = '', viewport, files = []) {
+  async function send(
+    c,
+    message = '',
+    viewport,
+    files = [],
+    { audience, mapContext } = {},
+  ) {
     if (!message && !analysis && !c.business) {
       setInitial(c)
       return
@@ -310,6 +316,8 @@ export function useConversation(defaults) {
       id,
       parent: current?.id,
       question: message,
+      ...(message &&
+        mapContext?.selected && { reference: mapContext.selected }),
       ...(files.length && {
         files: files.map(({ name }) => ({ name })),
       }),
@@ -336,7 +344,12 @@ export function useConversation(defaults) {
         .filter((t) => t.question)
         .slice(-4)
         .flatMap((t) => [
-          { role: 'user', content: t.question },
+          {
+            role: 'user',
+            content: t.reference
+              ? JSON.stringify({ selected: t.reference, question: t.question })
+              : t.question,
+          },
           { role: 'assistant', content: answerContext(t) },
         ])
       const response = await fetch('/api/search', {
@@ -349,6 +362,7 @@ export function useConversation(defaults) {
         body: JSON.stringify({
           config: c,
           viewport,
+          ...(message && { audience, mapContext }),
           ...(files.length && {
             attachments: files.map(({ name, data }) => ({ name, data })),
           }),

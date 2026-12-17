@@ -1,3 +1,4 @@
+import { askButton, mapReference } from './mapChat'
 import { useEffect, useRef } from 'react'
 import { Popup, LngLatBounds } from 'maplibre-gl'
 import { layers } from '../shared/map'
@@ -313,11 +314,11 @@ function fit(map, box, maxZoom = 16) {
     duration: 500,
   })
 }
-function inspect(map, pos, items) {
+function inspect(map, pos, items, ask) {
   const root = document.createElement('div')
   root.className = 'city-feature'
   const seen = new Set()
-  for (const { label, url } of items) {
+  for (const { label, url, location } of items) {
     if (!label || seen.has(label)) continue
     seen.add(label)
     const el = document.createElement('div')
@@ -331,6 +332,9 @@ function inspect(map, pos, items) {
       a.textContent = t('Traffic study ↗')
       el.append(a)
     }
+    const selection = mapReference(label, location ?? pos)
+    if (seen.size === 1) ask(selection)
+    el.append(askButton(selection, ask))
     root.append(el)
   }
   if (seen.size)
@@ -402,8 +406,12 @@ export function useCityLayers(map, data, sites, active, chosen, lang, choose) {
       if (menu || search) return true
       const items = map
         .queryRenderedFeatures(e.point, { layers: ids })
-        .map((f) => f.properties)
-      popup.current = inspect(map, e.lngLat, items)
+        .map((f) => {
+          if (f.geometry.type !== 'Point') return f.properties
+          const [lon, lat] = f.geometry.coordinates
+          return { ...f.properties, location: { lat, lon } }
+        })
+      popup.current = inspect(map, e.lngLat, items, state.current.askPlace)
       return !!popup.current
     }
     click.current = inspectClick
@@ -474,16 +482,24 @@ export function useCityLayers(map, data, sites, active, chosen, lang, choose) {
     const box = extent(hit.feature?.geometry ?? point(hit.place))
     fit(map, box, 17)
     popup.current?.remove()
-    popup.current = inspect(map, box.getCenter(), [{ label: hit.label }])
+    popup.current = inspect(
+      map,
+      box.getCenter(),
+      [{ label: hit.label }],
+      data.askPlace,
+    )
   }, [map, hit])
   useEffect(() => {
     if (!map || !picked) return
     const box = extent(picked.geometry ?? point(picked))
     fit(map, box, 17)
     popup.current?.remove()
-    popup.current = inspect(map, box.getCenter(), [
-      { label: joined(...detail(picked), metres(picked.metres)) },
-    ])
+    popup.current = inspect(
+      map,
+      box.getCenter(),
+      [{ label: joined(...detail(picked), metres(picked.metres)) }],
+      data.askPlace,
+    )
   }, [map, picked, lang])
   return click
 }

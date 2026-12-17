@@ -1,3 +1,4 @@
+import { siteReference } from './mapChat'
 import { SearchEvidence, Survey, ActivityEvidence, premisesLabel } from './Fit'
 import { bi } from './auditModel'
 import { useAttachments } from './Attachments'
@@ -233,6 +234,19 @@ function App({ meta }) {
   const field = useRef(),
     feed = useRef(),
     following = useRef(true)
+  const [reference, setReference] = useState(null)
+  const [expanded, setExpanded] = useState(false)
+  const brief = !analyst && !expanded
+  const aboutPlace =
+    path.at(-1)?.reference && !trace.some((step) => step.name === 'rank_sites')
+  const mapContext = useRef(null)
+  const askPlace = React.useCallback((selection, compose = false) => {
+    setReference(selection)
+    if (!compose) return
+    setFocus(null)
+    setMobileMap(false)
+    requestAnimationFrame(() => field.current?.focus({ preventScroll: true }))
+  }, [])
   const toggle = (key) => {
     setMenu(menu === key ? '' : key)
   }
@@ -245,6 +259,7 @@ function App({ meta }) {
   }
   const isSaved = (s) => saved.some((r) => r.site.id === s.id)
   const focusSite = (s, stored = null, tab = 'Overview') => {
+    setReference(siteReference(s))
     setDetailTab(tab)
     setSavedConfig(stored)
     setFocus(s)
@@ -260,6 +275,8 @@ function App({ meta }) {
   }
   const resetSearch = (clear = false) => {
     uploads.reset()
+    setReference(null)
+    setExpanded(false)
     select(null, clear)
     close()
     setFocus(null)
@@ -274,6 +291,7 @@ function App({ meta }) {
     setFocus(null)
     setHot('')
     uploads.reset()
+    setReference(null)
     select(turn.id, false, !!action, action?.view)
     if (action?.type === 'evidence') {
       setInspected(turn)
@@ -337,6 +355,10 @@ function App({ meta }) {
       message,
       viewport.current?.(),
       message ? uploads.files : [],
+      {
+        audience: analyst ? 'analyst' : 'owner',
+        mapContext: mapContext.current?.(reference),
+      },
     )
     if (message && retry === false) uploads.reset()
     if (retry) setText((prev) => prev || retry)
@@ -403,6 +425,9 @@ function App({ meta }) {
     return () => document.removeEventListener('keydown', key)
   }, [modal, menu, focus])
   const patch = (change) => go({ ...config, offset: 0, ...change })
+  useEffect(() => {
+    setReference(null)
+  }, [analysis])
   const result = analysis?.results || []
   const rows = saved.map((r) => r.site)
   const focusConfig = savedConfig || config
@@ -564,6 +589,7 @@ function App({ meta }) {
           {focus ? (
             <Details
               key={focus.id}
+              ask={() => askPlace(siteReference(focus), true)}
               initialTab={detailTab}
               context={context}
               pick={(item) => {
@@ -670,7 +696,7 @@ function App({ meta }) {
                   </div>
                 )}
               <div
-                className="feed"
+                className={'feed' + (brief ? ' brief' : '')}
                 ref={feed}
                 onScroll={(e) => {
                   const box = e.currentTarget
@@ -744,7 +770,26 @@ function App({ meta }) {
                       </button>
                     )}
                     {analysis && (
-                      <div className="results">
+                      <div
+                        className={
+                          'results' +
+                          (brief && aboutPlace ? ' place-answer' : '')
+                        }
+                      >
+                        {!analyst && result.length > 0 && (
+                          <button
+                            className="density-toggle"
+                            aria-expanded={expanded}
+                            onClick={() => setExpanded(!expanded)}
+                          >
+                            {expanded
+                              ? t('Show less')
+                              : aboutPlace
+                                ? t('Show shortlist')
+                                : t('Show more details')}{' '}
+                            <ChevronDown size={14} />
+                          </button>
+                        )}
                         <div className="line result-head">
                           <h2>
                             {t('Top locations')} <span>{result.length}</span>
@@ -866,7 +911,10 @@ function App({ meta }) {
                         {result.map((s, i) => (
                           <article
                             key={s.id}
-                            className="site"
+                            className={
+                              'site' +
+                              (reference?.id === s.id ? ' current-place' : '')
+                            }
                             style={{
                               animationDelay: Math.min(i, 6) * 35 + 'ms',
                             }}
@@ -1146,6 +1194,23 @@ function App({ meta }) {
                       )
                   }}
                 >
+                  {reference && !busy && (
+                    <div className="ask-context">
+                      <MapPin size={15} />
+                      <span>{t('Asking about')}</span>
+                      <bdi title={reference.label}>{reference.label}</bdi>
+                      <button
+                        type="button"
+                        aria-label={t('Clear selected place')}
+                        onClick={() => {
+                          setReference(null)
+                          field.current?.focus()
+                        }}
+                      >
+                        <X size={15} />
+                      </button>
+                    </div>
+                  )}
                   {!busy && uploads.tray}
                   <textarea
                     rows="2"
@@ -1156,11 +1221,15 @@ function App({ meta }) {
                     disabled={!meta.openai}
                     placeholder={
                       meta.openai
-                        ? uploads.files.length && !busy
-                          ? t('Ask about the workflow, or send to explain it…')
-                          : path.length
-                            ? t('Refine your search or ask about a site…')
-                            : t('Describe your business or ask a question…')
+                        ? reference
+                          ? t('What would you like to know?')
+                          : uploads.files.length && !busy
+                            ? t(
+                                'Ask about the workflow, or send to explain it…',
+                              )
+                            : path.length
+                              ? t('Refine your search or ask about a site…')
+                              : t('Describe your business or ask a question…')
                         : t('Connect an OpenAI API key to chat')
                     }
                     value={text}
@@ -1242,6 +1311,9 @@ function App({ meta }) {
             mobileMap,
             setMobileMap,
           }}
+          referencedId={reference?.id}
+          mapContext={mapContext}
+          askPlace={askPlace}
           viewport={viewport}
           searchBounds={busy ? null : (bounds) => patch({ bounds })}
           editRadius={() => !busy && setModal('filters')}

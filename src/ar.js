@@ -12,6 +12,14 @@ const plural = (zero, one, two, few, many, other) => ({
 })
 
 export const ar = {
+  'How I checked': 'كيف تحقّقت',
+  'Show shortlist': 'عرض المواقع المرشّحة',
+  'Ask about this place': 'اسأل عن هذا المكان',
+  'Asking about': 'عن',
+  'Clear selected place': 'إلغاء اختيار المكان',
+  'What would you like to know?': 'شو حاب تعرف عن المكان؟',
+  'Show more details': 'عرض تفاصيل أكثر',
+  'Show less': 'عرض أقل',
   'Survey point only · Boundary unknown': 'نقطة المسح فقط · الحدود غير معروفة',
   'Parcel at survey point · Building unconfirmed':
     'القطعة عند نقطة المسح · لم يُحدّد المبنى',

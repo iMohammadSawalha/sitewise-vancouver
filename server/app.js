@@ -45,7 +45,32 @@ const dev = process.argv.includes('--dev')
       appType: 'spa',
     })
   : null
+const mapContextSchema = z.object({
+  mode: z.enum(['2d', 'city', 'street']),
+  highlightedSiteId: z.string().max(40).optional(),
+  selected: z
+    .object({
+      kind: z.enum(['site', 'feature', 'building', 'street']),
+      label: z.string().max(400),
+      id: z.string().max(40).optional(),
+      lat: z.number().min(-90).max(90),
+      lon: z.number().min(-180).max(180),
+    })
+    .optional(),
+  layers: z
+    .array(
+      z.object({
+        key: z.string().max(100),
+        status: z.enum(['loading', 'ready', 'error']),
+        count: z.number().int().nonnegative().optional(),
+      }),
+    )
+    .max(100),
+  visibleNames: z.array(z.string().max(120)).max(20),
+})
 const bodySchema = z.object({
+  audience: z.enum(['owner', 'analyst']).default('owner'),
+  mapContext: mapContextSchema.optional(),
   config: draftSchema,
   viewport: schema.bounds.optional(),
   view: viewSchema.optional(),
@@ -205,8 +230,17 @@ async function serve(req, res) {
       const { attachments = [], ...request } = JSON.parse(body)
       if (JSON.stringify(request).length > 64000)
         return json({ error: 'Message too large.' }, 413)
-      const { message, config, previous, history, view, language, viewport } =
-        bodySchema.parse(request)
+      const {
+        message,
+        config,
+        previous,
+        history,
+        view,
+        language,
+        viewport,
+        audience,
+        mapContext,
+      } = bodySchema.parse(request)
       const parts = attachmentParts(attachments)
       if (parts.length && !message)
         return json({ error: 'Enter a question for the attached files.' }, 400)
@@ -297,7 +331,16 @@ async function serve(req, res) {
           mcp.tools,
           call,
           fetch,
-          { emit, signal: abort.signal, view, language, viewport, parts },
+          {
+            emit,
+            signal: abort.signal,
+            view,
+            language,
+            viewport,
+            parts,
+            audience,
+            mapContext,
+          },
         )
         reply = turn.reply
         draft = turn.draft

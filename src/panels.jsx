@@ -443,6 +443,7 @@ const source = (url, text) => (
   </a>
 )
 export function Details({
+  ask,
   s,
   c,
   meta,
@@ -478,6 +479,9 @@ export function Details({
         {s.mode === 'lease' ? premisesLabel(c) : t('Construction')}
       </p>
       <div className="site-actions">
+        <button className="outline ask-place" onClick={ask}>
+          {t('Ask about this place')}
+        </button>
         <button className="outline phone" onClick={showMap}>
           {t('View on map')}
         </button>

@@ -163,7 +163,7 @@ function Reply({ content }) {
     </p>
   )
 }
-function Activity({ turn, live, inspect }) {
+function Activity({ turn, live, inspect, analyst }) {
   const [open, setOpen] = useState(false)
   const [clock, setClock] = useState(0)
   useEffect(() => {
@@ -197,7 +197,9 @@ function Activity({ turn, live, inspect }) {
   return (
     <div className={'activity' + (live ? ' live' : '')}>
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span role={live ? 'status' : undefined}>{live ? status : done}</span>
+        <span role={live ? 'status' : undefined}>
+          {live ? status : analyst ? done : t('How I checked')}
+        </span>
         <small>{elapsed(live ? clock : turn.ms)}</small>
         <ChevronDown size={14} />
       </button>
@@ -206,7 +208,7 @@ function Activity({ turn, live, inspect }) {
           {description.split('\n').at(-1).replaceAll('**', '')}
         </button>
       )}
-      {(open || (live && trace.length > 0)) && (
+      {(open || (analyst && live && trace.length > 0)) && (
         <div className="activity-list">
           {trace.map((t, i) => (
             <div key={i} className="tool-step">
@@ -260,6 +262,7 @@ function ResultsLink({ turn, restore, disabled }) {
       ['inspect_site', 'nearby_features', 'compare_sites'].includes(t.name),
   )?.args
   const featured =
+    sites?.find((s) => s.id === turn.reference?.id) ??
     sites?.[(turn.answerView ?? turn.view)?.target - 1] ??
     sites?.find((s) => s.id === (target?.id ?? target?.ids?.[0])) ??
     sites?.[0]
@@ -331,7 +334,7 @@ function ResultsLink({ turn, restore, disabled }) {
                   : t('Resume here')}
             {sites && <span>· {formatRadius(turn.config.radius)}</span>}
           </button>
-          {featured && (
+          {featured && (!turn.reference || turn.reference.kind === 'site') && (
             <button
               disabled={disabled}
               className="top-site"
@@ -356,8 +359,14 @@ export function Turn({ turn, live, restore, inspect, disabled, analyst }) {
     <section className={'turn' + (live ? ' pending' : '')}>
       {turn.question ? (
         <div className="question" dir="auto">
+          {turn.reference && (
+            <small className="asked-place">
+              <MapPin size={13} />
+              <bdi>{turn.reference.label}</bdi>
+            </small>
+          )}
           <SentFiles files={turn.files} />
-          {turn.question}
+          <span className="question-text">{turn.question}</span>
         </div>
       ) : (
         <div className="manual-update">
@@ -371,7 +380,7 @@ export function Turn({ turn, live, restore, inspect, disabled, analyst }) {
           <Sparkles size={17} fill="currentColor" />
         </span>
         <div className="answer-body">
-          <Activity {...{ turn, live, inspect }} />
+          <Activity {...{ turn, live, inspect, analyst }} />
           {turn.reply && (
             <div className={live ? 'streaming' : ''}>
               <Reply content={turn.reply} />
@@ -464,6 +473,12 @@ export function HistoryList({
             )}
           </div>
           <div className="msg user" dir="auto">
+            {turn.reference && (
+              <small className="asked-place">
+                <MapPin size={13} />
+                <bdi>{turn.reference.label}</bdi>
+              </small>
+            )}
             <SentFiles files={turn.files} />
             {turn.question ||
               t('Updated filters') + ' · ' + t(turn.config.business)}

@@ -1,3 +1,4 @@
+import { mapReference, siteReference } from './mapChat'
 import { installLayers, useCityLayers } from './cityLayers'
 import { pinLayout } from './mapNavigation'
 import { useSiteShape } from './siteShape'
@@ -162,10 +163,13 @@ export default function City3D({
   const [detail, setDetail] = useState(null),
     [tilt, setTilt] = useState(54)
   const chosen = detail?.site ?? detail?.previous?.site
+  const highlighted = useRef(null)
+  highlighted.current = chosen?.id
   const shape = useSiteShape(chosen)
   const selection = useRef(0)
   const currentIndex = sites.findIndex((s) => s.id === chosen?.id)
-  function choose(site) {
+  function choose(site, manual = true) {
+    if (site && manual) data.askPlace(siteReference(site))
     if (!site) return
     selection.current++
     setDetail({ site })
@@ -178,6 +182,7 @@ export default function City3D({
   }
   function overview() {
     if (!sites.length) return
+    data.askPlace(null)
     setDetail(null)
     const xs = sites.map((s) => s.lon),
       ys = sites.map((s) => s.lat)
@@ -230,6 +235,23 @@ export default function City3D({
         lng: center.lng,
         zoom: map.getZoom(),
         bounds: map.getBounds(),
+        highlighted: () => highlighted.current,
+        labels: () => {
+          if (!map.getLayer('selection-circle')) return []
+          const names = new Set()
+          for (const f of map.queryRenderedFeatures({
+            layers: [
+              'selection-circle',
+              'catalogue-circle',
+              'catalogue-line',
+              'catalogue-fill',
+            ],
+          })) {
+            if (f.properties.label) names.add(f.properties.label.slice(0, 120))
+            if (names.size === 20) break
+          }
+          return [...names]
+        },
       }
     }
     track()
@@ -301,7 +323,22 @@ export default function City3D({
         layers: ['buildings'],
       })[0]
       if (building) {
+        const reference = mapReference(
+          [
+            building.properties.name || t('Building'),
+            building.properties.method === 'outline'
+              ? t('2015 City footprint · Height unknown. Shown at 6 m.')
+              : building.properties.height +
+                ' m (' +
+                building.properties.method +
+                ')',
+          ].join(' · '),
+          e.lngLat,
+          'building',
+        )
+        data.askPlace(reference)
         setDetail({
+          reference,
           building: building.properties,
           geometry: building.geometry,
         })
@@ -311,6 +348,11 @@ export default function City3D({
         const roads = await loadLayer('streets')
         if (!live || selection.current !== seq) return
         const point = nearestStreet(roads.features, e.lngLat)
+        data.askPlace(
+          point && point.metres < 45
+            ? mapReference(point.block, e.lngLat, 'street')
+            : null,
+        )
         setDetail(point && point.metres < 45 ? { point } : null)
       } catch {
         if (live) setDetail({ message: 'Street data unavailable.' })
@@ -371,7 +413,13 @@ export default function City3D({
     }
   }, [sites])
   useEffect(() => {
-    if (!street && sites.length) choose(active ?? sites[0])
+    if (!street && sites.length)
+      choose(
+        active ??
+          sites.find((site) => site.id === data.referencedId) ??
+          sites[0],
+        false,
+      )
     else setDetail(null)
   }, [sites, active, street])
   useEffect(() => {
@@ -549,6 +597,7 @@ export default function City3D({
           <button
             aria-label={t('Reset 3D camera')}
             onClick={() => {
+              data.askPlace(null)
               setDetail(null)
               api.current.easeTo({ ...camera, duration: 420 })
             }}
@@ -579,7 +628,10 @@ export default function City3D({
             <button
               className="city-dismiss"
               aria-label={t('Close details')}
-              onClick={() => setDetail(null)}
+              onClick={() => {
+                data.askPlace(null)
+                setDetail(null)
+              }}
             >
               <X size={16} />
             </button>
@@ -650,6 +702,19 @@ export default function City3D({
                 </div>
               </>
             ))}
+          {(detail?.site || detail?.reference) && (
+            <button
+              className="ask-place"
+              onClick={() =>
+                data.askPlace(
+                  detail.site ? siteReference(detail.site) : detail.reference,
+                  true,
+                )
+              }
+            >
+              {t('Ask about this place')}
+            </button>
+          )}
           {(b || detail?.site) && (
             <button
               className="street-action"

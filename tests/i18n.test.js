@@ -192,3 +192,44 @@ test('place-type field text round-trips every category in both languages', () =>
     setLanguage('en')
   }
 })
+
+test('map references go to the agent as data with audience-specific instructions', async () => {
+  const requests = []
+  const provider = async (url, { body }) => {
+    requests.push(JSON.parse(body))
+    return Response.json({
+      output: [
+        { type: 'message', content: [{ type: 'output_text', text: 'Yes' }] },
+      ],
+    })
+  }
+  const mapContext = {
+    mode: 'city',
+    selected: {
+      kind: 'feature',
+      label: 'Selected shop on Main',
+      lat: 49.27,
+      lon: -123.1,
+    },
+    layers: [],
+    visibleNames: [],
+  }
+  for (const audience of ['owner', 'analyst'])
+    await agent(
+      'What about this one?',
+      initialSearch,
+      [],
+      [],
+      [],
+      async () => ({}),
+      provider,
+      { audience, mapContext },
+    )
+  assert.match(requests[0].instructions, /business owner without GIS training/)
+  assert.match(requests[1].instructions, /precise GIS terms/)
+  for (const r of requests) {
+    assert.ok(!r.instructions.includes(mapContext.selected.label))
+    assert.match(r.input.at(-2).content, /Selected shop on Main/)
+    assert.equal(r.input.at(-1).content, 'What about this one?')
+  }
+})

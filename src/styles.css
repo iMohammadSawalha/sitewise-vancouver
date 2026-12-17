@@ -4546,3 +4546,123 @@ main:has(.map-wide) > aside {
     top: 114px;
   }
 }
+
+/* Owner view keeps the shortlist easy to scan. */
+.feed.brief .site .location small:not(:first-of-type),
+.feed.brief > .trace,
+.feed.brief .results > .note:not(:last-child),
+.feed.brief .results .traffic-note,
+.feed.brief .fit-controls > div,
+.feed.brief .activity .summary-preview,
+.feed.brief .activity:not(.live) > button small {
+  display: none;
+}
+.feed.brief .site .row {
+  padding-block: 10px;
+}
+.feed.brief .results .site {
+  margin: 5px 0;
+}
+.feed.brief .fit-controls {
+  background: transparent;
+  padding: 0;
+  border: 0;
+}
+.feed.brief .activity:not(.live) > button {
+  font-size: 11px;
+  color: #69738a;
+}
+.density-toggle,
+.ask-place,
+.ask-context,
+.asked-place {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-weight: 650;
+  font-size: 12px;
+}
+.density-toggle {
+  margin: 6px 0 10px;
+  padding: 4px 0;
+}
+.density-toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.site.current-place {
+  border-color: #8c7af3;
+  background: #f7f5ff;
+}
+.ask-context {
+  background: #f1efff;
+  border-radius: 9px;
+  max-width: 100%;
+  padding: 4px 6px 4px 10px;
+  margin-bottom: 7px;
+}
+.ask-context span {
+  white-space: nowrap;
+  font-weight: 500;
+}
+.ask-context bdi,
+.asked-place bdi {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ask-context button {
+  display: grid;
+  place-items: center;
+  margin-inline-start: auto;
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+.ask-context svg,
+.asked-place svg {
+  flex: none;
+}
+.asked-place {
+  margin-bottom: 4px;
+}
+.city-feature .ask-place,
+.leaflet-popup-content .ask-place,
+.city-info .ask-place {
+  padding: 6px 0;
+  margin-top: 4px;
+  justify-content: center;
+  width: 100%;
+  border-radius: 8px;
+  background: #f0edff;
+  color: #5134cb;
+}
+.site-actions {
+  flex-wrap: wrap;
+}
+.feed.brief .results .site .row .location small:first-of-type {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  grid-column: 2/-1;
+}
+.feed.brief .results .site .row {
+  row-gap: 1px;
+  padding-block: 8px;
+}
+.feed.brief .results .site .row .rank {
+  grid-row: 1/3;
+}
+.feed.brief .results.place-answer > :not(.density-toggle) {
+  display: none;
+}
+.feed.brief .results .fit-controls:not(:has(.fit-assumed)) {
+  display: none;
+}
+.ask-context {
+  min-width: 0;
+}
+.asked-place {
+  max-width: 100%;
+}

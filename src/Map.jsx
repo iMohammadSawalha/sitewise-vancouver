@@ -1,3 +1,4 @@
+import { askButton, mapReference, siteReference } from './mapChat'
 import { useSiteShape } from './siteShape'
 import { mapNavigation, pinLayout } from './mapNavigation'
 import MapMeasure from './MapMeasure'
@@ -148,6 +149,9 @@ export function MapView({
   setHot,
   filterArea,
   viewport,
+  referencedId,
+  askPlace,
+  mapContext,
   searchBounds,
   editRadius,
 }) {
@@ -197,6 +201,7 @@ export function MapView({
     onSelect(s)
   }
   const previewSite = (site) => {
+    askPlace(siteReference(site))
     if (!wide && !matchMedia('(max-width:750px)').matches)
       return selectSite(site)
     hidePanels()
@@ -323,12 +328,19 @@ export function MapView({
     // Build a single action for the currently open place or overlay popup.
     const addAction = ({ popup }) => {
       const content = popup.getContent()
-      if (
-        !(content instanceof HTMLElement) ||
-        content.querySelector('.street-action:not(.popup-aim)')
-      )
-        return
+      if (!(content instanceof HTMLElement)) return
+      content.querySelector('.ask-place')?.remove()
       content.querySelector('.popup-aim')?.remove()
+      const selection = mapReference(
+        content.querySelector('strong,b')?.textContent || content.textContent,
+        popup.getLatLng(),
+      )
+      askPlace(selection)
+      content.append(askButton(selection, askPlace))
+      if (content.querySelector('.street-action:not(.popup-aim)')) {
+        popup.update()
+        return
+      }
       const action = aimButton(map, () => ({
         ...popup.getLatLng(),
         label:
@@ -580,6 +592,86 @@ export function MapView({
     focus ?? selected,
     city,
   )
+  useLayoutEffect(() => {
+    mapContext.current = (selectedPlace) => {
+      const box = viewport.current?.()
+      const visibleNames = cityCamera.current?.labels() ?? []
+      if (!city)
+        for (const p of [
+          ...placeResults,
+          ...(overlay ? (rivals?.places ?? []) : []),
+          ...(flowData?.rows ?? []),
+          ...(focus ? (context?.places ?? []) : []),
+        ]) {
+          if (
+            !p.name ||
+            !box ||
+            p.lat < box.south ||
+            p.lat > box.north ||
+            p.lon < box.west ||
+            p.lon > box.east
+          )
+            continue
+          visibleNames.push(p.name.slice(0, 120))
+          if (visibleNames.length === 20) break
+        }
+      return {
+        mode: scene?.kind ?? '2d',
+        highlightedSiteId: city
+          ? cityCamera.current?.highlighted()
+          : activeSite?.id,
+        selected: selectedPlace || undefined,
+        visibleNames,
+        layers: [
+          ...(overlay
+            ? [
+                {
+                  key: 'competitors',
+                  status: rivals?.error
+                    ? 'error'
+                    : rivals
+                      ? 'ready'
+                      : 'loading',
+                  count: rivals?.places?.length,
+                },
+              ]
+            : []),
+          ...(heatmap
+            ? [
+                {
+                  key: 'flow',
+                  status: flowData?.error
+                    ? 'error'
+                    : flowData
+                      ? 'ready'
+                      : 'loading',
+                  count: flowData?.rows?.length,
+                },
+              ]
+            : []),
+          ...(specific
+            ? [
+                {
+                  key: 'places',
+                  status: placeData?.error
+                    ? 'error'
+                    : placeData
+                      ? 'ready'
+                      : 'loading',
+                  count: Array.isArray(placeData)
+                    ? placeData.reduce((sum, g) => sum + g.items.length, 0)
+                    : undefined,
+                },
+              ]
+            : []),
+          ...overlays.map(({ key, status, count }) => ({ key, status, count })),
+        ].slice(0, 100),
+      }
+    }
+    return () => {
+      mapContext.current = null
+    }
+  })
   const placeBounds = useMemo(() => {
     const extent = L.latLngBounds([])
     for (const p of placeResults) {
@@ -1447,6 +1539,8 @@ export function MapView({
               setSearch(true)
             }}
             data={{
+              referencedId,
+              askPlace,
               overlays,
               placeData,
               flowData,

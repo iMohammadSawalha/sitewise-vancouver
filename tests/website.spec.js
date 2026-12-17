@@ -108,7 +108,7 @@ test.beforeEach(async ({ page, startMap }) => {
 const ask = async (p, message) => {
   await p.getByLabel('Ask Sitewise').fill(message)
   await p.getByLabel('Ask Sitewise').press('Enter')
-  await expect(p.locator('.question').last()).toHaveText(message)
+  await expect(p.locator('.question-text').last()).toHaveText(message)
   await expect(p.locator('.pending')).toHaveCount(0)
 }
 test('details, saved shortlist, nearby map and zoning', async ({ page: p }) => {
@@ -995,6 +995,22 @@ test('mobile street view and 3D block inspection preserve the chosen street', as
   await expect(p.locator('.street-card')).toContainText('3200 E BROADWAY')
 })
 
+test('2D map places and site details link to the Arabic composer', async ({
+  page: p,
+}) => {
+  await ask(p, 'Broadway coffee comparison')
+  await p.locator('.rival-marker[title="Starbucks"]').click()
+  await p.locator('.leaflet-popup .ask-place').click()
+  await expect(p.locator('.ask-context')).toContainText('Starbucks')
+  await p.locator('.site .row').nth(1).click()
+  await toArabic(p)
+  await p.locator('.site-actions .ask-place').click()
+  await expect(p.locator('.ask-context')).toContainText('3295 E Broadway')
+  await expect(p.locator('.composer textarea')).toBeFocused()
+  await expect(p.locator('.ask-context button')).toHaveAccessibleName(
+    'إلغاء اختيار المكان',
+  )
+})
 test('site-facing panoramas, clickable field of view and nearby buildings', async ({
   page: p,
 }) => {
@@ -2048,6 +2064,8 @@ test('cafe requirements expose assumed thresholds, units, activity and personali
   await ask(p, 'Active cafe')
   await expect(p.locator('.site')).toHaveCount(1)
   await expect(p.locator('.site .score')).toHaveText('55.3')
+  await p.getByText('Show more details', { exact: true }).click()
+  await expect(p.locator('.activity-evidence')).toBeVisible()
   await expect(p.locator('.site')).toContainText('Activity estimate')
   await p.getByRole('button', { name: 'Separate units' }).click()
   await expect(p.locator('.site')).toHaveCount(6)
@@ -2128,6 +2146,69 @@ test.describe('default city scene', () => {
       'data-highlight',
       'building',
     )
+  })
+  test('owners can ask about a selected pin, clear it and inspect an overlay in chat', async ({
+    page: p,
+  }) => {
+    await ask(p, 'Find a coffee shop to lease')
+    const card = p.locator('.site').first()
+    await expect(card.locator('.site-flow')).toBeHidden()
+    await p.getByText('Show more details', { exact: true }).click()
+    await expect(card.locator('.site-flow')).toBeVisible()
+    await p.getByText('Show less', { exact: true }).click()
+    await p.getByLabel('Next candidate').click()
+    const address = await p.locator('.site strong').nth(1).innerText()
+    await expect(p.locator('.ask-context')).toContainText(address)
+    await p.locator('.city-info .ask-place').click()
+    await expect(p.getByLabel('Ask Sitewise')).toBeFocused()
+    const sent = []
+    await p.route('**/api/search', (r) => {
+      const body = r.request().postDataJSON()
+      sent.push(body)
+      return r.fulfill({
+        json: { draft: body.config, reply: 'One short answer.', trace: [] },
+      })
+    })
+    await ask(p, 'Is this a good choice?')
+    expect(sent[0].audience).toBe('owner')
+    expect(sent[0].mapContext.selected.id).toBe(sent[0].previous[1].id)
+    expect(sent[0].mapContext.highlightedSiteId).toBe(sent[0].previous[1].id)
+    await expect(p.locator('.asked-place')).toContainText(address)
+    await expect(card).toBeHidden()
+    await p.getByText('Show shortlist', { exact: true }).click()
+    await expect(card).toBeVisible()
+    await p.getByLabel('Clear selected place').click()
+    await ask(p, 'What is on the map?')
+    expect(sent[1].mapContext.selected).toBeUndefined()
+    await p.locator('.city-actions button').nth(1).click()
+    await p
+      .locator('.layers')
+      .getByText('Population density', { exact: true })
+      .click()
+    await p.keyboard.press('Escape')
+    await expect(p.locator('.city-canvas')).toHaveAttribute(
+      'data-catalogue',
+      /^[1-9]/,
+    )
+    await expect(async () => {
+      await p.locator('.city-canvas').click({ position: { x: 235, y: 280 } })
+      await expect(p.locator('.city-feature .ask-place').first()).toBeVisible({
+        timeout: 500,
+      })
+    }).toPass({ timeout: 8000 })
+    await p.locator('.city-feature .ask-place').first().click()
+    await p.getByRole('button', { name: 'GIS analyst' }).click()
+    await ask(p, 'Explain this')
+    expect(sent[2].audience).toBe('analyst')
+    expect(sent[2].mapContext.selected.label).toContain('residents/km²')
+    expect(sent[2].mapContext.layers[0]).toMatchObject({
+      key: 'population',
+      status: 'ready',
+    })
+    expect(sent[2].view.layers).toContain('population')
+    expect(sent[2].mapContext.visibleNames.length).toBeGreaterThan(0)
+    await p.getByLabel('Reset analysis').click()
+    await expect(p.locator('.ask-context')).toHaveCount(0)
   })
   test('3D layers stack without moving the camera and remain inspectable', async ({
     page: p,
