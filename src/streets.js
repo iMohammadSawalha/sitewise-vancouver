@@ -179,3 +179,26 @@ export function aimButton(map, getTarget) {
     map.fire('streetview', { near: getTarget(), panorama: true })
   return button
 }
+
+export function streetQuery(query) {
+  return query
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(
+      /\b(east|west|north|south|street|avenue|boulevard|road|drive|place)\b/g,
+      (word) =>
+        ({
+          east: 'e',
+          west: 'w',
+          north: 'n',
+          south: 's',
+          street: 'st',
+          avenue: 'av',
+          boulevard: 'blvd',
+          road: 'rd',
+          drive: 'dr',
+          place: 'pl',
+        })[word],
+    )
+}

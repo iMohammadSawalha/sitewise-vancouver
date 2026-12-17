@@ -68,6 +68,23 @@ function popup(items, results) {
 export function Competitors({ api, layer, analysis, onHide }) {
   const lang = useLanguage()
   const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!open) return
+    const map = api.current
+    const close = () => setOpen(false)
+    const escape = (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        close()
+      }
+    }
+    document.addEventListener('keydown', escape, true)
+    map.on('click dismisspanels', close)
+    return () => {
+      map.off('click dismisspanels', close)
+      document.removeEventListener('keydown', escape, true)
+    }
+  }, [api, open])
   const markers = useRef(new Map())
   const places = layer?.places
   useEffect(() => {
@@ -180,7 +197,10 @@ export function Competitors({ api, layer, analysis, onHide }) {
           className="rival-count"
           aria-expanded={open}
           disabled={!places}
-          onClick={() => setOpen(!open)}
+          onClick={() => {
+            if (!open) api.current.fire('dismisspanels').fire('dismisssearch')
+            setOpen(!open)
+          }}
         >
           <Store size={16} />
           {layer?.error

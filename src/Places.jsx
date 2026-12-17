@@ -551,10 +551,10 @@ export function PlaceExplorer({
       }
     }
     const map = api.current
-    map.on('click', close)
+    map.on('click dismisspanels', close)
     document.addEventListener('keydown', cancel, true)
     return () => {
-      map.off('click', close)
+      map.off('click dismisspanels', close)
       document.removeEventListener('keydown', cancel, true)
     }
   }, [open, api])
@@ -610,6 +610,7 @@ export function PlaceExplorer({
           aria-label={t('Explore places')}
           aria-expanded={open}
           onClick={() => {
+            if (!open) api.current.fire('dismisspanels').fire('dismisssearch')
             setEdit(!active ? 0 : null)
             setOpen(!open)
           }}

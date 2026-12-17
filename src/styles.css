@@ -3802,3 +3802,427 @@ pre[dir='ltr'] {
 .layers .tick {
   flex-shrink: 0;
 }
+
+/* Camera controls use the map width, independent of the chat sidebar. */
+.map {
+  container-type: size;
+}
+main:has(.map-wide) > aside {
+  display: none;
+}
+.map .search-wrap {
+  min-width: 0;
+  flex: 0 1 280px;
+}
+.map .search {
+  width: 100%;
+}
+.map .search:focus-within {
+  outline: 2px solid var(--accent);
+}
+.map .search-wrap .map-hits {
+  width: max(100%, 300px);
+  max-width: calc(100cqw - 32px);
+  inset-inline-start: 0;
+  max-height: min(60cqh, 470px);
+}
+.map-hits small {
+  letter-spacing: 0;
+  font-size: 12px;
+}
+.map-hit {
+  display: flex;
+  align-items: center;
+}
+.map-hit button {
+  border-radius: 9px;
+  min-height: 40px;
+  min-width: 40px;
+}
+.map-hit button:first-child {
+  flex: 1;
+  min-width: 0;
+  text-align: start;
+  justify-content: flex-start;
+  padding: 8px 10px;
+  gap: 10px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.map-hit small {
+  margin: 2px 0 0;
+  font-size: 11px;
+  font-weight: 500;
+}
+.map-hit button:is(:hover, [aria-selected='true']) {
+  color: var(--accent);
+  background: var(--tint);
+}
+.map-hit button:last-child:not(:first-child) {
+  color: var(--accent);
+}
+.map-controls {
+  z-index: 5;
+}
+.map .layer-wrap {
+  flex-shrink: 0;
+}
+.map .layers {
+  scroll-padding-top: 48px;
+  max-height: min(440px, 100cqh - 105px);
+}
+.map .place-body {
+  max-height: min(480px, 100cqh - 155px);
+}
+.map-overlays,
+.place-hits {
+  overscroll-behavior: contain;
+}
+.view-history {
+  display: flex;
+  align-items: center;
+  flex: none;
+  margin-inline-start: auto;
+  padding: 2px;
+  pointer-events: auto;
+}
+.view-history button {
+  width: 39px;
+  height: 38px;
+  border-radius: 9px;
+}
+.view-history .expand-map {
+  margin-inline-start: 5px;
+  position: relative;
+}
+.view-history .expand-map:before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -3px;
+  top: 8px;
+  bottom: 8px;
+  border-inline-start: 1px solid var(--border);
+}
+[dir='rtl'] .view-history button:not(.expand-map) svg {
+  transform: scaleX(-1);
+}
+.map-tools {
+  gap: 9px;
+}
+.map-tools .zoom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px;
+}
+.map-tools button {
+  width: 39px;
+  height: 39px;
+  border-radius: 9px !important;
+}
+.map-tools button + button {
+  border-top: 0;
+  position: relative;
+}
+.map-tools button + button:before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 7px;
+  border-top: 1px solid var(--border);
+}
+.map-tools button[aria-pressed='true'],
+.map-tools button:hover:enabled,
+.view-history button:hover:enabled {
+  background: var(--tint);
+  color: var(--accent);
+}
+.map-tools button:active:enabled,
+.view-history button:active:enabled {
+  background: #ded9ff;
+}
+.view-history button:disabled,
+.map-tools button:disabled {
+  opacity: 0.34;
+}
+.zoom-level span {
+  font-size: 11px;
+  color: #575e76;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.map .leaflet-control-scale-line {
+  background: #ffffffc9;
+  border-color: #656b7d;
+}
+.map.measuring > :not(.canvas, .measure-panel, .map-tools, .attribution) {
+  display: none;
+}
+.map.measuring .canvas {
+  cursor: crosshair;
+}
+.map.measuring
+  .canvas
+  :is(.leaflet-marker-icon, .leaflet-interactive, .leaflet-pane canvas) {
+  pointer-events: none !important;
+}
+.map.measuring .leaflet-tooltip {
+  display: none;
+}
+.measure-panel {
+  position: absolute;
+  top: 20px;
+  inset-inline-start: 20px;
+  padding: 8px 10px 12px;
+  width: 334px;
+  max-width: calc(100% - 24px);
+}
+.measure-panel .line {
+  gap: 2px;
+}
+.measure-panel button {
+  border-radius: 8px;
+  min-width: 36px;
+  height: 36px;
+}
+.measure-mode {
+  display: flex;
+  background: #f1f1f8;
+  border-radius: 10px;
+  padding: 3px;
+  margin-inline-end: auto;
+}
+.measure-mode button {
+  font-size: 12px;
+  padding: 0 9px;
+  height: 32px;
+  font-weight: 650;
+}
+.measure-mode button[aria-pressed='true'] {
+  background: white;
+  color: var(--accent);
+  box-shadow: var(--shadow);
+}
+.measure-panel output {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 9px 4px 0;
+  font-size: 13px;
+}
+.measure-panel output bdi {
+  font-size: 17px;
+  font-weight: 730;
+  font-variant-numeric: tabular-nums;
+}
+@container (max-width:590px) {
+  .map-controls {
+    inset-inline: 12px;
+    top: 12px;
+    gap: 8px;
+  }
+  .view-history {
+    position: absolute;
+    inset-inline-end: 58px;
+    top: calc(100cqh - 96px);
+  }
+  .view-history button {
+    width: 37px;
+    height: 36px;
+  }
+  .map-tools {
+    inset-inline-end: 11px;
+  }
+  .map .search {
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  .map .search input {
+    width: 100%;
+  }
+  .map .search-wrap .map-hits {
+    max-height: calc(100cqh - 165px);
+  }
+  .map .layers {
+    max-height: min(440px, 100cqh - 155px);
+  }
+  .map .place-panel {
+    top: 66px;
+    inset-inline-end: 12px;
+  }
+  .map .place-panel.with-rivals {
+    top: 122px;
+  }
+  .map .place-panel .place-body {
+    max-height: min(480px, 100cqh - 202px);
+  }
+  .map .place-panel.with-rivals .place-body {
+    max-height: min(440px, 100cqh - 260px);
+  }
+  .measure-panel {
+    top: 12px;
+    inset-inline-start: 12px;
+    padding: 7px;
+  }
+  .measure-mode button {
+    padding-inline: 7px;
+  }
+  .map .legend {
+    display: none;
+  }
+}
+@media (max-width: 750px) {
+  .expand-map {
+    display: none;
+  }
+  .map .leaflet-control-scale {
+    margin: 0 0 18px 10px !important;
+  }
+  .attribution {
+    font-size: 9px;
+    inset-inline-end: auto;
+    right: 0;
+  }
+  .map .search input,
+  .map .layer-search input {
+    font-size: 16px;
+  }
+  .map .search input::placeholder {
+    font-size: 13px;
+  }
+}
+@container (max-height:590px) {
+  .map-tools {
+    bottom: 39px;
+    gap: 6px;
+  }
+  .map-tools button {
+    width: 36px;
+    height: 36px;
+  }
+  .map-tools .zoom {
+    padding: 1px;
+  }
+}
+@container (max-height:465px) {
+  .map-tools {
+    grid-template-columns: repeat(3, auto);
+    align-items: end;
+    bottom: 32px;
+  }
+  .map-tools .zoom {
+    align-self: end;
+  }
+  .map .view-history {
+    top: 0;
+    position: static;
+  }
+  .map .legend {
+    display: none;
+  }
+  .map .map-overlays {
+    inset-inline-end: 155px;
+    bottom: 36px;
+    max-height: 68px;
+  }
+}
+.map-pin.spread span:before {
+  border-radius: 50%;
+}
+.map-pin.spread > i {
+  position: absolute;
+  left: 18px;
+  top: 17px;
+  height: 2px;
+  background: #4834d4;
+  box-shadow: 0 0 0 1px #fffd;
+  transform-origin: 0 50%;
+  pointer-events: none;
+  z-index: -2;
+}
+.map-pin.spread > i:after {
+  content: '';
+  position: absolute;
+  right: -4px;
+  top: -3px;
+  width: 8px;
+  height: 8px;
+  border: 1px solid #fff;
+  background: #4834d4;
+  border-radius: 50%;
+}
+.site-glance {
+  position: absolute;
+  bottom: 98px;
+  inset-inline-start: 12px;
+  width: 270px;
+  max-width: calc(100% - 76px);
+  padding: 9px 12px;
+  z-index: 3;
+}
+.site-glance .line {
+  gap: 6px;
+}
+.site-glance .line:first-child > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+.site-glance small {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  margin-top: 3px;
+}
+.site-glance button {
+  min-width: 34px;
+  min-height: 34px;
+  font-size: 12px;
+  border-radius: 9px;
+}
+.site-glance .glance-badge {
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 700;
+  border-radius: 50%;
+  min-width: 28px;
+  line-height: 28px;
+  text-align: center;
+  font-size: 13px;
+}
+.site-glance .line + .line {
+  margin-top: 9px;
+}
+.site-glance .line + .line button {
+  border: 1px solid var(--border);
+}
+.site-glance .glance-open {
+  background: var(--accent);
+  padding: 0 12px;
+  color: white;
+  margin-inline-start: auto;
+  font-weight: 650;
+}
+.site-glance .glance-open:hover:enabled {
+  color: white;
+  background: #4532ce;
+}
+.map.has-glance :is(.map-overlays, .flow-panel, .legend, .context-key) {
+  visibility: hidden;
+}
+@container (max-height:465px) {
+  .site-glance {
+    bottom: 36px;
+    inset-inline-start: 135px;
+    max-width: calc(100% - 285px);
+  }
+}
+
+[dir='rtl'] .site-glance .lucide-arrow-right {
+  transform: scaleX(-1);
+}
+.has-glance .pin-tip {
+  display: none;
+}

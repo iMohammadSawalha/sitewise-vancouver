@@ -332,7 +332,7 @@ export function TrafficMap({
     const close = () => {
       setOpen(false)
     }
-    map.on('click', close)
+    map.on('click dismisspanels', close)
     for (const p of rows) {
       const level = Math.min(p.value / high, 1)
       const point = L.circleMarker(at(p), {
@@ -363,7 +363,7 @@ export function TrafficMap({
       refs.current.set(p, point)
     }
     return () => {
-      map.off('click', close)
+      map.off('click dismisspanels', close)
       group.remove()
       refs.current.clear()
     }
@@ -414,7 +414,10 @@ export function TrafficMap({
           <button
             aria-label={t('Browse traffic counts')}
             aria-expanded={open}
-            onClick={() => setOpen(!open)}
+            onClick={() => {
+              if (!open) api.current.fire('dismisspanels').fire('dismisssearch')
+              setOpen(!open)
+            }}
           >
             <Icon size={16} />
             {t(mode)}
@@ -447,7 +450,13 @@ export function TrafficMap({
           <i />
           <span>{t('{n} / peak hr', { n: high ? num(high) + '+' : '—' })}</span>
         </div>
-        <button className="flow-search" onClick={() => setOpen(!open)}>
+        <button
+          className="flow-search"
+          onClick={() => {
+            if (!open) api.current.fire('dismisspanels').fire('dismisssearch')
+            setOpen(!open)
+          }}
+        >
           <Search size={13} />
           <span>
             {settings.street ? (

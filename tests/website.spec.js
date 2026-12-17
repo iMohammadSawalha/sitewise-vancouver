@@ -1641,3 +1641,162 @@ test('read-only measurement answers open a bilingual table without another searc
   await p.getByText('عرض القياسات', { exact: true }).click()
   await expect(p.getByRole('dialog')).toContainText('25 م')
 })
+
+test('wheel zoom respects small deltas, stays anchored and leaves scrolling panels alone', async ({
+  page: p,
+}) => {
+  const canvas = p.locator('.map > .canvas')
+  const box = await canvas.boundingBox()
+  const x = box.x + box.width * 0.58,
+    y = box.y + box.height * 0.55
+  const zoom = async () => Number(await canvas.getAttribute('data-zoom'))
+  const initial = await zoom()
+  expect(initial).toBeGreaterThan(10)
+  await p.mouse.move(x, y)
+  const label = p.locator('.place.city').first()
+  const before = await label.boundingBox()
+  for (let i = 0; i < 8; i++) await p.mouse.wheel(0, -3)
+  await expect.poll(zoom).toBeCloseTo(initial + 0.15, 2)
+  const after = await label.boundingBox()
+  expect(
+    Math.abs(after.x + 100 - x - (before.x + 100 - x) * 2 ** 0.15),
+  ).toBeLessThan(3)
+  await p.locator('.layer-button').click()
+  await p.locator('.layers').hover()
+  await p.mouse.wheel(0, 290)
+  await expect
+    .poll(() => p.locator('.layers').evaluate((e) => e.scrollTop))
+    .toBeGreaterThan(10)
+  expect(await zoom()).toBeCloseTo(initial + 0.15, 2)
+  await p.keyboard.press('Escape')
+  await p.getByRole('button', { name: 'Previous map view' }).click()
+  await expect.poll(zoom).toBeCloseTo(initial, 2)
+  await p.getByRole('button', { name: 'Next map view' }).click()
+  await expect.poll(zoom).toBeCloseTo(initial + 0.15, 2)
+})
+
+test('map search navigates without reranking and supports street blocks and named places', async ({
+  page: p,
+}) => {
+  await ask(p, 'Find a coffee shop')
+  const locations = await p.locator('.site').allTextContents()
+  const requests = []
+  p.on('request', (r) => {
+    if (r.url().endsWith('/api/search')) requests.push(r.url())
+  })
+  const input = p.locator('.map input[role=combobox]')
+  await input.fill('Kitsilano')
+  await expect(
+    p.getByRole('button', { name: 'Filter sites in Kitsilano' }),
+  ).toBeVisible()
+  await input.press('Enter')
+  await expect(p.locator('.map-pin')).toHaveCount(6)
+  await input.fill('3200 East Broadway')
+  await expect(p.getByRole('option').first()).toContainText(/BROADWAY/i)
+  await input.press('Enter')
+  await expect(p.locator('.leaflet-popup')).toContainText('360° Street View')
+  await input.fill('Stanley Park')
+  await expect(p.getByRole('option').first()).toContainText('Stanley Park')
+  await input.press('Enter')
+  await expect(p.locator('.leaflet-popup')).toHaveCount(1)
+  await expect(p.locator('.leaflet-popup')).toContainText('Stanley Park')
+  await p.getByRole('button', { name: 'Expand map' }).click()
+  await expect(p.locator('aside')).toBeHidden()
+  await p.getByRole('button', { name: 'Show assistant' }).click()
+  await expect(p.locator('aside')).toBeVisible()
+  expect(await p.locator('.site').allTextContents()).toEqual(locations)
+  expect(requests).toEqual([])
+})
+test('ruler supports distance, area, undo and escape without changing the shortlist', async ({
+  page: p,
+}) => {
+  await ask(p, 'Find a coffee shop')
+  await p.getByRole('button', { name: 'Measure distance or area' }).click()
+  const map = p.locator('.map > .canvas')
+  const output = p.locator('.measure-panel output')
+  for (const [x, y] of [
+    [130, 210],
+    [310, 210],
+  ])
+    await map.click({ position: { x, y } })
+  await expect(output).toContainText('Straight-line segments')
+  await p.getByRole('button', { name: 'Area', exact: true }).click()
+  await map.click({ position: { x: 310, y: 350 } })
+  await expect(output).toContainText('m²')
+  await expect(output).toContainText('Perimeter')
+  await p.getByLabel('Undo point').click()
+  await expect(output).not.toContainText('m²')
+  await p.keyboard.press('Escape')
+  await expect(p.locator('.measure-panel')).toHaveCount(0)
+  await expect(p.locator('.map-pin')).toHaveCount(6)
+})
+test('compact Arabic map keeps touch controls reachable and measurement usable', async ({
+  browser,
+}) => {
+  const p = await browser.newPage({
+    viewport: { width: 320, height: 568 },
+    hasTouch: true,
+  })
+  await p.goto(url)
+  await toArabic(p)
+  await p.locator('.mobile-switch').tap()
+  const buttons = p.locator(
+    '.view-history button:visible,.map-tools button:visible,.mobile-switch',
+  )
+  for (const b of await buttons.all()) {
+    expect(
+      await b.evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        return el.contains(
+          document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+        )
+      }),
+    ).toBe(true)
+  }
+  await p.locator('.geometry-tools button').first().tap()
+  await p.touchscreen.tap(72, 240)
+  await p.touchscreen.tap(176, 310)
+  await expect(p.locator('.measure-panel output')).toContainText(
+    'المسافة بخطوط مستقيمة',
+  )
+  await p.locator('.measure-mode button').last().tap()
+  await p.touchscreen.tap(75, 390)
+  await expect(p.locator('.measure-panel output')).toContainText('م²')
+  await p.close()
+})
+
+test('nearby gym parcels have individually reachable numbered pins after fit', async ({
+  page: p,
+}) => {
+  await ask(p, 'Where can I build a 300 m² gym?')
+  const pins = p.locator('.map-pin')
+  await expect(pins).toHaveCount(6)
+  const reachable = () =>
+    pins.evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect()
+        return el.contains(
+          document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+        )
+      }),
+    )
+  expect(await reachable()).toEqual(Array(6).fill(true))
+  await p.getByRole('button', { name: 'Show Vancouver' }).click()
+  await p.getByRole('button', { name: 'Fit all results' }).click()
+  await expect.poll(reachable).toEqual(Array(6).fill(true))
+})
+
+test('mobile pin preview steps through sites and opens details on demand', async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 390, height: 844 })
+  await ask(p, 'Where can I build a 300 m² gym?')
+  await p.locator('.mobile-switch').click()
+  await p.locator('.map-pin').first().click()
+  await expect(p.locator('.site-glance .glance-badge')).toHaveText('1')
+  await p.getByLabel('Next candidate').click()
+  await expect(p.locator('.site-glance .glance-badge')).toHaveText('2')
+  await expect(p.locator('.map')).toBeVisible()
+  await p.getByRole('button', { name: 'Site details' }).click()
+  await expect(p.locator('.details')).toBeVisible()
+})

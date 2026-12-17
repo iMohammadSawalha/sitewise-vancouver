@@ -19,6 +19,7 @@ import { t, iso, inputDir } from './i18n.js'
 import {
   nearestStreet,
   streetCenter,
+  streetQuery,
   streetURL,
   facingStreet,
   viewTarget,
@@ -380,26 +381,7 @@ export default function StreetView({
     map.setView(map.unproject(center, zoom), zoom, { animate: false })
     return () => group.remove()
   }, [map, point])
-  const text = query
-    .toLowerCase()
-    .trim()
-    .replace(/\s+/g, ' ')
-    .replace(
-      /\b(east|west|north|south|street|avenue|boulevard|road|drive|place)\b/g,
-      (word) =>
-        ({
-          east: 'e',
-          west: 'w',
-          north: 'n',
-          south: 's',
-          street: 'st',
-          avenue: 'av',
-          boulevard: 'blvd',
-          road: 'rd',
-          drive: 'dr',
-          place: 'pl',
-        })[word],
-    )
+  const text = streetQuery(query)
   const currentSite = sites.findIndex(
     (site) => site.id === point?.target?.siteId,
   )

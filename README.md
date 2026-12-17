@@ -41,6 +41,14 @@ Open [Sitewise](http://127.0.0.1:5173). For development, use `npm run dev` in pl
 - **GIS analyst** adds the MCP log, scoring weights, UTM coordinates and QGIS workflow. On small screens use Settings to change roles and the Map button to switch views.
 - Open [Sitewise.qgz](gis/Sitewise.qgz) with [Vancouver.gpkg](gis/Vancouver.gpkg) beside it. Both are available from the in-app project guide.
 
+## Move around the map
+
+- Scroll over the map to zoom towards the pointer. Pinch on a touchscreen, or use the zoom buttons. With the map focused, use the arrow keys to pan and + or − to zoom. Levels 18 and 19 enlarge the existing map and add no source detail.
+- The back and forward arrows revisit camera positions from this session. They preserve the current shortlist and overlays. Use chat History to restore an earlier analysis. **Show Vancouver** frames the city and **Fit all results** brings the shortlist back into view.
+- **Expand map** hides the desktop sidebar. On the expanded map and on phones, tap a pin to preview the address and score, then step through candidates or open **Site details**. Short connecting lines point from displaced numbers to the original site coordinates.
+- Search for a neighbourhood, shortlisted address, named place or street block such as `3284 East Broadway`. Arrow keys and Enter select a suggestion. Neighbourhood names move the map. The filter icon beside a neighbourhood applies it to the search. Street matches highlight a surveyed segment in that block and offer Street View. These are approximate block locations.
+- Choose the ruler and click or tap a sequence of points. **Distance** adds the straight-line segments. **Area** closes a polygon after three points and shows approximate square metres and perimeter. Draw the boundary in order without crossing edges. Use Undo or Backspace to remove a point, or Escape to leave the tool. Measurements are temporary spherical estimates for exploration. Use projected source geometry in QGIS for site analysis.
+
 ## Combine map layers and search rules
 
 - Open **Layers** to search 29 standard overlays and 549 additional point categories. Try cycle paths, industrial zoning, main roads and bus stops together. Use **Search this map area** to restrict candidate points to a snapshot of the visible rectangle. Panning afterwards leaves that restriction in place until you clear it.

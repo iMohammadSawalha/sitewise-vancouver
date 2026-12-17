@@ -12,6 +12,38 @@ const plural = (zero, one, two, few, many, other) => ({
 })
 
 export const ar = {
+  'Close site preview': 'إغلاق معاينة الموقع',
+  'Site details': 'تفاصيل الموقع',
+  'Previous map view': 'العرض السابق للخريطة',
+  'Next map view': 'العرض التالي للخريطة',
+  'Show assistant': 'إظهار المساعد',
+  'Expand map': 'توسيع الخريطة',
+  'Show Vancouver': 'عرض فانكوفر بالكامل',
+  'Map. Use arrow keys to pan and plus or minus to zoom.':
+    'الخريطة. استخدم الأسهم للتنقل وزرّي الجمع والطرح للتكبير والتصغير.',
+  'Zoom level': 'مستوى التكبير',
+  'Measure distance or area': 'قياس المسافة أو المساحة',
+  Distance: 'المسافة',
+  Area: 'المساحة',
+  'Undo point': 'التراجع عن آخر نقطة',
+  'Clear measurement': 'مسح القياس',
+  'Close ruler': 'إغلاق أداة القياس',
+  'Perimeter · {distance}': 'المحيط · {distance}',
+  'Straight-line segments': 'المسافة بخطوط مستقيمة',
+  'Tap at least three corners on the map.':
+    'حدّد ثلاث زوايا على الأقل على الخريطة.',
+  'Choose the next point.': 'حدّد النقطة التالية.',
+  'Choose a starting point on the map.': 'حدّد نقطة البداية على الخريطة.',
+  'Street block': 'مقطع شارع',
+  'Find a street, place, neighbourhood or site':
+    'ابحث عن شارع أو مكان أو حي أو موقع',
+  'Sites, neighbourhoods, streets and places':
+    'المواقع والأحياء والشوارع والأماكن',
+  'Filter sites in {area}': 'حصر النتائج في {area}',
+  'Searching the map…': 'جارٍ البحث في الخريطة…',
+  'Some map data is unavailable. Try again.':
+    'تعذّر تحميل بعض بيانات الخريطة. حاول مجددًا.',
+  'No matching places or streets': 'لا توجد أماكن أو شوارع مطابقة',
   'Search this map area': 'ابحث في الجزء الظاهر من الخريطة',
   'Clear map boundary': 'إلغاء حدود البحث على الخريطة',
   From: 'من',

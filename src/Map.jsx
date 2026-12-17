@@ -1,3 +1,6 @@
+import { mapNavigation, pinLayout } from './mapNavigation'
+import MapMeasure from './MapMeasure'
+import MapSearch from './MapSearch'
 import { viewTarget, aimButton } from './streets'
 import StreetView from './StreetView'
 import { useFlow, TrafficMap } from './Traffic'
@@ -25,6 +28,7 @@ import { kindLabel, kindLabels } from './i18n.js'
 import { ar } from './ar.js'
 import { t, iso, num, useLanguage, inputDir } from './i18n.js'
 import React, {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -42,7 +46,12 @@ import {
   Search,
   X,
   ChevronDown,
-  MapPin,
+  ArrowLeft,
+  ArrowRight,
+  Maximize2,
+  Minimize2,
+  Ruler,
+  Map as CityIcon,
   Check,
 } from 'lucide-react'
 const City3D = React.lazy(() => import('./City3D'))
@@ -146,7 +155,6 @@ export function MapView({
   const [layerQuery, setLayerQuery] = useState('')
   const layerInput = useRef(null)
   const [menu, setMenu] = useState(false),
-    [query, setQuery] = useState(''),
     [search, setSearch] = useState(false)
   useEffect(() => {
     if (!menu) {
@@ -154,8 +162,75 @@ export function MapView({
       setBrowse(false)
     }
   }, [menu])
-  const [zoom, setZoom] = useState(12)
+  const [zoom, setZoom] = useState(12.4)
   const [scene, setScene] = useState(null)
+  const nav = useRef(null)
+  const [history, setHistory] = useState({})
+  const [wide, setWide] = useState(false)
+  const [glance, setGlance] = useState(null)
+  const autoFrame = useRef(false)
+  const canReframe = useRef(false)
+  const [measure, setMeasure] = useState(false)
+  const endMeasure = useCallback(() => setMeasure(false), [])
+  const hidePanels = () => {
+    setMenu(false)
+    setSearch(false)
+    api.current.fire('dismisspanels')
+  }
+  const selectSite = (s) => {
+    setGlance(null)
+    setWide(false)
+    onSelect(s)
+  }
+  const previewSite = (site) => {
+    if (!wide && !matchMedia('(max-width:750px)').matches)
+      return selectSite(site)
+    hidePanels()
+    const map = api.current
+    map.closePopup()
+    const height = map.getSize().y
+    map.panInside(here(site), {
+      paddingTopLeft: [85, Math.min(152, height * 0.4)],
+      paddingBottomRight: [85, Math.min(287, height * 0.56)],
+      animate: false,
+    })
+    setGlance(site)
+  }
+  useEffect(() => {
+    if (!glance) return
+    const close = (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        setGlance(null)
+      }
+    }
+    document.addEventListener('keydown', close, true)
+    return () => document.removeEventListener('keydown', close, true)
+  }, [glance])
+  useEffect(() => {
+    if (!wide || scene || measure || menu || search || glance) return
+    const escape = (e) => {
+      if (
+        e.key === 'Escape' &&
+        !document.querySelector(
+          'dialog[open],.leaflet-popup,.map .expanded,.rival-list',
+        )
+      ) {
+        e.stopPropagation()
+        setWide(false)
+      }
+    }
+    document.addEventListener('keydown', escape, true)
+    return () => document.removeEventListener('keydown', escape, true)
+  }, [wide, scene, measure, menu, search, glance])
+  useEffect(() => {
+    const small = matchMedia('(max-width:750px)')
+    const resize = () => {
+      if (small.matches) setWide(false)
+    }
+    small.addEventListener('change', resize)
+    return () => small.removeEventListener('change', resize)
+  }, [])
   // Restore the original camera only on explicit exit. A new chat result
   // supplies its own bounds, even if the picker was open when it arrived.
   const closeScene = () => {
@@ -167,6 +242,8 @@ export function MapView({
   }
   function openScene(kind, point, panorama = false) {
     const map = api.current
+    nav.current.stop()
+    hidePanels()
     const center = map.getCenter()
     const site = focus || selected
     const anchor = site || (map.getZoom() < 14 && results[0])
@@ -322,6 +399,9 @@ export function MapView({
     'building',
   ])
   const results = analysis?.results || emptySites
+  const previewIndex = results.indexOf(glance)
+  canReframe.current =
+    results.length > 0 && !scene && !measure && !focus && !glance
   const target = focus ? null : view.target
   const selected = typeof target === 'number' ? results[target - 1] : null
   const focusedRank = results.indexOf(focus ?? selected) + 1
@@ -442,7 +522,7 @@ export function MapView({
     ? focusedRank - 1
     : Math.max(
         0,
-        results.findIndex((s) => s.id === hot),
+        glance ? previewIndex : results.findIndex((s) => s.id === hot),
       )
   const fit = (replaySingle = false) => {
     const map = api.current
@@ -534,41 +614,38 @@ export function MapView({
     const bounds = L.latLngBounds(results.map(here))
     if (radius > 500 && shown.includes('radius'))
       bounds.extend(L.latLng(here(results[0])).toBounds(2 * radius))
-    const z = map.getBoundsZoom(
-      bounds,
-      false,
-      L.point(Math.min(225, x * 0.28), Math.min(240, y * 0.35)),
-    )
-    const center = bounds.getCenter()
-    const city = [49.278, -123.102]
-    const defaultView =
-      radius <= 500 &&
-      analysis.config.area === 'All Vancouver' &&
-      x >= 600 &&
-      z < 14
-    map.setView(
-      defaultView
-        ? [center.lat * 0.65 + city[0] * 0.35, center.lng * 0.7 + city[1] * 0.3]
-        : center,
-      Math.min(z, defaultView ? 12.8 : 16.8),
-      { animate: false },
-    )
+    const side = Math.min(97, x * 0.24)
+    const other = Math.min(66, x * 0.16)
+    map.fitBounds(bounds, {
+      paddingTopLeft: [lang === 'ar' ? side : other, Math.min(y * 0.3, 166)],
+      paddingBottomRight: [
+        lang === 'ar' ? other : side,
+        Math.min(y * 0.27, 131),
+      ],
+      maxZoom: 16.8,
+      animate: false,
+    })
   }
   show.current = () => {
     if (picked && focus) return
     if (focus && !overlay && !specific && !heatmap)
       api.current.setView(here(focus), 15.8, { animate: false })
-    else fit(mapAction?.single)
+    else {
+      fit(mapAction?.single)
+      autoFrame.current = true
+    }
   }
   useLayoutEffect(() => {
     const map = L.map(node.current, {
       zoomControl: false,
       attributionControl: false,
       preferCanvas: true,
-      zoomSnap: 0.1,
+      zoomSnap: 0,
+      scrollWheelZoom: false,
+      bounceAtZoomLimits: false,
       zoomDelta: 1,
       minZoom: 11,
-      maxZoom: 17,
+      maxZoom: 19,
       maxBounds: [
         [49.16, -123.32],
         [49.37, -122.91],
@@ -576,26 +653,40 @@ export function MapView({
       maxBoundsViscosity: 0.9,
     }).setView([49.265, -123.1], 12.4)
     api.current = map
+    nav.current = mapNavigation(map, setHistory)
     map.on('zoomend', () => setZoom(map.getZoom()))
-    new Atlas({ noWrap: true, keepBuffer: 1 }).addTo(map)
+    new Atlas({
+      noWrap: true,
+      keepBuffer: 1,
+      maxNativeZoom: 17,
+      minNativeZoom: 11,
+    }).addTo(map)
     labels.current = L.layerGroup().addTo(map)
     L.control
       .scale({ imperial: false, position: 'bottomleft', maxWidth: 90 })
       .addTo(map)
+    // When a fitted shortlist changes size (e.g. phone rotation), keep all
+    // candidates in view. A manual camera move takes precedence until Fit.
+    map.on('movestart', () => {
+      autoFrame.current = false
+    })
     const ro = new ResizeObserver(() => {
       if (!node.current?.clientWidth || !node.current?.clientHeight) return
+      const refit = autoFrame.current && canReframe.current
       map.invalidateSize({ animate: false })
-      if (waiting.current && canFit.current) {
+      if ((waiting.current || refit) && canFit.current) {
         waiting.current = false
         show.current()
       }
     })
     ro.observe(node.current)
-    map.on('click', () => {
+    map.on('click popupopen dismisspanels', () => setGlance(null))
+    map.on('click dismisssearch', () => {
       setMenu(false)
       setSearch(false)
     })
     return () => {
+      nav.current.dispose()
       ro.disconnect()
       frame.current++
       map.remove()
@@ -613,6 +704,9 @@ export function MapView({
   // resizing the workspace must respect the user's current pan and zoom.
   useEffect(() => {
     setScene(null)
+    setMeasure(false)
+    setGlance(null)
+    nav.current.stop()
     waiting.current = true
     frame.current++
     api.current.closePopup()
@@ -664,8 +758,9 @@ export function MapView({
       group = L.layerGroup().addTo(map)
     const sites =
       focus && !results.some((s) => s.id === focus.id) ? [focus] : results
+    const offsets = pinLayout(map, sites)
     sites.forEach((s, i) => {
-      const active = s.id === (focus?.id || selected?.id || hot)
+      const active = s.id === (glance?.id || focus?.id || selected?.id || hot)
       if (
         shown.includes('radius') &&
         (focus || selected ? active : showAllBuffers || i === radiusIndex)
@@ -679,25 +774,31 @@ export function MapView({
           opacity: 0.72,
           interactive: false,
         }).addTo(group)
-      const screen = map.latLngToLayerPoint(here(s))
-      const overlap = sites.some(
-        (other, j) =>
-          (other.lat > s.lat || (other.lat === s.lat && j < i)) &&
-          screen.distanceTo(map.latLngToLayerPoint(here(other))) < 40,
-      )
+      const { dx, dy, shifted } = offsets[i]
+      const connector = shifted
+        ? `<i style="width:${Math.hypot(dx, dy)}px;transform:rotate(${Math.atan2(-dy, -dx)}rad)"></i>`
+        : ''
       const marker = L.marker(here(s), {
         title: s.address,
         alt: s.address,
         zIndexOffset: active ? 1000 : 0,
         icon: L.divIcon({
           className:
-            'map-pin' + (active ? ' active' : '') + (overlap ? ' below' : ''),
-          html: '<span>' + (sites === results ? i + 1 : '★') + '</span>',
-          iconSize: [36, 42],
-          iconAnchor: overlap ? [18, -6] : [18, 42],
+            'map-pin' +
+            (active ? ' active' : '') +
+            (shifted ? ' spread' : dy > 0 ? ' below' : ''),
+          html:
+            connector +
+            '<span>' +
+            (sites === results ? i + 1 : '★') +
+            '</span>',
+          iconSize: [36, 36],
+          iconAnchor: [18 - dx, 18 - dy],
+          tooltipAnchor: [dx, dy],
         }),
       }).addTo(group)
-      marker.on('click', () => onSelect(s))
+      marker.getElement().dataset.site = s.id
+      marker.on('click', () => previewSite(s))
       const tag = document.createElement('div')
       tag.className = 'tag'
       const title = document.createElement('b')
@@ -708,7 +809,7 @@ export function MapView({
       tag.append(title, score)
       marker.bindTooltip(tag, {
         direction: 'top',
-        offset: [0, -44],
+        offset: [0, -22],
         className: 'pin-tip',
       })
       if ((focus ?? selected)?.id === s.id && !picked) marker.openTooltip()
@@ -723,6 +824,9 @@ export function MapView({
     overlay,
     selected,
     showAllBuffers,
+    glance,
+    wide,
+    mobileMap,
     zoom,
     lang,
   ])
@@ -745,75 +849,137 @@ export function MapView({
     overlay,
     lang,
   ])
-  const hits = [
-    ...results.map((s) => ({ label: s.address, site: s })),
-    ...meta.areas.map((label) => ({ label })),
-  ]
-    .filter((h) => h.label.toLowerCase().includes(query.toLowerCase()))
-    .slice(0, 8)
+  const fitLabel = focus
+    ? t('Fit analysis buffer')
+    : results.length || placeResults.length
+      ? t('Fit all results')
+      : t('Show Vancouver')
+  const city = () => {
+    const map = api.current
+    setGlance(null)
+    map.closePopup()
+    map.fitBounds(
+      [
+        [49.198, -123.225],
+        [49.316, -123.022],
+      ],
+      { padding: [18, 48], animate: false },
+    )
+  }
   return (
     <section
       className={
         'map' +
+        (wide ? ' map-wide' : '') +
+        (measure ? ' measuring' : '') +
+        (glance ? ' has-glance' : '') +
         (heatmap ? ' with-flow' : '') +
         (scene ? ' in-' + scene.kind : '')
       }
       aria-label={t('Vancouver map')}
     >
-      <div ref={node} className="canvas" />
-      <div className="map-controls">
-        <div className="search-wrap">
-          <div className="float search">
-            <Search size={18} />
-            <input
-              aria-label={t('Find a neighbourhood or result')}
-              placeholder={t('Search map')}
-              dir={inputDir(query)}
-              value={query}
-              onFocus={() => {
-                setSearch(true)
-                setMenu(false)
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') setSearch(false)
-              }}
-              onChange={(e) => {
-                setQuery(e.target.value)
-                setSearch(true)
-              }}
-            />
-            {(query || search) && (
-              <button
-                aria-label={t('Clear map search')}
-                onClick={() => {
-                  setQuery('')
-                  setSearch(false)
-                }}
-              >
-                <X size={16} />
-              </button>
-            )}
-          </div>
-          {search && (
-            <div className="float dropdown">
-              <small>{t('GO TO SITE OR FILTER BY AREA')}</small>
-              {hits.map((h) => (
-                <button
-                  key={h.label}
-                  onClick={() => {
-                    setSearch(false)
-                    setQuery('')
-                    if (h.site) onSelect(h.site)
-                    else filterArea(h.label)
-                  }}
-                >
-                  <MapPin size={15} />
-                  <bdi>{h.label}</bdi>
-                </button>
-              ))}
-              {!hits.length && <p>{t('No matching area or ranked site')}</p>}
+      <div
+        ref={node}
+        className="canvas"
+        aria-label={t('Map. Use arrow keys to pan and plus or minus to zoom.')}
+      />
+      {measure && (
+        <MapMeasure map={api.current} sites={results} close={endMeasure} />
+      )}
+      {glance && (
+        <div className="float site-glance">
+          <div className="line">
+            <span className="glance-badge">
+              {previewIndex < 0 ? '★' : previewIndex + 1}
+            </span>
+            <div aria-live="polite">
+              <bdi>{glance.address}</bdi>
+              <small>
+                <bdi>{glance.area}</bdi> · <bdi>{glance.score}/100</bdi>
+              </small>
             </div>
-          )}
+            <button
+              aria-label={t('Close site preview')}
+              onClick={() => setGlance(null)}
+            >
+              <X size={17} />
+            </button>
+          </div>
+          <div className="line">
+            {previewIndex >= 0 && results.length > 1 && (
+              <>
+                <button
+                  aria-label={t('Previous candidate')}
+                  onClick={() =>
+                    previewSite(
+                      results[
+                        (previewIndex + results.length - 1) % results.length
+                      ],
+                    )
+                  }
+                >
+                  <ArrowLeft size={17} />
+                </button>
+                <button
+                  aria-label={t('Next candidate')}
+                  onClick={() =>
+                    previewSite(results[(previewIndex + 1) % results.length])
+                  }
+                >
+                  <ArrowRight size={17} />
+                </button>
+              </>
+            )}
+            <button className="glance-open" onClick={() => selectSite(glance)}>
+              {t('Site details')}
+            </button>
+          </div>
+        </div>
+      )}
+      <div className="map-controls">
+        <MapSearch
+          api={api}
+          open={search}
+          setOpen={(value) => {
+            if (value) {
+              setMenu(false)
+              api.current.fire('dismisspanels')
+            }
+            setSearch(value)
+          }}
+          results={results}
+          areas={meta.areas}
+          filterArea={analysis && !focus && searchBounds ? filterArea : null}
+          onSelect={previewSite}
+        />
+        <div className="float view-history">
+          <button
+            disabled={!history.back}
+            aria-label={t('Previous map view')}
+            title={t('Previous map view')}
+            onClick={() => nav.current.visit(-1)}
+          >
+            <ArrowLeft size={18} />
+          </button>
+          <button
+            disabled={!history.forward}
+            aria-label={t('Next map view')}
+            title={t('Next map view')}
+            onClick={() => nav.current.visit(1)}
+          >
+            <ArrowRight size={18} />
+          </button>
+          <button
+            className="expand-map"
+            title={wide ? t('Show assistant') : t('Expand map')}
+            aria-label={wide ? t('Show assistant') : t('Expand map')}
+            onClick={() => {
+              setGlance(null)
+              setWide(!wide)
+            }}
+          >
+            {wide ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
+          </button>
         </div>
         <div className="layer-wrap">
           <button
@@ -821,6 +987,7 @@ export function MapView({
             aria-expanded={menu}
             className={'float layer-button ' + (menu ? 'open' : '')}
             onClick={() => {
+              api.current.fire('dismisspanels')
               setMenu(!menu)
               setSearch(false)
             }}
@@ -1170,7 +1337,7 @@ export function MapView({
         </React.Suspense>
       )}
       <div className="map-tools">
-        {!scene && (
+        {!scene && !measure && (
           <div className="float zoom scene-tools">
             <button
               title={t('Explore 3D buildings')}
@@ -1188,33 +1355,69 @@ export function MapView({
             </button>
           </div>
         )}
-        <button
-          title={focus ? t('Fit analysis buffer') : t('Fit all results')}
-          aria-label={focus ? t('Fit analysis buffer') : t('Fit all results')}
-          className="float"
-          onClick={() =>
-            focus && !overlay
-              ? api.current.fitBounds(
-                  L.latLng(here(focus)).toBounds(2 * radius),
-                  { padding: [55, 95], maxZoom: 17 },
-                )
-              : target !== 'results'
-                ? setView(changeView(view, { target: 'results' }))
-                : fit()
-          }
-        >
-          <Scan size={20} />
-        </button>
-        <div className="float zoom">
+        {!scene && (
+          <div className="float zoom geometry-tools">
+            <button
+              aria-pressed={measure}
+              aria-label={t('Measure distance or area')}
+              title={t('Measure distance or area')}
+              onClick={() => {
+                hidePanels()
+                setMeasure(!measure)
+              }}
+            >
+              <Ruler size={18} />
+            </button>
+            {(results.length > 0 || focus || placeResults.length > 0) && (
+              <button
+                aria-label={t('Show Vancouver')}
+                title={t('Show Vancouver')}
+                onClick={city}
+              >
+                <CityIcon size={18} />
+              </button>
+            )}
+            <button
+              title={fitLabel}
+              aria-label={fitLabel}
+              onClick={() => {
+                setGlance(null)
+                nav.current.stop()
+                api.current.closePopup()
+                if (focus)
+                  api.current.fitBounds(
+                    L.latLng(here(focus)).toBounds(2 * radius),
+                    { padding: [55, 95], maxZoom: 17, animate: false },
+                  )
+                else if (target !== 'results')
+                  setView(changeView(view, { target: 'results' }))
+                else if (results.length || placeResults.length) {
+                  fit()
+                  autoFrame.current = true
+                } else city()
+              }}
+            >
+              <Scan size={19} />
+            </button>
+          </div>
+        )}
+        <div className="float zoom zoom-level">
           <button
+            title={t('Zoom in')}
             aria-label={t('Zoom in')}
-            onClick={() => api.current.zoomIn()}
+            disabled={zoom >= 19}
+            onClick={() => nav.current.step(1)}
           >
             <Plus size={19} />
           </button>
+          <span dir="ltr" title={t('Zoom level')}>
+            {Number(zoom.toFixed(1))}
+          </span>
           <button
+            title={t('Zoom out')}
             aria-label={t('Zoom out')}
-            onClick={() => api.current.zoomOut()}
+            disabled={zoom <= 11}
+            onClick={() => nav.current.step(-1)}
           >
             <Minus size={19} />
           </button>
