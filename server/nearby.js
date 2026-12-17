@@ -1,7 +1,7 @@
 import { shopIds, shopDistance, serviceDistances } from './catchments.js'
 import { gunzipSync } from 'node:zlib'
 import { existsSync, readFileSync } from 'node:fs'
-import { profileFor, stores } from './analysis.js'
+import { profileFor, stores, premises } from './analysis.js'
 
 const load = (name) =>
   JSON.parse(
@@ -89,6 +89,7 @@ export function surroundings(site, business, map = false, radius = 500) {
   places.sort((a, b) => a.metres - b.metres || a.name.localeCompare(b.name))
   return {
     site: site.id,
+    premises: premises(site),
     radius,
     parcels,
     streets: map ? streets : streets.slice(0, 8),

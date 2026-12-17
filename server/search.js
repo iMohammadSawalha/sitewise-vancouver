@@ -1,3 +1,4 @@
+import { requiredDistance } from '../shared/requirements.js'
 import { z } from 'zod'
 import { defaults, schema } from './analysis.js'
 
@@ -26,6 +27,18 @@ export function chatRankingSchema(inputSchema) {
       ([key, { default: _, ...field }]) => [key, field],
     ),
   )
+  for (const key of ['distances', 'criteria']) {
+    properties[key] = structuredClone(properties[key])
+    for (const { properties: fields } of properties[key].items.anyOf) {
+      delete fields.assumed
+      if (fields.secondary || fields.metric?.enum?.includes('activity'))
+        fields.required = {
+          type: 'boolean',
+          description:
+            'For firm near/far or activity demands without a supplied threshold, set true to use an editable screening default.',
+        }
+    }
+  }
   properties.appendRules = {
     type: 'boolean',
     description:
@@ -46,11 +59,25 @@ export function updateSearch(current, args) {
     resetFilters || newBusiness
       ? { ...defaults, business: current.business }
       : current
+  if (change.distances)
+    change.distances = change.distances.map(({ required, ...d }) =>
+      required && ['near', 'far'].includes(d.relation)
+        ? requiredDistance(d)
+        : d,
+    )
+  if (change.criteria)
+    change.criteria = change.criteria.map(({ required, ...r }) =>
+      required && r.metric === 'activity' && r.min == null && r.max == null
+        ? { ...r, min: 50, assumed: true, prefer: r.prefer ?? 'more' }
+        : r,
+    )
   if (appendRules)
     for (const field of ['criteria', 'distances'])
       if (change[field]) {
         change[field] = [...(base[field] ?? []), ...change[field]]
       }
+  if (change.tenure && !change.mode) change.mode = 'lease'
+  if (change.mode && change.mode !== 'lease') change.tenure = null
   if (change.offset === undefined && Object.keys(change).length)
     change.offset = 0
   if (change.criteria?.some((c) => c.metric === 'area') && !change.area)
@@ -61,6 +88,7 @@ export function updateSearch(current, args) {
   if (next.customWeights) next.priority = 'Balanced'
   if (!change.mode && (change.floor != null || change.height != null))
     next.mode = 'build'
+  if (next.mode !== 'lease') next.tenure = null
   if (next.mode !== 'build') next.floor = next.height = null
   return next
 }

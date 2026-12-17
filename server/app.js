@@ -15,7 +15,7 @@ import { pipeline } from 'node:stream/promises'
 import { resolve, extname } from 'node:path'
 import { z } from 'zod'
 import { connect, metadata } from './tools.js'
-import { schema, auditSearch } from './analysis.js'
+import { schema, auditSearch, stores } from './analysis.js'
 import {
   rankingSchema,
   draftSchema,
@@ -82,6 +82,7 @@ async function serve(req, res) {
     res.writeHead(status, { 'Content-Type': 'application/json' })
     res.end(JSON.stringify(data))
   }
+  if (path === '/data/businesses.json') return json([...stores.values()])
   if (path === '/api/meta') {
     res.setHeader('Cache-Control', 'private, no-store')
     return json({

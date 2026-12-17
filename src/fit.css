@@ -1,0 +1,120 @@
+.fit-controls,
+.survey-panel {
+  font-size: 12px;
+  color: #60677c;
+  line-height: 1.55;
+  margin-block: 9px;
+  text-align: start;
+}
+.fit-controls > div + div {
+  margin-top: 5px;
+}
+.fit-controls button {
+  padding: 6px 9px;
+  color: #5042b5;
+  font-weight: 600;
+  font-size: 12px;
+  border: 1px solid #ddd9fc;
+  background: #fcfbff;
+  border-radius: 8px;
+  text-align: start;
+}
+.fit-controls button:hover {
+  background: #efedff;
+}
+.fit-assumed {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  margin-block: 7px;
+}
+.fit-assumed span {
+  color: #505771;
+  font-weight: 500;
+}
+.spread-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.survey-panel {
+  padding: 12px;
+  border-radius: 10px;
+  background: #fff8ea;
+  color: #74521d;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.survey-panel strong {
+  margin-top: 6px;
+}
+.survey-panel.activity-panel {
+  background: #edfaf6;
+  color: #186654;
+}
+.location .survey-flag {
+  color: #886023;
+}
+.location .activity-evidence {
+  color: #166652;
+}
+.location .fit-rule {
+  color: #206950;
+}
+.results .site {
+  position: relative;
+  padding: 0;
+}
+.results .site .row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto 26px;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 5px;
+  padding: 12px 14px;
+}
+.site .row .location {
+  display: contents;
+}
+.site .row .rank {
+  width: 28px;
+  height: 28px;
+}
+.site .row .score {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: center;
+}
+.site .row .location strong {
+  grid-column: 2;
+  grid-row: 1;
+  white-space: normal;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.site .row .location small {
+  grid-column: 1/-1;
+  line-height: 1.55;
+}
+.site .row .location small:first-of-type {
+  border-bottom: 1px solid #eeeff6;
+  padding-bottom: 7px;
+  margin-bottom: 2px;
+}
+.site .row .location .site-flow {
+  font-weight: 500;
+  color: #505c74;
+}
+.site-flow bdi {
+  white-space: nowrap;
+}
+.results .site > .bookmark {
+  position: absolute;
+  inset-inline-end: 11px;
+  top: 10px;
+  height: 32px;
+}
+.site .row .location .fit-rule {
+  font-weight: 600;
+}

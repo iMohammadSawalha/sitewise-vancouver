@@ -111,8 +111,9 @@ export const ar = {
     'المباني السكنية المسجلة فقط. التغطية الإقليمية غير مكتملة.',
   'No mapped matches have this measure.':
     'لا يتوفر هذا المقياس للأماكن المطابقة.',
-  'Ranking uses {n}% preferences and {base}% suitability. Scores show suitability.':
-    'يعتمد الترتيب على تفضيلاتك بنسبة {n}% والملاءمة بنسبة {base}%. الدرجات المعروضة للملاءمة.',
+  'Activity estimate': 'تقدير الحيوية',
+  'Ranking uses {n}% preferences and {base}% suitability. Scores show personalized match.':
+    'الدرجة المعروضة هي درجة المطابقة حسب تفضيلاتك بنسبة {n}% والملاءمة الأساسية بنسبة {base}%.',
   'Custom rules & grouping': 'شروط مخصصة وتجميع النتائج',
   'One result per': 'نتيجة واحدة لكل',
   'Preference share (%)': 'وزن التفضيلات (%)',

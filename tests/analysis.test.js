@@ -1433,3 +1433,73 @@ test('audit reconciles first failures, ranking, grouping, spacing and pages with
     )
   }
 })
+
+test('survey identifies a different tenant unit at the same pin and never confirms sale or rent', async (t) => {
+  const m = await connect()
+  t.after(() => m.client.close())
+  const args = { id: 'S8628', business: 'Coffee shop' }
+  const unit = await m.invoke('inspect_site', args)
+  const nearby = await m.invoke('nearby_features', args)
+  assert.equal(unit.premises.unit, '202')
+  assert.equal(unit.premises.status, 'Vacant')
+  assert.equal(unit.premises.availability, 'Unverified for rent or sale')
+  assert.deepEqual(nearby.premises, unit.premises)
+  assert.deepEqual(unit.premises.sameAddress, [
+    { name: 'Save-On-Foods', unit: '200', relation: 'different unit' },
+  ])
+  assert.match(
+    nearby.places.find((p) => p.name === 'Save-On-Foods').address,
+    /^200 – 370 E BROADWAY/,
+  )
+})
+test('firm requirements stay filters while flexible preferences change personalized ranking', () => {
+  let c = updateSearch(initialSearch, {
+    business: 'Coffee shop',
+    distances: [{ target: 'competitor', relation: 'far', required: true }],
+  })
+  c = updateSearch(c, {
+    appendRules: true,
+    criteria: [{ metric: 'activity', required: true }],
+    distances: [
+      { target: 'residential building', relation: 'far', required: true },
+    ],
+  })
+  c = updateSearch(c, { tenure: 'either' })
+  c = updateSearch(c, {
+    appendRules: true,
+    distances: [{ target: 'place', category: 'university', relation: 'near' }],
+  })
+  assert.equal(c.mode, 'lease')
+  assert.deepEqual(
+    c.distances.map((d) => d.metres),
+    [250, 75, undefined],
+  )
+  assert.equal(c.criteria[0].min, 50)
+  const a = analyze(c)
+  assert.equal(a.eligible, 11)
+  assert.equal(a.eligiblePoints, 1)
+  assert.equal(a.results.length, 1)
+  const site = a.results[0]
+  assert.equal(site.premises.sharedPoint, 11)
+  assert.ok(site.activity.value >= 50)
+  assert.equal(site.proximity[2].metres, 593)
+  assert.equal(site.matchScore, 55.25)
+  assert.equal(site.score, 71)
+  const separate = analyze({ ...c, distinct: 'address', limit: 30 })
+  assert.equal(separate.results.length, 11)
+  assert.equal(new Set(separate.results.map((x) => x.address)).size, 11)
+  const relaxed = analyze({
+    ...c,
+    criteria: [{ metric: 'activity', prefer: 'more' }],
+    distances: [c.distances[2]],
+  })
+  assert.equal(relaxed.eligible, 910)
+  for (const [i, s] of relaxed.results.entries()) {
+    assert.ok(!i || relaxed.results[i - 1].matchScore >= s.matchScore)
+    assert.ok(
+      Math.abs(s.matchScore - (0.75 * s.preferenceScore + 0.25 * s.score)) <
+        0.01,
+    )
+  }
+  assert.equal(updateSearch(c, { mode: 'build' }).tenure, null)
+})

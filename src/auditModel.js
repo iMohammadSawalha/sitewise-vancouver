@@ -22,13 +22,16 @@ export function ruleText(r, c) {
       ' ' +
       (r.metres != null
         ? (r.relation === 'within' ? '≤ ' : '≥ ') + r.metres + ' m'
-        : t(r.relation))
+        : t(r.relation)) +
+      (r.assumed ? bi(' (assumed)', ' (مفترض)') : '')
     )
   const field = r.kind
     ? [r.kind, r.name, formatRadius(r.radius ?? c.radius)]
         .filter(Boolean)
         .join(' · ')
-    : r.metric
+    : r.metric === 'activity'
+      ? t('Activity estimate')
+      : r.metric
   return [
     field,
     r.values &&
@@ -42,6 +45,7 @@ export function ruleText(r, c) {
     r.min != null && '≥ ' + r.min,
     r.max != null && '≤ ' + r.max,
     r.prefer,
+    r.assumed && bi('(assumed)', '(مفترض)'),
   ]
     .filter(Boolean)
     .join(' ')
@@ -268,5 +272,14 @@ export function methods({ counts: n, analysis: a, pattern }) {
       'أقرب تقاطع مرصود في ساعة الذروة داخل النطاق. الرصد تاريخي وغيابه يختلف عن الصفر.',
     ),
   ])
+  if (c.criteria.some((r) => r.metric === 'activity'))
+    steps.push([
+      t('Activity estimate'),
+      '30 × shops/150 + 15 × categories/6 + 15 × venues/40 + 10 × (1 − rail/1500) + 5 × universities + 25 × pedestrians/P95',
+      bi(
+        'Clamp each ratio to 0–1. Scale shops and food/leisure venues by (500 m / radius)². Count mapped university points, not students. With no pedestrian observation, rescale the remaining 75 points to 100. This is an illustrative activity index.',
+        'تحصر النسب بين 0 و1. تُضبط أعداد المحلات وأماكن الطعام والترفيه بمعامل (500 / نصف القطر)². تُعد نقاط الجامعات ولا تتوفر أعداد الطلبة. عند غياب رصد المشاة تُحوّل الـ75 نقطة المتبقية إلى 100. هذا تقدير تعليمي.',
+      ),
+    ])
   return steps
 }

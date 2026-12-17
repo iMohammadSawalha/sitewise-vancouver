@@ -13,6 +13,7 @@ const bounds = {
 const numeric = z
   .object({
     metric: z.enum([
+      'activity',
       'people',
       'shops',
       'competition',
@@ -24,6 +25,7 @@ const numeric = z
       'capacity',
       'height',
     ]),
+    assumed: z.boolean().optional(),
     ...bounds,
   })
   .strict()
@@ -49,7 +51,7 @@ export const criteriaSchema = z
   .array(z.union([numeric, counted, text]))
   .max(24)
   .describe(
-    'AND rules. Text values are alternatives, exact except address substring. Count uses its own radius or active buffer. Lot m², capacity = lot × FSR, height = district limit. Use min/max for limits and prefer more/less with optional relative weight to rank. [] clears.',
+    'AND rules. activity is an activity proxy from 0 to 100. Text values are alternatives, exact except address substring. Count uses its own radius or active buffer. Lot m², capacity = lot × FSR, height = district limit. Use min/max for limits and prefer more/less with optional relative weight to rank. [] clears.',
   )
 const countTargets = new Set([
   'park',
@@ -92,15 +94,17 @@ export function compileCriteria(config, stores, b, sites) {
     return (result, record) => {
       const n = count
         ? count(result)
-        : c.metric === 'traffic'
-          ? result.flow?.value
-          : c.metric === 'height'
-            ? result.rule.height
-            : c.metric === 'capacity'
-              ? result.lot == null
-                ? null
-                : result.lot * result.rule.fsr
-              : result[c.metric]
+        : c.metric === 'activity'
+          ? result.activity.value
+          : c.metric === 'traffic'
+            ? result.flow?.value
+            : c.metric === 'height'
+              ? result.rule.height
+              : c.metric === 'capacity'
+                ? result.lot == null
+                  ? null
+                  : result.lot * result.rule.fsr
+                : result[c.metric]
       record?.(n)
       if (!Number.isFinite(n) || n < (c.min ?? 0) || n > (c.max ?? Infinity))
         return false

@@ -10,7 +10,7 @@
     "test": "node --test tests/*.test.js",
     "test:ui": "playwright test tests/website.spec.js",
     "traffic": "python3 scripts/traffic.py --fetch && python3 scripts/traffic.py && bash scripts/qgis.sh scripts/traffic_qgis.py && bash scripts/qgis.sh scripts/check_project.py",
-    "gis": "bash scripts/qgis.sh scripts/prepare.py && bash scripts/qgis.sh scripts/style_project.py && bash scripts/qgis.sh scripts/places.py && bash scripts/qgis.sh scripts/traffic_qgis.py && bash scripts/qgis.sh scripts/check_project.py && bash scripts/qgis.sh scripts/catchments.py"
+    "gis": "bash scripts/qgis.sh scripts/prepare.py && python3 scripts/units.py && bash scripts/qgis.sh scripts/style_project.py && bash scripts/qgis.sh scripts/places.py && bash scripts/qgis.sh scripts/traffic_qgis.py && bash scripts/qgis.sh scripts/check_project.py && bash scripts/qgis.sh scripts/catchments.py"
   },
   "dependencies": {
     "@dagrejs/dagre": "^3.1.5",

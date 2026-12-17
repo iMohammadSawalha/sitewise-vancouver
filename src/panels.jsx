@@ -1,3 +1,5 @@
+import { RuleEditor, Survey, ActivityEvidence, premisesLabel } from './Fit'
+import { bi } from './auditModel'
 import { Criteria, Measure, featureName } from './Criteria'
 import { TrafficProfile, TrafficComparison } from './Traffic'
 import { modes, periods, trafficActive } from '../shared/traffic'
@@ -48,11 +50,16 @@ export function Modal({ title, children, close, wide }) {
   )
 }
 const num = (n) => n.toLocaleString('en-CA')
-export function Score({ value }) {
+export function Score({ value, match }) {
+  if (match != null) value = Number(match.toFixed(1))
   return (
     <span
       className={'score ' + (value < 60 ? 'fair' : value < 75 ? 'good' : '')}
-      title={t('Suitability score out of 100')}
+      title={
+        match != null
+          ? bi('Personalized match out of 100', 'درجة المطابقة من 100')
+          : t('Suitability score out of 100')
+      }
     >
       <svg width="13" height="13" viewBox="0 0 14 14" fill="currentColor">
         <rect x="1" y="8" width="3" height="5" rx="1" />
@@ -282,35 +289,7 @@ export function Filters({ meta, initial, apply }) {
       </details>
       <Criteria config={c} set={set} meta={meta} />
       <h3>{t('Distance preferences')}</h3>
-      {c.distances.map(
-        ({ name, category, target, relation, secondary, metres: m }, i) => (
-          <div key={i} className="line">
-            <p>
-              {name ? <bdi>{name}</bdi> : featureName(category || target)} ·{' '}
-              {relation === 'near'
-                ? t('Prefer closer')
-                : relation === 'far'
-                  ? t('Prefer farther')
-                  : t(relation) + ' ' + metres(m)}
-              {secondary && ' · ' + t('Lower priority')}
-            </p>
-            <button
-              type="button"
-              aria-label={t('Remove distance to {name}', {
-                name: name ? iso(name) : featureName(category || target),
-              })}
-              onClick={() =>
-                set({
-                  ...c,
-                  distances: c.distances.filter((_, idx) => idx !== i),
-                })
-              }
-            >
-              <X size={16} />
-            </button>
-          </div>
-        ),
-      )}
+      <RuleEditor c={c} set={set} />
       <div className="two">
         {number('maxTransit', t('Max. to rapid transit (m)'), 10000)}
         {number('minSchool', t('Min. from a school (m)'), 5000)}
@@ -492,11 +471,11 @@ export function Details({
         <h1>
           <bdi>{s.address}</bdi>
         </h1>
-        <Score value={s.score} />
+        <Score value={s.score} match={s.matchScore} />
       </div>
       <p>
         <bdi>{s.area}</bdi> · {t(c.business)} ·{' '}
-        {s.mode === 'lease' ? t('Lease') : t('Construction')}
+        {s.mode === 'lease' ? premisesLabel(c) : t('Construction')}
       </p>
       <div className="site-actions">
         <button className="outline phone" onClick={showMap}>
@@ -521,6 +500,15 @@ export function Details({
       {tab === 'Nearby' && <Nearby {...{ context, pick, analyst }} />}
       {tab === 'Overview' && (
         <>
+          <Survey record={s.premises ?? context?.premises} />
+          <ActivityEvidence s={s} />
+          {s.matchScore != null && (
+            <p>
+              {bi('Personalized match', 'درجة المطابقة')} {s.matchScore}/100 ·{' '}
+              {t('Suitability')} {s.score} · {bi('Preferences', 'التفضيلات')}{' '}
+              {s.preferenceScore}
+            </p>
+          )}
           <div className="metrics">
             {[
               [Users, num(s.people), 'Est. residents'],
@@ -541,11 +529,13 @@ export function Details({
               { radius: formatRadius(s.radius) },
             )}
           </p>
-          {s.measures?.map((item, i) => (
-            <p key={i}>
-              <Measure item={item} />
-            </p>
-          ))}
+          {s.measures
+            ?.filter((item) => item.metric !== 'activity')
+            .map((item, i) => (
+              <p key={i}>
+                <Measure item={item} />
+              </p>
+            ))}
           {s.proximity?.map(({ name, metres: m, target }, i) => (
             <p key={i}>
               {t('Nearest matching {target}', { target: featureName(target) })}{' '}
@@ -756,7 +746,7 @@ export function Compare({ sites, saved, onSelect, onExport }) {
                 </td>
                 <td>{s.mode === 'lease' ? t('Storefront') : t('Parcel')}</td>
                 <td>
-                  <Score value={s.score} />
+                  <Score value={s.score} match={s.matchScore} />
                 </td>
                 <td>{formatRadius(s.radius)}</td>
                 <td>{num(s.people)}</td>
@@ -803,6 +793,8 @@ export function download(analysis) {
           weights,
           examples,
           proximity,
+          premises,
+          activity,
           measures,
           flow,
           ...s
@@ -813,6 +805,10 @@ export function download(analysis) {
         geometry: { type: 'Point', coordinates: [lon, lat] },
         properties: {
           ...s,
+          survey_unit: premises?.unit ?? null,
+          availability: premises?.availability ?? null,
+          address_records: JSON.stringify(premises?.sameAddress ?? []),
+          activity: activity?.value ?? null,
           rank: (analysis.config.offset ?? 0) + i + 1,
           measures: JSON.stringify(measures ?? []),
           junction: flow?.name ?? null,

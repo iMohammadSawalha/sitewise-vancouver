@@ -124,7 +124,7 @@ Schools, rapid transit stations, parks, active storefronts and point layers such
 ```
 
 3. Drag [cycleways.json](../public/data/cycleways.json) into QGIS and use **Reproject layer** to EPSG:26910. Run **Join attributes by nearest** from the redevelopment points. Filter `osm_places` to `"kind" = 'bus_stop'`, buffer the candidate points by 400 m without dissolving, then run **Count points in polygon**. Compare with the measurements in the answer. A point close to the edge can fall outside a polygon approximation of a circle.
-4. Each eligible site gets a percentile for each preference. Equal distances share a midrank. Near reverses the percentile. The weighted mean of those percentiles accounts for 75% of the default ordering and the base score accounts for 25%. Change the weights under Filters. The score on a card still describes base suitability. Grouping keeps the highest ranked qualifying site on each street.
+4. Each eligible site gets a percentile for each preference. Equal distances share a midrank. Near reverses the percentile. The weighted mean of those percentiles accounts for 75% of the default ordering and the base score accounts for 25%. Change the weights under Filters. The card shows the personalized match and the overview shows both scores. Grouping keeps the highest ranked qualifying site on each street.
 5. Try “Compare 250 m and 800 m buffers for the first two sites and measure how far apart they are.” Check `compare_buffers` and `measure_sites`. Then ask for a preview with a higher minimum stop count. The original results remain available.
 
 ### Check footprint counts independently

@@ -247,10 +247,11 @@ export const researchTools = {
         orderBy,
         examples: results
           .slice(0, 5)
-          .map(({ id, address, score, proximity, measures }) => ({
+          .map(({ id, address, score, matchScore, proximity, measures }) => ({
             id,
             address,
             score,
+            matchScore,
             proximity,
             measures,
           })),

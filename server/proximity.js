@@ -64,6 +64,7 @@ export const distanceRule = z
   .union([
     feature
       .extend({
+        assumed: z.boolean().optional(),
         relation: z.enum(['within', 'at least']),
         metres: z.number().min(1).max(50000),
       })

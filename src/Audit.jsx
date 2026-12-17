@@ -36,6 +36,7 @@ function csv(rows, lookup) {
     'transit',
     'traffic',
     'rival',
+    'activity',
     'distances',
     'measures',
   ]
@@ -710,7 +711,7 @@ function graph(data, model) {
     zones,
   )
   for (const [name, method, detail] of sources.slice(2)) {
-    if (name.includes('→')) continue
+    if (name.includes('→') || name === t('Activity estimate')) continue
     const layer = add('input', name, detail)
     const label = name.startsWith('population')
       ? 'Buffer · ' + formatRadius(c.radius)
@@ -740,6 +741,9 @@ function graph(data, model) {
       ) || s.key.startsWith('proximity-'),
   )
   beforeScore.forEach(screen)
+  const activity = sources.find(([name]) => name === t('Activity estimate'))
+  if (activity)
+    last = add('operation', activity[0], activity.slice(1).join(' · '), last)
   last = add(
     'operation',
     'score() · ' + fmt(beforeScore.at(-1).remaining),

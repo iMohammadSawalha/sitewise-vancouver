@@ -89,6 +89,13 @@ Copy [.env.example](.env.example) to `.env` in the project root and set `OPENAI_
 
 [Chat routing](server/chat.js) uses the [Responses function calling protocol](https://developers.openai.com/api/docs/guides/function-calling) with up to twelve model turns. The server gets tool schemas from MCP, validates tool inputs via the SDK and returns outputs to the model. Model text cannot supply replacement map coordinates. Only a successful rank_sites call updates the candidate set. See the [OpenAI quickstart](https://developers.openai.com/api/docs/quickstart) for account setup. The automated test simulates model responses and invokes the actual local MCP server.
 
+### Requirements and storefront evidence
+
+- For a firm request without a number, chat can apply an editable assumption. The defaults are 250 m away from competitors or other features, 75 m away from housing, within 500 m for proximity, or within 1 km for a university or college. These are teaching choices, not municipal rules. Change individual distances or switch between filters and preferences in **Filters**. A flexible request uses ranking alone.
+- A firm request for a lively area starts at 50/100. **Custom rules** lets you edit the minimum or just prefer higher activity. The proxy combines active shops (30 points), category mix (15), food and leisure destinations (15), rail proximity (10), mapped universities (5) and historical pedestrian crossings (25). See **QGIS methods** for the formula. Student enrolment and live customer counts are unknown.
+- **Separate units** groups by full address. **One per pin** groups by coordinates. **One per street** and minimum spacing can spread nearby suggestions. Multiple addresses may share a survey point, so distances may not describe the precise entrance.
+- Run `python3 scripts/units.py` after preparing the survey snapshot. It verifies the ordering against the QGIS export and builds the same-address index. Existing premises include surveyed vacancies for either purchase or rental enquiries. There is no verified listing feed.
+
 ### Attach a workflow
 
 Use the paperclip, drop files into chat, or paste an image. Sitewise accepts up to four files per message, 8 MiB combined. Use PDF, PNG, JPEG, WebP or a UTF-8 text workflow (TXT, Markdown, CSV, JSON, XML or QGIS .model3 up to 128 KiB each). For diagrams with small labels, attach a cropped screenshot alongside the PDF.
@@ -187,7 +194,7 @@ The system screens potential sites. Actual rent, live traffic, footfall at a spe
 
 After refreshing sites, streets, zoning or the Vancouver OSM extract, run `data/raw/osm-env/bin/python scripts/site_distances.py`. The derived `data/site-distances.json.gz` joins each candidate point to its nearest explicitly tagged OSM housing footprint (© OpenStreetMap contributors, ODbL), City residential zoning polygon including rental and inclusive districts, and City arterial or secondary arterial centreline. The script uses a spatial index in EPSG:26910. Reproduce in QGIS with **Join attributes by nearest** on projected candidate points, setting neighbours to 1 for each filtered layer. Distances are zero inside polygons. Untagged homes, mixed uses and missing features can overstate separation. These measurements cannot establish setbacks or direct access.
 
-In `rank_sites`, numeric limits exclude sites before ranking. Qualitative near/far rules use midrank percentiles of whole-metre distances among eligible sites, reversed for near. A secondary preference carries half weight by default. Numeric preferences use the same percentile method. Relative weights and the overall preference share are adjustable. The defaults give preferences 75% and base suitability 25%. Cards keep the original suitability score. Explicit traffic or competitor ordering takes precedence, with preferences breaking ties.
+In `rank_sites`, numeric limits exclude sites before ranking. Qualitative near/far rules use midrank percentiles of whole-metre distances among eligible sites, reversed for near. A secondary preference carries half weight by default. Numeric preferences use the same percentile method. Relative weights and the overall preference share are adjustable. The defaults give preferences 75% and base suitability 25%. Preference-ranked cards show the personalized match. The overview keeps the original suitability score. Explicit traffic or competitor ordering takes precedence, with preferences breaking ties.
 
 ### Rebuild the additional spatial indexes
 

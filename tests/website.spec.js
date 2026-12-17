@@ -26,6 +26,35 @@ test.beforeEach(async ({ page }) => {
           { target: 'main road', relation: 'near', secondary: true },
         ],
       },
+      'Survey unit': {
+        business: 'Coffee shop',
+        mode: 'lease',
+        tenure: 'either',
+        criteria: [{ metric: 'id', values: ['S8628'] }],
+      },
+      'Active cafe': {
+        business: 'Coffee shop',
+        mode: 'lease',
+        tenure: 'either',
+        criteria: [
+          { metric: 'activity', min: 50, assumed: true, prefer: 'more' },
+        ],
+        distances: [
+          {
+            target: 'competitor',
+            relation: 'at least',
+            metres: 250,
+            assumed: true,
+          },
+          {
+            target: 'residential building',
+            relation: 'at least',
+            metres: 75,
+            assumed: true,
+          },
+          { target: 'place', category: 'university', relation: 'near' },
+        ],
+      },
       'Find a coffee shop': { business: 'Coffee shop' },
       'No sites': { business: 'Coffee shop', minResidents: 10000000 },
       'Broadway coffee comparison': {
@@ -1990,4 +2019,38 @@ test('analyst can inspect a zero-result search on an Arabic phone', async ({
       .locator('.audit-body')
       .evaluate((el) => el.scrollWidth <= el.clientWidth),
   ).toBe(true)
+})
+test('survey unit evidence distinguishes a shared building from an occupied unit', async ({
+  page: p,
+}) => {
+  await ask(p, 'Survey unit')
+  await expect(p.locator('.search-summary')).toContainText('Rent or buy')
+  await p.locator('.site .row').first().click()
+  const evidence = p.locator('.survey-panel')
+  await expect(evidence).toContainText('Unit 202')
+  await expect(evidence).toContainText('Save-On-Foods · Unit 200')
+  await toArabic(p)
+  await expect(evidence).toContainText('وحدة 200')
+  await expect(evidence).toContainText('وحدة 202')
+})
+test('cafe requirements expose assumed thresholds, units, activity and personalized score', async ({
+  page: p,
+}) => {
+  await ask(p, 'Active cafe')
+  await expect(p.locator('.site')).toHaveCount(1)
+  await expect(p.locator('.site .score')).toHaveText('55.3')
+  await expect(p.locator('.site')).toContainText('Activity estimate')
+  await p.getByRole('button', { name: 'Separate units' }).click()
+  await expect(p.locator('.site')).toHaveCount(6)
+  await p.locator('.fit-assumed').click()
+  const dialog = p.getByRole('dialog')
+  await dialog.getByLabel('Assumed limit (m)').first().fill('400')
+  await dialog.getByLabel('Rule type').nth(1).selectOption('far')
+  await dialog.getByText('Apply filters').click()
+  await expect(p.locator('.fit-assumed')).not.toContainText('75 m')
+  await expect(p.locator('.fit-assumed')).toContainText('50/100')
+  await toArabic(p)
+  await p.setViewportSize({ width: 360, height: 800 })
+  await expect(p.locator('.fit-assumed')).toContainText('الحيوية')
+  expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
 })

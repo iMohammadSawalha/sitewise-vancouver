@@ -804,7 +804,7 @@ export function MapView({
       const title = document.createElement('b')
       title.textContent = s.address
       const score = document.createElement('span')
-      score.textContent = t('{score} / 100', { score: s.score })
+      score.textContent = t('{score} / 100', { score: s.matchScore ?? s.score })
       title.dir = 'auto'
       tag.append(title, score)
       marker.bindTooltip(tag, {
@@ -895,7 +895,8 @@ export function MapView({
             <div aria-live="polite">
               <bdi>{glance.address}</bdi>
               <small>
-                <bdi>{glance.area}</bdi> · <bdi>{glance.score}/100</bdi>
+                <bdi>{glance.area}</bdi> ·{' '}
+                <bdi>{glance.matchScore ?? glance.score}/100</bdi>
               </small>
             </div>
             <button

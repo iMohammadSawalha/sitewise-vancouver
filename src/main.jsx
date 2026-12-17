@@ -1,3 +1,5 @@
+import { SearchEvidence, Survey, ActivityEvidence, premisesLabel } from './Fit'
+import { bi } from './auditModel'
 import { useAttachments } from './Attachments'
 import { Evidence } from './Evidence'
 import { Measure, preferenceLabel, featureName } from './Criteria'
@@ -631,7 +633,7 @@ function App({ meta }) {
                     <span>
                       {t(displayConfig.business)} ·{' '}
                       {displayConfig.mode === 'lease'
-                        ? t('Lease')
+                        ? premisesLabel(displayConfig)
                         : displayConfig.mode === 'build'
                           ? t('New construction')
                           : t('All sites')}
@@ -793,6 +795,13 @@ function App({ meta }) {
                             {t('Clear map boundary')} <X size={14} />
                           </button>
                         )}
+                        <SearchEvidence
+                          analysis={analysis}
+                          config={config}
+                          patch={patch}
+                          edit={() => setModal('filters')}
+                          disabled={busy}
+                        />
                         {analysis.customProfile && (
                           <p className="note">
                             {t(
@@ -800,9 +809,12 @@ function App({ meta }) {
                             )}
                           </p>
                         )}
-                        {analysis.orderBy === 'Distance preferences' && (
-                          <p className="note">{preferenceLabel(config)}</p>
-                        )}
+                        {analysis.orderBy === 'Distance preferences' &&
+                          analysis.results.some(
+                            (s) => s.matchScore != null,
+                          ) && (
+                            <p className="note">{preferenceLabel(config)}</p>
+                          )}
                         {config.distances.some((d) =>
                           [
                             'residential building',
@@ -895,6 +907,8 @@ function App({ meta }) {
                                     },
                                   )}
                                 </small>
+                                <Survey record={s.premises} compact />
+                                <ActivityEvidence s={s} compact />
                                 {s.flow && (
                                   <small className="site-flow">
                                     {s.flow.mode === 'Pedestrians'
@@ -909,6 +923,7 @@ function App({ meta }) {
                                       period: t(s.flow.period.toLowerCase()),
                                     })}
                                     <br />
+                                    {bi('Historical', 'تاريخي')} ·{' '}
                                     {t('{n} m to survey', {
                                       n: s.flow.metres,
                                     })}{' '}
@@ -918,7 +933,13 @@ function App({ meta }) {
                                     </bdi>
                                   </small>
                                 )}
-                                {competition.mode === 'all' &&
+                                {(competition.mode === 'all' ||
+                                  config.maxRivals != null ||
+                                  config.orderBy ===
+                                    'Farthest from competitors') &&
+                                  !s.proximity?.some(
+                                    (p) => p.target === 'competitor',
+                                  ) &&
                                   s.nearestRival && (
                                     <small className="nearest-rival">
                                       {t('Nearest')} ·{' '}
@@ -927,6 +948,9 @@ function App({ meta }) {
                                     </small>
                                   )}
                                 {(competition.mode !== 'off' ||
+                                  s.proximity?.some(
+                                    (p) => p.target === 'competitor',
+                                  ) ||
                                   config.radius !== 500 ||
                                   config.maxRivals != null ||
                                   config.minShops > 0) && (
@@ -952,13 +976,33 @@ function App({ meta }) {
                                     })}
                                   </small>
                                 )}
-                                {s.measures?.map((item, i) => (
-                                  <small key={i}>
-                                    <Measure item={item} />
-                                  </small>
-                                ))}
+                                {s.measures
+                                  ?.filter((item) => item.metric !== 'activity')
+                                  .map((item, i) => (
+                                    <small key={i}>
+                                      <Measure item={item} />
+                                    </small>
+                                  ))}
                                 {s.proximity?.map((hit, i) => (
-                                  <small key={i}>
+                                  <small
+                                    key={i}
+                                    className={
+                                      config.distances[i]?.metres != null
+                                        ? 'fit-rule'
+                                        : ''
+                                    }
+                                  >
+                                    {config.distances[i]?.metres != null
+                                      ? '✓ ' +
+                                        t(hit.relation) +
+                                        ' ' +
+                                        config.distances[i].metres +
+                                        ' ' +
+                                        t('m') +
+                                        ' · '
+                                      : hit.relation === 'far'
+                                        ? t('Prefer farther') + ' · '
+                                        : t('Prefer closer') + ' · '}
                                     {t('{n} m to {name}', {
                                       n: hit.metres,
                                       name: contextLayers[hit.target]
@@ -979,7 +1023,7 @@ function App({ meta }) {
                                   </small>
                                 ))}
                               </span>
-                              <Score value={s.score} />
+                              <Score value={s.score} match={s.matchScore} />
                             </button>
                             {bookmark(s)}
                           </article>
@@ -1289,7 +1333,7 @@ function App({ meta }) {
                         {t(c.business)} · {t(s.mode)} · <bdi>{s.area}</bdi>
                       </small>
                     </span>
-                    <Score value={s.score} />
+                    <Score value={s.score} match={s.matchScore} />
                   </button>
                   {bookmark(s, c)}
                 </article>

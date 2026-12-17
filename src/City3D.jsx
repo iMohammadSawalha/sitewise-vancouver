@@ -388,7 +388,9 @@ export default function City3D({ origin, sites, street, embedKey, close }) {
                   <bdi>{detail.site.address}</bdi>
                 </strong>
                 <bdi>{detail.site.area}</bdi> ·{' '}
-                {t('{score}/100', { score: detail.site.score })}
+                {t('{score}/100', {
+                  score: detail.site.matchScore ?? detail.site.score,
+                })}
               </>
             ) : (
               <>

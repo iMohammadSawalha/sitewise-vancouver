@@ -16,6 +16,7 @@ const labels = {
   school: 'School distance (m)',
   traffic: 'Peak-hour movements',
   score: 'Suitability',
+  activity: 'Activity estimate',
   area: 'Neighbourhood',
   zone: 'Zoning district',
   address: 'Address',
@@ -42,12 +43,13 @@ export function Measure({ item }) {
 export function preferenceLabel(config) {
   const n = config.preferenceShare ?? 75
   return t(
-    'Ranking uses {n}% preferences and {base}% suitability. Scores show suitability.',
+    'Ranking uses {n}% preferences and {base}% suitability. Scores show personalized match.',
     { n, base: 100 - n },
   )
 }
 const field = (rule, key, value) => ({
   ...rule,
+  ...(key === 'min' && { assumed: undefined }),
   [key]: value === '' ? undefined : Number(value),
 })
 export function Criteria({ config: c, set, meta }) {
@@ -158,7 +160,7 @@ export function Criteria({ config: c, set, meta }) {
                       }
                     >
                       {Object.keys(labels)
-                        .slice(0, 10)
+                        .slice(0, 12)
                         .map((k) => (
                           <option key={k} value={k}>
                             {t(labels[k])}

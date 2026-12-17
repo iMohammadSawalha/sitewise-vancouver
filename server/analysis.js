@@ -1,3 +1,4 @@
+import { activityMeasure } from './activity.js'
 import { criteriaSchema, compileCriteria } from './criteria.js'
 import { trafficAt } from './traffic.js'
 import { trafficActive, modes, periods } from '../shared/traffic.js'
@@ -13,9 +14,42 @@ export const counts = read('public/data/counts.json')
 export const areas = read('public/data/areas.json')
   .features.map((f) => f.properties.name)
   .sort()
+const { units, survey } = read('data/survey-units.json')
 export const stores = new Map(
-  read('public/data/businesses.json').map((r) => [r[0], r]),
+  read('public/data/businesses.json').map((r) => {
+    const unit = units[r[0]]
+    if (unit) r[5] = unit + ' – ' + r[5]
+    return [r[0], r]
+  }),
 )
+const pointCounts = new Map()
+for (const s of sites) {
+  const key = [s.mode, s.lat, s.lon].join()
+  pointCounts.set(key, (pointCounts.get(key) ?? 0) + 1)
+}
+export function premises(s) {
+  const info = survey[s.id]
+  if (!info) return undefined
+  const [address, unit, occupants] = info
+  return {
+    address,
+    unit,
+    year: 2026,
+    status: 'Vacant',
+    availability: 'Unverified for rent or sale',
+    sharedPoint: pointCounts.get([s.mode, s.lat, s.lon].join()),
+    sameAddress: occupants.map(([fid, other]) => ({
+      unit: other,
+      name: stores.get(fid)[1],
+      relation:
+        !other || !unit
+          ? 'unit unknown'
+          : other === unit
+            ? 'same unit conflict'
+            : 'different unit',
+    })),
+  }
+}
 const weights = {
   street: [25, 35, 25, 15],
   local: [45, 20, 15, 20],
@@ -198,6 +232,12 @@ export const schema = {
         catalog.map((b) => b.name).join(', ') +
         '. Other business names use equal weights, literal name matches and unreviewed zoning.',
     ),
+  tenure: z
+    .enum(['rent', 'buy', 'either'])
+    .nullable()
+    .describe(
+      'Existing premises intent only. No listing data. rent, buy or either.',
+    ),
   mode: z
     .enum(['all', 'lease', 'build'])
     .describe('All site types unless the user specifies one.'),
@@ -340,6 +380,7 @@ export const schema = {
 }
 export const defaults = {
   business: null,
+  tenure: null,
   mode: 'all',
   area: 'All Vancouver',
   bounds: null,
@@ -397,7 +438,7 @@ function nearestRival(site, b) {
     cache.set(site.id, nearestShop(site.id, rivalsFor(b)))
   return cache.get(site.id)
 }
-export function score(site, b, config, explain = false) {
+export function score(site, b, config, explain = false, activity) {
   const { nearby: baseline, ...info } = site
   const radius = config.radius ?? defaults.radius
   const people = radius === 500 ? site.people : populationAt(site.id, radius)
@@ -427,6 +468,8 @@ export function score(site, b, config, explain = false) {
     : components.reduce((a, c, i) => a + c * w[i], 0) / total
   return {
     ...info,
+    ...(site.mode === 'lease' && { premises: premises(site) }),
+    ...(activity && { activity: activity(site, nearby) }),
     flow,
     people,
     radius,
@@ -517,6 +560,9 @@ export function analyze(config, rows) {
         ]
       : [],
   )
+  const activity = config.criteria?.some((r) => r.metric === 'activity')
+    ? activityMeasure(config, stores, b)
+    : null
   const criteria = compileCriteria(config, stores, b, sites)
   config.criteria
     ?.filter((c) => !c.values)
@@ -610,7 +656,7 @@ export function analyze(config, rows) {
         })
       }
       if (proximity.length === checks.length) {
-        const result = score(s, b, config, !!rows)
+        const result = score(s, b, config, !!rows, activity)
         let observed
         const failed = criteria.findIndex(
           (test) =>
@@ -694,6 +740,7 @@ export function analyze(config, rows) {
       competition: result.competition,
       transit: s.transit,
       traffic: result.flow?.value,
+      activity: result.activity?.value,
       rival: result.nearestRivalMetres,
       distances: result.proximity?.map((p) => p.exactMetres),
       measures: result.measures?.map((m) => m.value),
@@ -711,7 +758,7 @@ export function analyze(config, rows) {
         : config.distinct === 'neighbourhood'
           ? s.area
           : config.distinct === 'street'
-            ? result.address.replace(/^\d+\s+/, '')
+            ? result.address.replace(/^(?:.*? – )?\d+\s+/, '').toUpperCase()
             : s.lat + ',' + s.lon
     if (positions.has(position)) {
       if (rows)
@@ -747,6 +794,13 @@ export function analyze(config, rows) {
             : 'shown',
         { ...evidence, position: selected.length + 1 },
       )
+    if (preferences.length) {
+      result.preferenceScore = Math.round(c.preference * 10000) / 100
+      result.matchScore =
+        Math.round(
+          (share * c.preference + (1 - share / 100) * result.score) * 100,
+        ) / 100
+    }
     selected.push(c)
     positions.set(position, s.id)
   }
@@ -768,6 +822,7 @@ export function analyze(config, rows) {
       coverage:
         'Equal weights. Competitors use a literal name substring only. Business use needs review.',
     }),
+    eligiblePoints: new Set(eligible.map(({ s }) => s.lat + ',' + s.lon)).size,
     mappedRivals: rivalsFor(b).size,
     hasMore: selected.length > offset + config.limit,
     results: selected.slice(offset, offset + config.limit).map((c) => c.result),
