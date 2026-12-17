@@ -13,6 +13,7 @@
     "gis": "bash scripts/qgis.sh scripts/prepare.py && bash scripts/qgis.sh scripts/style_project.py && bash scripts/qgis.sh scripts/places.py && bash scripts/qgis.sh scripts/traffic_qgis.py && bash scripts/qgis.sh scripts/check_project.py && bash scripts/qgis.sh scripts/catchments.py"
   },
   "dependencies": {
+    "@dagrejs/dagre": "^3.1.5",
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@fontsource-variable/manrope": "^5.3.2",
     "@fontsource-variable/noto-sans-arabic": "^5.3.1",

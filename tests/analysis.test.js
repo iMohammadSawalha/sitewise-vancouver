@@ -94,7 +94,7 @@ test('limits and no-result paths', () => {
 test('MCP supports tools/list, ranking, comparison, weights, site features and rules', async (t) => {
   const m = await connect()
   t.after(() => m.client.close())
-  assert.equal(m.tools.length, 16)
+  assert.equal(m.tools.length, 17)
   assert.equal((await m.invoke('list_layers', {})).areas.length, 22)
   const business = defaults.business,
     priority = defaults.priority
@@ -132,7 +132,7 @@ test('standalone stdio MCP handshake', async (t) => {
     }),
   )
   t.after(() => client.close())
-  assert.equal((await client.listTools()).tools.length, 16)
+  assert.equal((await client.listTools()).tools.length, 17)
 })
 test('context covers all sites including building scenarios', () => {
   for (const s of sites) {
@@ -166,7 +166,7 @@ test('Responses function call round-trip with a simulated model and real MCP', a
     const o = JSON.parse(opts.body)
     assert.equal(o.model, 'gpt-6-luna')
     assert.equal(o.store, false)
-    assert.equal(o.tools.length, 16)
+    assert.equal(o.tools.length, 17)
     if (step++ === 0)
       return Response.json({
         output: [
@@ -1307,4 +1307,21 @@ test('unsupported filters cannot silently produce an unchanged ranking', () => {
     /minimumCount/,
   )
   assert.equal(current.floor, 300)
+})
+
+test('workflow diagrams validate joins and reject cycles and unfinished branches', async (t) => {
+  const m = await connect()
+  t.after(() => m.client.close())
+  const nodes = ['Slope', 'Snow', 'Overlay', 'Resort'].map((label, i) => ({
+    kind: ['input', 'input', 'operation', 'output'][i],
+    label,
+    detail: label,
+    from: [[], [], [1, 2], [3]][i],
+  }))
+  const draw = () => m.invoke('show_workflow', { title: 'Ski', nodes })
+  assert.deepEqual((await draw()).nodes, nodes)
+  nodes[2].from = [1, 4]
+  await assert.rejects(draw, /Invalid workflow connections/)
+  nodes[2].from = [1]
+  await assert.rejects(draw, /Invalid workflow connections/)
 })

@@ -93,6 +93,8 @@ Copy [.env.example](.env.example) to `.env` in the project root and set `OPENAI_
 
 Use the paperclip, drop files into chat, or paste an image. Sitewise accepts up to four files per message, 8 MiB combined. Use PDF, PNG, JPEG, WebP or a UTF-8 text workflow (TXT, Markdown, CSV, JSON, XML or QGIS .model3 up to 128 KiB each). For diagrams with small labels, attach a cropped screenshot alongside the PDF.
 
+Ask “Draw the workflow” or attach a GIS workflow to see a diagram in the conversation. Blue inputs feed yellow operations and green outputs. Select a step for its parameters, expand to zoom or download an SVG. The preview records the model’s interpretation. Check thresholds and connections against the source. A separate **View workflow** card summarizes an executed site ranking from its saved counts and settings.
+
 Send attachments alone for an explanation. Or ask “Which steps can you run for my Vancouver shortlist? Keep the original thresholds and list missing inputs.” The agent can read diagrams and call existing tools. A report does not supply its underlying raster or vector datasets. Uploaded model files are read as text and never executed.
 
 Sending shares the attachments with OpenAI for that turn and may increase API charges. Remove personal details before uploading. Sitewise keeps filenames and the conversation in browser history, including any information in the answer. It does not save the file bytes in history or write uploads to disk. Reattach a file to inspect it again on a later turn.

@@ -1,0 +1,124 @@
+.wf-card {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid #dedff0;
+  background: white;
+  border-radius: 14px;
+  overflow: hidden;
+  margin: 10px 0;
+  text-align: start;
+}
+.wf-toggle,
+.wf-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  color: #555479;
+  font-size: 12px;
+}
+.wf-toggle {
+  width: 100%;
+  text-align: start;
+  background: #faf9ff;
+  padding: 10px 12px;
+  color: #5345cb;
+  border: 0;
+}
+.wf-toggle:hover,
+.wf-bar button:hover:enabled {
+  background: #efedff;
+}
+.wf-toggle span,
+.wf-bar b,
+.wf-bar span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wf-toggle b {
+  display: block;
+  color: #30304e;
+  font-size: 13px;
+}
+.wf-toggle small {
+  display: block;
+  color: #65677d;
+  margin-top: 2px;
+  font-size: 11px;
+}
+.wf-toggle[aria-expanded='true'] > svg:last-child {
+  transform: rotate(180deg);
+}
+.wf-bar button {
+  background: transparent;
+  border: 0;
+  display: grid;
+  place-items: center;
+  color: inherit;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  padding: 0;
+}
+.wf-bar svg {
+  width: 17px;
+  height: 17px;
+}
+.wf-bar button:disabled {
+  opacity: 0.35;
+}
+.wf-scroll {
+  overflow: auto;
+  max-height: 320px;
+  overscroll-behavior: contain;
+  background: radial-gradient(#dfe4f1 0.85px, transparent 1px) center/14px 14px
+    #f8faff;
+}
+.wf-scroll svg {
+  display: block;
+  margin: auto;
+  max-width: none;
+  height: auto;
+}
+.wf-scroll g {
+  cursor: pointer;
+  outline: none;
+}
+.wf-scroll g:is(:hover, :focus-visible, [aria-pressed='true']) rect {
+  stroke: #5744db;
+  stroke-width: 3;
+}
+.wf-info {
+  padding: 0 12px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  max-height: 23dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.wf-info .wf-bar {
+  padding-inline: 0;
+}
+[dir='rtl'] .wf-info svg {
+  transform: scaleX(-1);
+}
+dialog.wf-dialog {
+  width: min(1100px, 96vw);
+  max-height: 94dvh;
+}
+.wf-dialog .wf-scroll {
+  max-height: 65dvh;
+}
+.wf-dialog > .wf-bar {
+  flex-wrap: wrap;
+  font-size: 15px;
+}
+@media (max-width: 540px) {
+  .wf-dialog > .wf-bar b {
+    flex-basis: 100%;
+  }
+  .wf-dialog > .wf-bar {
+    justify-content: space-between;
+  }
+}

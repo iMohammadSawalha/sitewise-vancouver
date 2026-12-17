@@ -81,6 +81,7 @@ The website uses an MCP client connected to the [tool server](../server/tools.js
 |---|---|
 | list_layers | Returns source counts, coverage, business profiles and CRS. |
 | zoning_rules | Returns use status, numerical baselines, manual checks and bylaw links. |
+| show_workflow | Draws a proposed workflow in chat. Inspect the numbered dependencies in `from` and compare branches, units and overlay weights with the source. Only earlier steps may feed a node. This tool runs no spatial operations. |
 | rank_sites | Recomputes buffer metrics, screens sites, applies weights and pages through up to 30 sites at a time. Six is the default. Group by point, address, street or neighbourhood. |
 | inspect_site | Retrieves measured attributes and a score breakdown for one site. |
 | nearby_features | Returns sampled context for chat or full geometry for the map. |

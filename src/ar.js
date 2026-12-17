@@ -12,6 +12,34 @@ const plural = (zero, one, two, few, many, other) => ({
 })
 
 export const ar = {
+  'Drawing workflow': 'جارٍ رسم المخطط',
+  'Workflow drawn': 'تم رسم المخطط',
+  'Workflow diagram': 'مخطط سير العمل',
+  'View workflow': 'عرض مخطط التحليل',
+  'Executed search': 'بحث منفّذ',
+  'Workflow preview · Not executed': 'معاينة المخطط · لم يُنفّذ',
+  'Input data': 'بيانات الإدخال',
+  Operation: 'عملية',
+  'Output data': 'بيانات الناتج',
+  'Expand diagram': 'توسيع المخطط',
+  'Download SVG': 'تنزيل بصيغة SVG',
+  'Fit diagram': 'عرض المخطط كاملاً',
+  'Enlarge diagram': 'تكبير المخطط',
+  'Shrink diagram': 'تصغير المخطط',
+  'Select a step for details': 'اختر خطوة لمعرفة تفاصيلها',
+  'Previous step': 'الخطوة السابقة',
+  'Next step': 'الخطوة التالية',
+  'Site screening': 'تقييم المواقع',
+  '{n} study sites': '{n} موقعاً في الدراسة',
+  'Measure and filter': 'القياس والتصفية',
+  'Rank and shortlist': 'ترتيب النتائج واختيار المواقع',
+  '{n} sites shown': 'عدد المواقع المعروضة {n}',
+  'Buffer · {radius}': 'نطاق البحث · {radius}',
+  'Matching sites · {n}': 'مواقع مطابقة · {n}',
+  'Order · {order}': 'الترتيب · {order}',
+  'Show diagram': 'عرض المخطط',
+  'Hide diagram': 'إخفاء المخطط',
+
   'Reading attachments': 'جارٍ قراءة المرفقات',
   'Ask about the workflow, or send to explain it…':
     'اسأل عن طريقة التحليل أو أرسل المرفق لشرحها…',
@@ -1794,6 +1822,8 @@ export const kinds = {
 
 // Short Arabic descriptions of MCP tools. Tool names stay unchanged.
 export const tools = {
+  show_workflow:
+    'يرسم مخطط سير العمل في المحادثة ويوضّح ترابط الخطوات دون تنفيذها.',
   search_layers: 'ابحث في الطبقات وفئات الأماكن حسب الكلمة.',
   find_features: 'ابحث عن أسماء الأماكن وعناوين المواقع وإحداثياتها.',
   count_features: 'احسب عدد الأماكن حول كل موقع ضمن مسافة تختارها.',

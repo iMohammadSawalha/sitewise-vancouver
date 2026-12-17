@@ -1,3 +1,4 @@
+import { showWorkflow } from './workflow.js'
 import { researchTools } from './research.js'
 import { trafficInfo } from './traffic.js'
 import { placeCatalog } from './places.js'
@@ -45,6 +46,7 @@ const scoreInputs = {
 }
 const tools = {
   ...researchTools,
+  show_workflow: showWorkflow,
   list_layers: [
     'List QGIS source counts, derived layers, CRS, business types and Vancouver neighbourhoods.',
     {},
@@ -179,7 +181,11 @@ export async function connect() {
       const result = await client.callTool({ name, arguments: args })
       if (result.isError) {
         const reason = result.content[0]?.text
-        if (reason?.startsWith('No mapped ')) throw Error(reason)
+        if (
+          reason?.startsWith('No mapped ') ||
+          reason?.startsWith('Invalid workflow connections')
+        )
+          throw Error(reason)
         throw Error('Check the inputs for ' + name)
       }
       return JSON.parse(result.content[0].text)

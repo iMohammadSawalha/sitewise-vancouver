@@ -1863,3 +1863,62 @@ test('Arabic file errors and retries preserve the attachment and prompt', async 
   await expect(p.locator('.attachment')).toContainText('workflow.model3')
   expect(await p.evaluate(() => document.body.scrollWidth)).toBe(320)
 })
+
+test('workflow diagram branches, step navigation, export and history', async ({
+  page: p,
+}) => {
+  const graph = {
+    title: 'School suitability',
+    nodes: ['Parcels', 'Roads', 'Intersect buffers', 'Suitable sites'].map(
+      (label, i) => ({
+        kind: ['input', 'input', 'operation', 'output'][i],
+        label,
+        detail: [
+          'Parcel boundaries',
+          'Road surface',
+          'Within 25 m of a road',
+          'Check minimum area',
+        ][i],
+        from: [[], [], [1, 2], [3]][i],
+      }),
+    ),
+  }
+  await p.route('**/api/search', (route) =>
+    route.fulfill({
+      json: {
+        reply: 'Here is the school plan.',
+        draft: route.request().postDataJSON().config,
+        trace: [{ name: 'show_workflow', args: graph, output: graph, ms: 10 }],
+      },
+    }),
+  )
+  await ask(p, 'Draw my school workflow')
+  await expect(p.locator('.wf-scroll polyline')).toHaveCount(3)
+  await p.getByRole('button', { name: '3. Intersect buffers' }).click()
+  await expect(p.locator('.wf-info')).toContainText('Within 25 m')
+  await p.getByRole('button', { name: 'Next step' }).click()
+  await expect(p.locator('.wf-info')).toContainText('Check minimum area')
+  await p.getByRole('button', { name: 'Expand diagram' }).click()
+  const modal = p.locator('.wf-dialog')
+  await modal.getByLabel('Enlarge diagram').click()
+  const download = p.waitForEvent('download')
+  await modal.getByLabel('Download SVG').click()
+  expect((await download).suggestedFilename()).toBe('School-suitability.svg')
+  await p.keyboard.press('Escape')
+  await expect(modal).toHaveCount(0)
+  await p.setViewportSize({ width: 360, height: 800 })
+  await p.reload()
+  await expect(p.locator('.wf-toggle')).toContainText('School suitability')
+  await p.getByRole('button', { name: 'العربية' }).first().click()
+  await expect(p.locator('.wf-toggle')).toContainText('معاينة المخطط')
+  expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+})
+test('workflow diagram for a completed search uses its measured results', async ({
+  page: p,
+}) => {
+  await ask(p, 'Broadway coffee comparison')
+  await p.getByRole('button', { name: /View workflow/ }).click()
+  await p.getByRole('button', { name: /2\. Measure and filter/ }).click()
+  await expect(p.locator('.wf-info')).toContainText('2 km')
+  await expect(p.locator('.wf-scroll')).toContainText('2 sites shown')
+})

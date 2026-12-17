@@ -1,3 +1,4 @@
+import { Workflows } from './Workflow'
 import { SentFiles } from './Attachments'
 import { preferenceLabel } from './Criteria'
 import { answerActions } from './answerActions'
@@ -23,6 +24,7 @@ import { formatRadius } from './units'
 import { t, tp, num, iso, isArabic, inputDir } from './i18n.js'
 
 const actions = {
+  show_workflow: ['Drawing workflow', 'Workflow drawn'],
   search_layers: ['Searching layers', 'Layers found'],
   find_features: ['Looking up places', 'Places found'],
   count_features: ['Counting nearby features', 'Nearby counts ready'],
@@ -377,6 +379,7 @@ export function Turn({ turn, live, restore, inspect, disabled }) {
           )}
         </div>
       </div>
+      <Workflows turn={turn} />
       {!live && <ResultsLink {...{ turn, restore, disabled }} />}
     </section>
   )
@@ -476,6 +479,7 @@ export function HistoryList({
               }
             />
           </div>
+          <Workflows turn={turn} history />
           <ResultsLink {...{ turn, restore, disabled }} />
         </section>
       ))}

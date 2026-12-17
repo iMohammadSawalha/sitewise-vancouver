@@ -15,6 +15,22 @@ import { language } from './i18n.js'
 const key = 'sitewise-conversation-v1'
 const empty = { items: [], active: null }
 
+function answerContext(turn) {
+  const diagrams = turn.trace
+    .filter((s) => s.name === 'show_workflow' && !s.error && s.output?.nodes)
+    .map(({ output }) => [
+      output.title,
+      output.nodes.map(({ kind, label, from }) => [kind, label, from]),
+    ])
+  return (
+    turn.reply +
+    (diagrams.length
+      ? '\nWorkflow reference [title, steps [kind, label, from]] ' +
+        JSON.stringify(diagrams)
+      : '')
+  ).slice(0, 5000)
+}
+
 function load() {
   try {
     const journal = JSON.parse(localStorage.getItem(key))
@@ -315,7 +331,7 @@ export function useConversation(defaults) {
         .slice(-4)
         .flatMap((t) => [
           { role: 'user', content: t.question },
-          { role: 'assistant', content: t.reply.slice(0, 5000) },
+          { role: 'assistant', content: answerContext(t) },
         ])
       const response = await fetch('/api/search', {
         method: 'POST',
