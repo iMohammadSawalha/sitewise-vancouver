@@ -1,6 +1,13 @@
 import { askButton, mapReference, siteReference } from './mapChat'
 import { useSiteShape } from './siteShape'
-import { mapNavigation, pinLayout } from './mapNavigation'
+import { bi } from './auditModel'
+import { siteName, SiteName } from './siteName'
+import {
+  mapNavigation,
+  pinLayout,
+  controlRects,
+  controlInsets,
+} from './mapNavigation'
 import MapMeasure from './MapMeasure'
 import MapSearch from './MapSearch'
 import { viewTarget, aimButton } from './streets'
@@ -59,6 +66,8 @@ import {
   Ruler,
   Map as CityIcon,
   Check,
+  SlidersHorizontal,
+  MapPin,
 } from 'lucide-react'
 const City3D = React.lazy(() => import('./City3D'))
 const fmt = num
@@ -185,6 +194,10 @@ export function MapView({
   const city = scene?.kind === 'city'
   const [cityHit, setCityHit] = useState(null)
   const cityCamera = useRef(null)
+  const cityEscape = useRef(null)
+  const hideTraffic = useRef(null)
+  const focused = useRef(false)
+  focused.current = !!focus
   const nav = useRef(null)
   const [history, setHistory] = useState({})
   const [wide, setWide] = useState(false)
@@ -204,10 +217,12 @@ export function MapView({
     onSelect(s)
   }
   const previewSite = (site) => {
-    askPlace(siteReference(site))
-    if (!analyst) return selectSite(site)
-    if (!wide && !matchMedia('(max-width:750px)').matches)
-      return selectSite(site)
+    askPlace(siteReference(site, results))
+    const phone = matchMedia('(max-width:750px)').matches
+    // Owners open the summary directly, except on a phone, where the panel
+    // would cover the map: there they get the same preview card first.
+    if (!analyst && !phone) return selectSite(site)
+    if (!wide && !phone) return selectSite(site)
     hidePanels()
     const map = api.current
     map.closePopup()
@@ -260,6 +275,11 @@ export function MapView({
     setCityHit(null)
     setSearch(false)
     setMenu(false)
+    // Street View returns to the 3D view it was opened from.
+    if (scene?.kind === 'street' && scene.back) {
+      setScene(scene.back)
+      return
+    }
     if (stayFlat === true) prefer2D.current = true
     const camera = cityCamera.current
     if (scene?.kind === 'city' && camera) {
@@ -272,16 +292,35 @@ export function MapView({
       })
     setScene(null)
   }
-  function openScene(kind, point, panorama = false, candidate) {
+  function openScene(kind, point, panorama = false, candidate, returnTo) {
     if (kind === 'city' && !point) {
       prefer2D.current = false
     }
     const map = api.current
     nav.current.stop()
     hidePanels()
-    if (kind === 'street' && cityCamera.current) {
-      const { lat, lng, zoom } = cityCamera.current
-      map.setView([lat, lng], zoom + 1, { animate: false })
+    const from = cityCamera.current
+    // Remember the 3D camera and open card so closing Street View restores them.
+    const back =
+      returnTo !== undefined
+        ? returnTo
+        : kind === 'street' && scene?.kind === 'city' && from
+          ? {
+              ...scene,
+              origin: {
+                lat: from.lat,
+                lng: from.lng,
+                zoom: from.zoom,
+                pitch: from.pitch,
+                bearing: from.bearing,
+              },
+              restore: { siteId: from.highlighted(), open: from.opened() },
+            }
+          : kind === 'street' && scene?.kind === 'street'
+            ? scene.back
+            : null
+    if (kind === 'street' && from) {
+      map.setView([from.lat, from.lng], from.zoom + 1, { animate: false })
     }
     const center = map.getCenter()
     const site = candidate || focus || selected
@@ -311,6 +350,10 @@ export function MapView({
           ? viewTarget(picked)
           : site && viewTarget(site),
       panorama,
+      back,
+      // A block opened in 3D from Street View goes back to that street.
+      streetBack:
+        kind === 'city' && scene?.kind === 'street' ? scene.back : null,
       camera: scene?.camera ?? { center, zoom: map.getZoom() },
     })
   }
@@ -362,32 +405,45 @@ export function MapView({
       map.off('streetview', choose)
     }
   }, [])
+  // Escape closes the top map layer first: modal dialogs and app menus, then
+  // Street View, then a 3D card. Open place pages are left to the app, so
+  // Escape never closes the 3D view underneath a summary or details page.
   useEffect(() => {
     if (!scene || menu || search) return
     const escape = (e) => {
       if (
-        document.querySelector(
-          '.atlas-menu,.owner-area,.workspace.tools-open,.owner .atlas-brief,.owner .details',
-        )
+        e.key !== 'Escape' ||
+        document.querySelector('dialog:modal,.atlas-menu,.owner-area')
       )
         return
-      if (e.key === 'Escape') {
+      if (scene.kind === 'street') {
         e.stopPropagation()
-        if (document.querySelector('.maplibregl-popup')) {
-          document.querySelector('.maplibregl-popup-close-button')?.click()
-          return
-        }
-        if (
-          scene.kind === 'city' &&
-          document.querySelector(
-            '.city-results .expanded,.city-results .rival-list',
-          )
-        )
-          return
-        // Let the modal's native cancel event exit inspection first.
-        if (!document.querySelector('dialog:modal'))
-          closeScene(scene.kind === 'city')
+        closeScene()
+        return
       }
+      if (document.querySelector('.maplibregl-popup')) {
+        e.stopPropagation()
+        document.querySelector('.maplibregl-popup-close-button')?.click()
+        return
+      }
+      if (
+        document.querySelector(
+          '.city-results .expanded,.city-results .rival-list',
+        )
+      ) {
+        e.stopPropagation()
+        return
+      }
+      if (cityEscape.current?.()) {
+        e.stopPropagation()
+        return
+      }
+      if (focused.current || document.querySelector('.workspace.tools-open'))
+        return
+      e.stopPropagation()
+      // The traffic layer is the top panel over the scene; it goes first.
+      if (hideTraffic.current) hideTraffic.current()
+      else closeScene(true)
     }
     document.addEventListener('keydown', escape, true)
     return () => document.removeEventListener('keydown', escape, true)
@@ -468,6 +524,8 @@ export function MapView({
     results.length > 0 && !scene && !measure && !focus && !glance
   const target = focus ? null : view.target
   const selected = typeof target === 'number' ? results[target - 1] : null
+  // A focused site has no frame of its own, so it never gets a return chip.
+  const framed = target != null && target !== 'results'
   const activeSite =
     glance ?? focus ?? selected ?? results.find((s) => s.id === hot)
   const shape = useSiteShape(scene ? null : activeSite)
@@ -572,6 +630,7 @@ export function MapView({
   const specific =
     !!view.places?.length && (!focus || (focusedRank > 0 && !picked))
   const heatmap = shown.includes('flow') && !picked
+  hideTraffic.current = heatmap ? () => toggle('flow') : null
   const flowData = useFlow(heatmap, view, results, radius, focus)
   const ready =
     (!heatmap || !!flowData) &&
@@ -788,12 +847,20 @@ export function MapView({
       bounds.extend(L.latLng(here(results[0])).toBounds(2 * radius))
     const side = Math.min(97, x * 0.24)
     const other = Math.min(66, x * 0.16)
+    // Keep pins clear of the controls drawn over the map. A pin's label
+    // sits above its point, so the top needs the label's height as well.
+    const inset = controlInsets(node.current)
+    let top = Math.max(Math.min(y * 0.3, 166), inset.top + 48)
+    // Leave room for the legend and bottom controls below the lowest pin.
+    let bottom = Math.max(Math.min(y * 0.3, 150), inset.bottom + 24)
+    if (top + bottom > y * 0.8) {
+      const scale = (y * 0.8) / (top + bottom)
+      top *= scale
+      bottom *= scale
+    }
     map.fitBounds(bounds, {
-      paddingTopLeft: [lang === 'ar' ? side : other, Math.min(y * 0.3, 166)],
-      paddingBottomRight: [
-        lang === 'ar' ? other : side,
-        Math.min(y * 0.27, 131),
-      ],
+      paddingTopLeft: [lang === 'ar' ? side : other, top],
+      paddingBottomRight: [lang === 'ar' ? other : side, bottom],
       maxZoom: 16.8,
       animate: false,
     })
@@ -878,6 +945,9 @@ export function MapView({
     setScene((prev) => {
       if (prefer2D.current) return null
       if (prev?.kind === 'city' && !prev.point) return prev
+      // A new place or result leaves Street View for the 3D view it came from.
+      if (prev?.kind === 'street' && prev.back)
+        return { ...prev.back, restore: null }
       return downtownScene
     })
     setCityHit(null)
@@ -934,7 +1004,7 @@ export function MapView({
       group = L.layerGroup().addTo(map)
     const sites =
       focus && !results.some((s) => s.id === focus.id) ? [focus] : results
-    const offsets = pinLayout(map, sites)
+    const offsets = pinLayout(map, sites, controlRects(node.current))
     sites.forEach((s, i) => {
       const active = s.id === (glance?.id || focus?.id || selected?.id || hot)
       if (
@@ -955,8 +1025,8 @@ export function MapView({
         ? `<i style="width:${Math.hypot(dx, dy)}px;transform:rotate(${Math.atan2(-dy, -dx)}rad)"></i>`
         : ''
       const marker = L.marker(here(s), {
-        title: s.address,
-        alt: s.address,
+        title: siteName(s, results),
+        alt: siteName(s, results),
         zIndexOffset: active ? 1000 : 0,
         icon: L.divIcon({
           className:
@@ -978,9 +1048,11 @@ export function MapView({
       const tag = document.createElement('div')
       tag.className = 'tag'
       const title = document.createElement('b')
-      title.textContent = s.address
+      title.textContent = siteName(s, results)
       const score = document.createElement('span')
-      score.textContent = t('{score} / 100', { score: s.matchScore ?? s.score })
+      score.textContent = t('{score} / 100', {
+        score: s.matchScore ?? s.score,
+      })
       title.dir = 'auto'
       tag.append(title, score)
       marker.bindTooltip(tag, {
@@ -988,7 +1060,9 @@ export function MapView({
         offset: [0, -22],
         className: 'pin-tip',
       })
-      if ((focus ?? selected)?.id === s.id && !picked) marker.openTooltip()
+      // An open summary or details page already names the place, and the
+      // label would cover neighbouring pins, as in 3D.
+      if (!focus && selected?.id === s.id && !picked) marker.openTooltip()
     })
     return () => group.remove()
   }, [
@@ -1013,7 +1087,9 @@ export function MapView({
       specific ||
       heatmap ||
       !focus ||
-      context?.site !== focus.id
+      context?.site !== focus.id ||
+      // Previewing another pin must not leave this site's outlines behind.
+      (glance && glance.id !== focus.id)
     )
       return
     const group = contextLayer(api.current, context, picked, visible)
@@ -1032,6 +1108,7 @@ export function MapView({
     heatmap,
     overlay,
     lang,
+    glance,
   ])
   const fitLabel = focus
     ? t('Fit analysis buffer')
@@ -1071,10 +1148,12 @@ export function MapView({
         <button
           className="flat-tools float"
           aria-expanded={tools}
+          aria-label={t('Map tools')}
+          title={t('Map tools')}
           onClick={toggleTools}
         >
-          <CityIcon size={16} />
-          {t('Map')}
+          <SlidersHorizontal size={16} />
+          <span className="flat-label">{t('Map tools')}</span>
         </button>
       )}
       {measure && (
@@ -1087,7 +1166,7 @@ export function MapView({
               {previewIndex < 0 ? '★' : previewIndex + 1}
             </span>
             <div aria-live="polite">
-              <bdi>{glance.address}</bdi>
+              <SiteName site={glance} sites={results} />
               <small>
                 <bdi>{glance.area}</bdi> ·{' '}
                 <bdi>{glance.matchScore ?? glance.score}/100</bdi>
@@ -1126,7 +1205,7 @@ export function MapView({
               </>
             )}
             <button className="glance-open" onClick={() => selectSite(glance)}>
-              {t('Site details')}
+              {analyst ? t('Site details') : t('Place summary')}
             </button>
           </div>
         </div>
@@ -1450,9 +1529,9 @@ export function MapView({
           />
         )}
       </div>
-      {(!focus || city) && (overlays.length > 0 || target !== 'results') && (
+      {(!focus || city) && (overlays.length > 0 || framed) && (
         <div className="map-overlays" aria-label={t('Active map layers')}>
-          {target !== 'results' && (
+          {framed && (
             <button
               className="float frame-chip"
               onClick={() => setView(changeView(view, { target: 'results' }))}
@@ -1464,7 +1543,7 @@ export function MapView({
               ) : selected ? (
                 <>
                   {'#' + target + ' · '}
-                  <bdi>{selected.address}</bdi>
+                  <SiteName site={selected} sites={results} />
                 </>
               ) : target === 'city' ? (
                 t('Vancouver')
@@ -1542,6 +1621,8 @@ export function MapView({
             sites={sceneSites}
             active={focus ?? selected}
             cameraRef={cityCamera}
+            escapeRef={cityEscape}
+            restore={scene.restore}
             onSelect={selectSite}
             fallback={() => {
               prefer2D.current = true
@@ -1560,6 +1641,7 @@ export function MapView({
             }}
             data={{
               analyst,
+              focusId: focus?.id,
               tools,
               toggleTools,
               referencedId,
@@ -1597,7 +1679,15 @@ export function MapView({
             }
             embedKey={meta.mapsEmbedKey}
             close={() =>
-              scene.point ? openScene('street', scene.point) : closeScene(true)
+              scene.point
+                ? openScene(
+                    'street',
+                    scene.point,
+                    false,
+                    null,
+                    scene.streetBack,
+                  )
+                : closeScene(true)
             }
           />
         </React.Suspense>
@@ -1698,8 +1788,31 @@ export function MapView({
         >
           {t('Explore all nearby features')}
         </button>
-      ) : focus ? (
+      ) : focus && context ? (
         <ContextLegend visible={visible} change={setVisible} />
+      ) : focus ? (
+        // A place summary draws only the pins and the site's outline, so its
+        // key describes only those. The full key returns with the details.
+        <div className="float legend summary-key">
+          <span>
+            <i>
+              {results.some((s) => s.id === focus.id) ? (
+                results.findIndex((s) => s.id === focus.id) + 1
+              ) : (
+                <MapPin size={10} />
+              )}
+            </i>
+            {t('Selected site')}
+          </span>
+          {shape?.geometry && (
+            <span>
+              <b className="shape-key" />
+              {shape.kind === 'building'
+                ? bi('Building, unit unconfirmed', 'المبنى، الوحدة غير مؤكدة')
+                : bi('Site land', 'أرض الموقع')}
+            </span>
+          )}
+        </div>
       ) : (
         results.length > 0 && (
           <div className="float legend">

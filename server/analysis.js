@@ -27,6 +27,65 @@ for (const s of sites) {
   const key = [s.mode, s.lat, s.lon].join()
   pointCounts.set(key, (pointCounts.get(key) ?? 0) + 1)
 }
+// Several parcels or storefronts can share one civic address. Each gets one
+// qualifier from every record at that address, not from the page of results
+// it appears in, so a name stays the same in rows, saved lists and chat.
+export const twins = new Map()
+{
+  const groups = new Map()
+  for (const s of sites) {
+    const key = s.address?.trim().toLowerCase()
+    if (key) groups.set(key, [...(groups.get(key) ?? []), s])
+  }
+  for (const group of groups.values()) {
+    if (group.length < 2) continue
+    for (const mode of ['lease', 'build']) {
+      const kin = group.filter((s) => s.mode === mode)
+      const word = mode === 'build' ? 'parcel' : 'unit'
+      // A lone storefront beside parcels is already told apart by its kind.
+      if (kin.length < 2) continue
+      const units = kin.map((s) => survey[s.id]?.[1])
+      if (units.every(Boolean) && new Set(units).size === kin.length) {
+        kin.forEach((s, i) =>
+          twins.set(s.id, { key: 'Unit {id}', id: String(units[i]) }),
+        )
+        continue
+      }
+      const [a, b] = kin
+      const dy = (a.lat - b.lat) * 111320
+      const dx = (a.lon - b.lon) * 111320 * Math.cos((a.lat * Math.PI) / 180)
+      // Compass names only for a pair whose points are clearly apart.
+      if (kin.length === 2 && Math.hypot(dx, dy) >= 3) {
+        const [first, second] =
+          Math.abs(dy) >= Math.abs(dx)
+            ? dy > 0
+              ? ['North', 'South']
+              : ['South', 'North']
+            : dx > 0
+              ? ['East', 'West']
+              : ['West', 'East']
+        twins.set(a.id, { key: `${first} ${word}` })
+        twins.set(b.id, { key: `${second} ${word}` })
+      } else
+        for (const s of kin)
+          twins.set(s.id, {
+            key: mode === 'build' ? 'Parcel {id}' : 'Storefront ref. {id}',
+            id: s.id.replace(/^[A-Z]/, ''),
+          })
+    }
+  }
+}
+const siteIndex = new Map(sites.map((s) => [s.id, s]))
+// The name a person sees for a site: its civic address and, when another
+// record shares that address, the qualifier that tells them apart. Built
+// from the server's own records, never from text a browser sent.
+export function siteName(id) {
+  const s = siteIndex.get(id)
+  if (!s) return null
+  const q = twins.get(id)
+  const address = pretty(s.address)
+  return q ? address + ' · ' + q.key.replace('{id}', q.id) : address
+}
 export function premises(s) {
   const info = survey[s.id]
   if (!info) return undefined
@@ -415,6 +474,9 @@ const pretty = (s) =>
     .replace(/\b[a-z]/g, (c) => c.toUpperCase())
     .replace(/\bAv\b/g, 'Ave')
     .replace(/\bBc\b/g, 'BC')
+    .replace(/\b(Se|Sw|Ne|Nw)\b/g, (d) => d.toUpperCase())
+    // A joining word between two unit numbers stays lower case.
+    .replace(/(\d\s+)And(\s+\d)/g, '$1and$2')
 const rivalIds = new WeakMap()
 const nearestCache = new WeakMap()
 export function rivalsFor(b) {
@@ -474,6 +536,7 @@ export function score(site, b, config, explain = false, activity) {
     people,
     radius,
     address: pretty(site.address),
+    ...(twins.has(site.id) && { twin: twins.get(site.id) }),
     rule: rule(b.name, site.zone),
     score: Math.round(value),
     shops: nearby.length,
@@ -579,6 +642,7 @@ export function analyze(config, rows) {
     rows.push({
       id: s.id,
       address: pretty(s.address),
+      ...(twins.has(s.id) && { twin: twins.get(s.id) }),
       zone: s.zone,
       area: s.area,
       x: s.x,

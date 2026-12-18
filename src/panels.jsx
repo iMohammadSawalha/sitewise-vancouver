@@ -5,6 +5,8 @@ import { TrafficProfile, TrafficComparison } from './Traffic'
 import { modes, periods, trafficActive } from '../shared/traffic'
 import { formatRadius } from './units.js'
 import { Nearby } from './Context'
+import { SiteName } from './siteName'
+import { opener, returnFocus } from './focus'
 import { t, iso, metres, serverText, isArabic, toolText } from './i18n.js'
 import React, { useState, useEffect, useRef } from 'react'
 import {
@@ -26,7 +28,9 @@ import {
 export function Modal({ title, children, close, wide }) {
   const dialog = useRef()
   useEffect(() => {
+    const from = opener()
     dialog.current.showModal()
+    return () => returnFocus(from)
   }, [])
   return (
     <dialog
@@ -456,21 +460,24 @@ export function Details({
   context,
   pick,
   initialTab = 'Overview',
+  onTab,
+  sites,
 }) {
   const [tab, setTab] = useState(initialTab)
+  useEffect(() => onTab?.(tab), [tab])
   const r = s.rule
   return (
     <div className="details">
       <div className="line">
         <button onClick={back}>
-          <ArrowLeft size={17} />
-          {analyst ? t('All results') : t('Overview')}
+          <ArrowLeft size={16} />
+          {analyst ? t('All results') : t('Place summary')}
         </button>
         {bookmark}
       </div>
       <div className="line">
-        <h1>
-          <bdi>{s.address}</bdi>
+        <h1 tabIndex={-1}>
+          <SiteName site={s} sites={sites} />
         </h1>
         <Score value={s.score} match={s.matchScore} />
       </div>
@@ -742,10 +749,10 @@ export function Compare({ sites, saved, onSelect, onExport }) {
                 <td>
                   {onSelect ? (
                     <button onClick={() => onSelect(s)}>
-                      <bdi>{s.address}</bdi>
+                      <SiteName site={s} sites={sites} />
                     </button>
                   ) : (
-                    <bdi>{s.address}</bdi>
+                    <SiteName site={s} sites={sites} />
                   )}
                 </td>
                 <td>{s.mode === 'lease' ? t('Storefront') : t('Parcel')}</td>

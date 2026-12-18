@@ -112,6 +112,11 @@ test.beforeEach(async ({ page, startMap, workspace }) => {
   await page.goto(target.href)
   await expect(page.locator('.atlas-start')).toBeVisible()
 })
+const overlap = (a, b) =>
+  a.x < b.x + b.width &&
+  b.x < a.x + a.width &&
+  a.y < b.y + b.height &&
+  b.y < a.y + a.height
 const ask = async (p, message) => {
   await p.getByLabel('Ask Sitewise').fill(message)
   await p.getByLabel('Ask Sitewise').press('Enter')
@@ -523,11 +528,11 @@ test('city layers, manual changes, scoped overlays and previous views round trip
   await ask(p, 'Focus on #2 and show nearby schools and stations')
   await expect(p.locator('.frame-chip')).toContainText('3295 E Broadway')
   await expect(p.locator('.map-overlays')).toContainText(
-    /Schools · \d+ in 2 km/,
+    /Schools · \d+ in 2\skm/,
   )
   await expect(p.locator('.map-overlays')).toContainText('Stations · 2 in 2 km')
   await expect(p.locator('.map-overlays')).toContainText(
-    /2015 footprints · 200 m · \d+/,
+    /2015 footprints · 200\sm · \d+/,
   )
   await expect(p.locator('.map-overlays')).not.toContainText('Parks')
   await p.reload()
@@ -718,7 +723,7 @@ test('a single Broadway rival survives layer switches, reload and replay from hi
   await answer.click()
   await expect(marker).toHaveCount(1)
   await expect(p.locator('.feature-popup')).toContainText(
-    /Starbucks.*586 m.*600 m/,
+    /Starbucks.*586\sm.*600\sm/,
   )
   await layers.click()
   await switches.getByText('Off', { exact: true }).click()
@@ -956,7 +961,7 @@ test('street search, reverse direction and returning to the same shortlist', asy
   const before = await pin.boundingBox()
   await p.getByLabel('Select a street for Street View').click()
   await p.getByLabel('Find a street or block').fill('3200 East Broadway')
-  await p.getByRole('button', { name: '3200 E BROADWAY', exact: true }).click()
+  await p.getByRole('button', { name: '3200 E Broadway', exact: true }).click()
   const link = p.getByRole('link', { name: 'Google Street View' })
   const a = new URL(await link.getAttribute('href'))
   expect(a.origin).toBe('https://www.google.com')
@@ -996,7 +1001,7 @@ test('mobile street view and 3D block inspection preserve the chosen street', as
   await p.locator('.mobile-switch').click()
   await p.getByLabel('Select a street for Street View').click()
   await p.getByLabel('Find a street or block').fill('3200 E Broadway')
-  await p.getByRole('button', { name: '3200 E BROADWAY', exact: true }).click()
+  await p.getByRole('button', { name: '3200 E Broadway', exact: true }).click()
   await p.getByLabel('Show this block in 3D').click()
   await expect(p.locator('.city-info')).toContainText(
     /Select a building|needs WebGL/,
@@ -1004,12 +1009,12 @@ test('mobile street view and 3D block inspection preserve the chosen street', as
   )
   if (await p.locator('.city-canvas canvas').count()) {
     await expect(p.locator('.city-canvas canvas')).toBeVisible()
-    await expect(p.locator('.city-info')).toContainText('3200 E BROADWAY')
+    await expect(p.locator('.city-info')).toContainText('3200 E Broadway')
     await p.locator('.camera-settings').click()
     await p.getByLabel('Rotate right').click()
   }
   await p.getByRole('button', { name: 'Back to 2D' }).click()
-  await expect(p.locator('.street-card')).toContainText('3200 E BROADWAY')
+  await expect(p.locator('.street-card')).toContainText('3200 E Broadway')
 })
 
 test('2D map places and site details link to the Arabic composer', async ({
@@ -1537,16 +1542,27 @@ test('layer search filters controls in either language without changing the map'
   ).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('chat messages and replies sit on the right in both languages', async ({
+test('questions sit on the right and replies read from the language start', async ({
   page: p,
 }) => {
   await ask(p, 'Find a coffee shop')
   async function checkTurn() {
     const turn = p.locator('.turn').last()
-    await expect(turn.locator('.answer-body > div > p').last()).toHaveCSS(
-      'text-align',
-      'right',
-    )
+    const reply = turn.locator('.answer-body .reply > p').last()
+    await expect(reply).toHaveCSS('text-align', 'start')
+    // English replies start on the left, Arabic replies on the right.
+    const edges = await reply.evaluate((el) => {
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      const first = range.getClientRects()[0]
+      const box = el.getBoundingClientRect()
+      return {
+        rtl: getComputedStyle(el).direction === 'rtl',
+        left: first.left - box.left,
+        right: box.right - first.right,
+      }
+    })
+    expect(edges.rtl ? edges.right : edges.left).toBeLessThan(2)
     await expect(turn.locator('.question')).toHaveCSS('text-align', 'right')
     const right = async (locator) =>
       locator.evaluate((el) => el.getBoundingClientRect().right)
@@ -2086,14 +2102,20 @@ test.describe('default city scene', () => {
     await expect(scene).toBeVisible()
     await ask(p, 'Find a coffee shop to lease')
     await expect(scene).toHaveAttribute('data-highlight', 'building')
-    await expect(p.locator('.shape-label')).toContainText(
-      'Unit boundary unknown',
+    // The first site is highlighted without opening a card over the map.
+    await expect(p.locator('.city-pin').first()).toHaveAttribute(
+      'aria-pressed',
+      'true',
     )
+    await expect(p.locator('.city-info')).toHaveCount(0)
     await expect(p.locator('.city-pin')).toHaveCount(6)
     await p.getByRole('button', { name: 'Next candidate' }).click()
     await expect(p.locator('.city-pin').nth(1)).toHaveAttribute(
       'aria-pressed',
       'true',
+    )
+    await expect(p.locator('.shape-label')).toContainText(
+      'Unit boundary unknown',
     )
     await p.getByRole('button', { name: 'Fit all candidates' }).click()
     await expect(p.locator('.shape-label')).toHaveCount(0)
@@ -2106,6 +2128,31 @@ test.describe('default city scene', () => {
       'aria-pressed',
       'true',
     )
+    // The open details panel is not repeated in a map card or an empty chip.
+    await expect(scene).toHaveAttribute('data-highlight', 'lot')
+    await expect(p.locator('.city-info')).toHaveCount(0)
+    await expect(p.locator('.frame-chip')).toHaveCount(0)
+    // With details open, pins and the pager move the details, map and chat
+    // reference together, on the same tab.
+    const title = p.locator('.details h1')
+    const third = await title.innerText()
+    await p.locator('.details .detail-tabs').getByText('Nearby').click()
+    await p.getByRole('button', { name: 'Previous candidate' }).click()
+    await expect(title).not.toHaveText(third)
+    await expect(p.locator('.city-step b')).toHaveText(/^2 \//)
+    await expect(p.locator('.city-pin').nth(1)).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(p.locator('.city-info')).toHaveCount(0)
+    await expect(p.locator('.details .detail-tabs .on')).toHaveText('Nearby')
+    await p.getByRole('button', { name: 'Fit all candidates' }).click()
+    await p.locator('.city-pin').nth(2).click()
+    await expect(title).toHaveText(third)
+    await expect(p.locator('.city-step b')).toHaveText(/^3 \//)
+    await expect(p.locator('.city-info')).toHaveCount(0)
+    await p.getByText('All results').click()
+    await p.locator('.city-pin').nth(2).click()
     await expect(p.locator('.shape-label')).toHaveText('Selected parcel')
     await p.locator('.camera-settings').click()
     await p.getByRole('button', { name: 'Back to 2D' }).click()
@@ -2114,6 +2161,137 @@ test.describe('default city scene', () => {
     await p.reload()
     await expect(scene).toBeVisible()
     await expect(scene).toHaveAttribute('data-highlight', 'lot')
+  })
+  test('analyst results keep the question, workflow and pager clear in both languages', async ({
+    page: p,
+  }) => {
+    await ask(p, 'Find a coffee shop to lease')
+    const feed = await p.locator('.feed').boundingBox()
+    const question = await p.locator('.question').last().boundingBox()
+    expect(question.y).toBeGreaterThanOrEqual(feed.y)
+    // The workflow is one row; its report still holds every count and method.
+    await expect(p.locator('.audit-card .audit-stats')).toHaveCount(0)
+    await expect(p.locator('.audit-card button')).toHaveCount(1)
+    await p.getByRole('button', { name: /View workflow/ }).click()
+    const audit = p.locator('.audit')
+    await expect(audit.locator('.audit-stats')).toContainText('Screened')
+    for (const name of ['Site decisions', 'Score breakdown', 'QGIS methods'])
+      await expect(audit.getByRole('button', { name })).toBeVisible()
+    await p.keyboard.press('Escape')
+    await expect(p.locator('.city-info')).toHaveCount(0)
+    await toArabic(p)
+    await expect(p.locator('.city-step')).toBeVisible()
+    expect(
+      overlap(
+        await p.locator('.city-step').boundingBox(),
+        await p.locator('.city-actions').boundingBox(),
+      ),
+    ).toBe(false)
+    // The pager is drawn left to right, so its arrows are not mirrored again.
+    const arrows = await p
+      .locator('.city-step button')
+      .evaluateAll((buttons) =>
+        buttons.map((b) => [
+          b.getBoundingClientRect().x,
+          getComputedStyle(b.querySelector('svg')).transform,
+        ]),
+      )
+    expect(arrows[0][0]).toBeLessThan(arrows[1][0])
+    expect(arrows.map((a) => a[1])).toEqual(['none', 'none'])
+  })
+  test('Street View and Escape step back to the exact 3D card or details', async ({
+    page: p,
+  }) => {
+    await ask(p, 'Find a coffee shop to lease')
+    // Rank one is framed, not selected: the chat is not told it was chosen.
+    const sent = []
+    await p.route('**/api/search', (r) => {
+      const body = r.request().postDataJSON()
+      sent.push(body)
+      return r.fulfill({
+        json: { draft: body.config, reply: 'One short answer.', trace: [] },
+      })
+    })
+    await ask(p, 'What is on the map?')
+    expect(sent[0].mapContext.highlightedSiteId).toBeUndefined()
+    const scene = p.locator('.city-canvas')
+    const pin = p.locator('.city-pin').nth(1)
+    await pin.click()
+    const address = await pin.getAttribute('title')
+    await expect(p.locator('.city-info')).toContainText(address)
+    // Pan away from the pin, wait for the camera to settle, then remember
+    // where the pin is drawn.
+    await p.waitForTimeout(600)
+    const box = await scene.boundingBox()
+    await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await p.mouse.down()
+    await p.mouse.move(
+      box.x + box.width / 2 - 140,
+      box.y + box.height / 2 + 60,
+      {
+        steps: 8,
+      },
+    )
+    await p.mouse.up()
+    const spot = () =>
+      pin.evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        return [Math.round(r.x), Math.round(r.y)]
+      })
+    let before
+    await expect
+      .poll(async () => {
+        const now = await spot()
+        const same = before && now.every((v, i) => Math.abs(v - before[i]) < 1)
+        before = now
+        return same
+      })
+      .toBe(true)
+    await p
+      .locator('.city-actions [aria-label="Select a street for Street View"]')
+      .click()
+    await expect(p.locator('.map.in-street')).toBeVisible()
+    await p.keyboard.press('Escape')
+    await expect(scene).toBeVisible()
+    await expect(p.locator('.city-info')).toContainText(address)
+    await expect(pin).toHaveAttribute('aria-pressed', 'true')
+    // The same camera is restored, so the pin is drawn where it was.
+    await expect
+      .poll(async () =>
+        (await spot()).every((v, i) => Math.abs(v - before[i]) <= 2),
+      )
+      .toBe(true)
+    await p.keyboard.press('Escape')
+    await expect(p.locator('.city-info')).toHaveCount(0)
+    await expect(scene).toBeVisible()
+    await pin.click()
+    await p.locator('.city-info').getByText('Site details').click()
+    await expect(p.locator('.details h1')).toHaveText(address)
+    await p.locator('.details').getByText('View site in 360°').click()
+    await expect(p.locator('.map.in-street')).toBeVisible()
+    await p.keyboard.press('Escape')
+    await expect(scene).toBeVisible()
+    await expect(p.locator('.details h1')).toHaveText(address)
+    await expect(p.locator('.city-info')).toHaveCount(0)
+    // Escape then closes the details, never the 3D view under them.
+    await p.keyboard.press('Escape')
+    await expect(p.locator('.details')).toHaveCount(0)
+    await expect(scene).toBeVisible()
+    // The rail switches views in both directions.
+    await p.getByRole('button', { name: 'Show 2D map' }).click()
+    await expect(scene).toHaveCount(0)
+    await p.getByRole('button', { name: 'Explore 3D buildings' }).click()
+    await expect(scene).toBeVisible()
+  })
+  test('missing 3D and base tiles answer 404 instead of the app page', async ({
+    page: p,
+  }) => {
+    const base = new URL(p.url()).origin
+    for (const path of ['/buildings/1-1.pbf', '/base/11-1-1.pbf'])
+      expect((await p.request.get(base + path)).status()).toBe(404)
+    expect((await p.request.get(base + '/buildings/2583-5607.pbf')).ok()).toBe(
+      true,
+    )
   })
   test('mobile candidates, Arabic controls and layers remain accessible', async ({
     page: p,
@@ -2128,6 +2306,7 @@ test.describe('default city scene', () => {
     await p.locator('.mobile-switch').click()
     await toArabic(p)
     await p.locator('.mobile-switch').click()
+    await p.locator('.city-pin[aria-pressed="true"]').click()
     await expect(p.locator('.shape-label')).toContainText('المبنى')
     await p.locator('.city-actions button').nth(1).click()
     await p
@@ -2394,6 +2573,73 @@ test.describe('owner workspace navigation', () => {
     await expect(p.locator('.atlas-result')).toHaveCount(3)
     await expect(p.locator('.ask-context')).toHaveCount(0)
   })
+  test('place summary actions stay reachable and details share its gutter', async ({
+    page: p,
+  }) => {
+    await p.setViewportSize({ width: 1280, height: 720 })
+    await ask(p, 'Find a coffee shop to lease')
+    await p.locator('.atlas-result').first().click()
+    const panel = await p.locator('.atlas-scroll').boundingBox()
+    const actions = []
+    for (const name of ['View site in 360°', 'Full details']) {
+      const action = await p
+        .locator('.brief-links')
+        .getByRole('button', { name })
+        .boundingBox()
+      expect(action.y + action.height).toBeLessThanOrEqual(
+        panel.y + panel.height,
+      )
+      actions.push(action)
+    }
+    // Both place actions share one row; moving on sits with navigation.
+    expect(actions[0].y).toBe(actions[1].y)
+    await expect(
+      p.locator('.brief-tools').getByRole('button', { name: 'Next place' }),
+    ).toBeVisible()
+    const gutter = await p
+      .locator('.atlas-scroll')
+      .evaluate((el) => getComputedStyle(el).paddingInlineStart)
+    await p.getByText('Full details', { exact: true }).click()
+    await expect(p.locator('.details')).toHaveCSS('padding-left', gutter)
+    await expect(p.locator('.details .ask-place')).toBeVisible()
+    await p.getByRole('button', { name: 'Place summary' }).click()
+    await expect(p.locator('.atlas-brief')).toBeVisible()
+  })
+  test('Street View from a summary returns to 3D with the summary open', async ({
+    page: p,
+  }) => {
+    await ask(p, 'Find a coffee shop to lease')
+    await p.locator('.atlas-result').first().click()
+    const address = await p.locator('.atlas-brief h1').innerText()
+    // Open it while the camera is still moving to the place.
+    await p.locator('.brief-links').getByText('View site in 360°').click()
+    await expect(p.locator('.map.in-street')).toBeVisible()
+    await p.keyboard.press('Escape')
+    await expect(p.locator('.city-canvas')).toBeVisible()
+    await expect(p.locator('.atlas-brief h1')).toHaveText(address)
+    await p.locator('.city-pin').nth(1).click()
+    await p.locator('.brief-links').getByText('View site in 360°').click()
+    await p.keyboard.press('Escape')
+    await expect(p.locator('.city-canvas')).toBeVisible()
+    await expect(p.locator('.atlas-brief')).toBeVisible()
+  })
+  test('phone owners preview a tapped pin on the map before leaving it', async ({
+    page: p,
+  }) => {
+    await p.setViewportSize({ width: 390, height: 844 })
+    await ask(p, 'Find a coffee shop to lease')
+    await p.locator('.mobile-switch').click()
+    const pin = p.locator('.city-pin').nth(2)
+    await pin.click()
+    const card = p.locator('.city-info')
+    await expect(card).toContainText(await pin.getAttribute('title'))
+    await expect(p.locator('.city-canvas')).toBeInViewport()
+    await expect(p.locator('.atlas-brief')).toHaveCount(0)
+    await card.getByText('Place summary').click()
+    await expect(p.locator('.atlas-brief h1')).toHaveText(
+      await pin.getAttribute('title'),
+    )
+  })
   test('Arabic phone can pick a place, see the map and return to the chat', async ({
     page: p,
   }) => {
@@ -2430,11 +2676,924 @@ test.describe('owner workspace flat map', () => {
     await expect(brief).toContainText('26 m to main road')
     await expect(brief).not.toContainText('NaN')
   })
+  test('2D pins match the round 3D markers and their selected ring', async ({
+    page: p,
+  }) => {
+    await ask(p, 'Find a coffee shop to lease')
+    const mark = p.locator('.map-pin span').nth(1)
+    await expect(mark).toHaveCSS('border-radius', '50%')
+    await expect(mark).toHaveCSS('outline-style', 'none')
+    await expect
+      .poll(() =>
+        mark.evaluate((el) => getComputedStyle(el, '::before').display),
+      )
+      .toBe('none')
+    await p.locator('.map-pin').nth(1).click()
+    await expect(p.locator('.map-pin.active span')).toHaveCSS(
+      'outline-style',
+      'solid',
+    )
+  })
+  test('parcels sharing an address are named apart in rows, titles and chat', async ({
+    page: p,
+  }) => {
+    await ask(p, 'Where can I build a 300 m² gym?')
+    await p.getByText(/Show all \d+ places/).click()
+    const names = await p.locator('.atlas-result strong').allInnerTexts()
+    expect(new Set(names).size).toBe(names.length)
+    const twins = names.filter((n) => n.startsWith('5301 Joyce St'))
+    expect(twins.sort()).toEqual([
+      '5301 Joyce St · North parcel',
+      '5301 Joyce St · South parcel',
+    ])
+    await p.locator('.atlas-result').filter({ hasText: 'North parcel' }).click()
+    await expect(p.locator('.atlas-brief h1')).toHaveText(
+      '5301 Joyce St · North parcel',
+    )
+    await toArabic(p)
+    await expect(p.locator('.atlas-brief h1')).toContainText('القطعة الشمالية')
+  })
+  test('map tools keep the key beside the map button', async ({ page: p }) => {
+    await ask(p, 'Find a coffee shop to lease')
+    await p.locator('.flat-tools').click()
+    await expect(p.locator('.legend')).toBeVisible()
+    expect(
+      overlap(
+        await p.locator('.flat-tools').boundingBox(),
+        await p.locator('.legend').boundingBox(),
+      ),
+    ).toBe(false)
+  })
   test('select and return via a 2D marker', async ({ page: p }) => {
     await ask(p, 'Find a coffee shop to lease')
     await p.locator('.map-pin').first().click()
     await expect(p.locator('.atlas-brief')).toBeVisible()
     await p.getByText('Back to chat', { exact: true }).click()
     await expect(p.locator('.atlas-result')).toHaveCount(3)
+  })
+})
+test.describe('round three regressions', () => {
+  test.use({ workspace: 'owner', startMap: '2d' })
+  test('a saved twin keeps its qualifier in saved rows, bookmarks, compare and history', async ({
+    page: p,
+  }) => {
+    await ask(p, 'Where can I build a 300 m² gym?')
+    await p.getByText(/Show all \d+ places/).click()
+    await p.locator('.atlas-result').filter({ hasText: 'North parcel' }).click()
+    const save = p.locator('.atlas-brief button.bookmark')
+    await expect(save).toHaveAttribute(
+      'aria-label',
+      'Save 5301 Joyce St · North parcel',
+    )
+    await save.click()
+    await p.getByText('Back to chat', { exact: true }).click()
+    await p.locator('.atlas-menu-toggle').click()
+    await p
+      .locator('.atlas-menu')
+      .getByRole('button', { name: 'Saved' })
+      .click()
+    // Only one of the pair is saved, yet it is still told apart, and its
+    // kind reads in plain words rather than the raw search mode.
+    const row = p.locator('dialog .saved-site')
+    await expect(row.locator('strong')).toHaveText(
+      '5301 Joyce St · North parcel',
+    )
+    await expect(row).toContainText('Gym · Land')
+    await expect(row).not.toContainText('build')
+    await p.keyboard.press('Escape')
+    await p.locator('.atlas-list-head button').click()
+    await p
+      .locator('.atlas-options')
+      .getByRole('button', { name: 'Compare' })
+      .click()
+    const names = await p
+      .locator('dialog .table-wrap')
+      .first()
+      .locator('tbody td:first-child')
+      .allTextContents()
+    const twins = names
+      .map((n) => n.replace(/\s+/g, ' ').trim())
+      .filter((n) => n.includes('5301 Joyce St'))
+    expect(twins.sort()).toEqual([
+      '5301 Joyce St · North parcel',
+      '5301 Joyce St · South parcel',
+    ])
+    await p.keyboard.press('Escape')
+    await p.locator('.atlas-menu-toggle').click()
+    await p
+      .locator('.atlas-menu')
+      .getByRole('button', { name: 'Chat history' })
+      .click()
+    await p.getByLabel('Search history').fill('south parcel')
+    await expect(p.locator('.history-turn')).toHaveCount(1)
+  })
+  test('closing a place returns to the same point in the conversation', async ({
+    page: p,
+  }) => {
+    await p.setViewportSize({ width: 1280, height: 720 })
+    await ask(p, 'Find a coffee shop to lease')
+    await ask(p, 'Only new construction')
+    await ask(p, 'Find a coffee shop to lease')
+    const feed = p.locator('.atlas-scroll')
+    await feed.evaluate((el) => (el.scrollTop = 120))
+    await p.locator('.map-pin').nth(1).click()
+    await expect(p.locator('.atlas-brief')).toBeVisible()
+    await p.getByText('Back to chat', { exact: true }).click()
+    await expect.poll(() => feed.evaluate((el) => el.scrollTop)).toBe(120)
+    // The expanded list is still expanded when a row is reopened.
+    await p.getByText(/Show all \d+ places/).click()
+    const last = p.locator('.atlas-result').last()
+    await last.scrollIntoViewIfNeeded()
+    const top = await feed.evaluate((el) => el.scrollTop)
+    await last.click()
+    await p.getByText('Back to chat', { exact: true }).click()
+    await expect(p.locator('.atlas-result').last()).toBeVisible()
+    expect(await feed.evaluate((el) => el.scrollTop)).toBe(top)
+    // A new question still starts at its own turn.
+    await ask(p, 'Find a coffee shop to lease')
+    const question = await p.locator('.question-text').last().boundingBox()
+    const box = await feed.boundingBox()
+    expect(question.y).toBeLessThan(box.y + box.height / 2)
+  })
+  test('applying unchanged filters closes the dialog without a new answer', async ({
+    page: p,
+  }) => {
+    await ask(p, 'Find a coffee shop to lease')
+    let searches = 0
+    p.on('request', (r) => {
+      if (r.url().includes('/api/search')) searches++
+    })
+    await p.locator('.atlas-list-head button').click()
+    await p
+      .locator('.atlas-options')
+      .getByRole('button', { name: 'Filters' })
+      .click()
+    await p
+      .locator('dialog')
+      .getByRole('button', { name: /Apply|Update/ })
+      .click()
+    await expect(p.locator('dialog')).toHaveCount(0)
+    await expect(p.locator('.question-text')).toHaveCount(1)
+    expect(searches).toBe(0)
+  })
+  test('the chosen role returns after a reload unless a link names one', async ({
+    page: p,
+  }) => {
+    await p.locator('.atlas-menu-toggle').click()
+    await p
+      .locator('.atlas-menu')
+      .getByRole('button', { name: 'GIS analyst' })
+      .click()
+    await expect(p.locator('.app.lab')).toBeVisible()
+    await p.reload()
+    await expect(p.locator('.app.lab')).toBeVisible()
+    const link = new URL(p.url())
+    link.searchParams.set('workspace', 'owner')
+    await p.goto(link.href)
+    await expect(p.locator('.app.owner')).toBeVisible()
+  })
+  test('replies show headings, lists and bold without running markup', async ({
+    page: p,
+  }) => {
+    await p.route('**/api/search', async (route) => {
+      const payload = route.request().postDataJSON()
+      if (!payload.message) return route.continue()
+      const response = await route.fetch({
+        data: { config: { ...payload.config, business: 'Coffee shop' } },
+      })
+      await route.fulfill({
+        json: {
+          ...(await response.json()),
+          reply:
+            'Three good options.\n\n### What to check\n- Confirm the **unit** is vacant\n- Visit at peak\n\n1. First\n2. Second\n\n<img src=x onerror="window.injected=1">',
+        },
+      })
+    })
+    await ask(p, 'Formatted answer')
+    const reply = p.locator('.atlas-reply .reply')
+    await expect(reply.locator('h4')).toHaveText('What to check')
+    await expect(reply.locator('ul li')).toHaveCount(2)
+    await expect(reply.locator('ol li')).toHaveCount(2)
+    await expect(reply.locator('li strong')).toHaveText('unit')
+    await expect(reply).not.toContainText('###')
+    await expect(reply.locator('img')).toHaveCount(0)
+    await expect(reply).toContainText('<img src=x')
+    expect(await p.evaluate(() => window.injected)).toBeUndefined()
+    await p.locator('.atlas-menu-toggle').click()
+    await p
+      .locator('.atlas-menu')
+      .getByRole('button', { name: 'Chat history' })
+      .click()
+    // History keeps one short paragraph per answer.
+    const compact = p.locator('.history-turn .reply-compact')
+    await expect(compact).toContainText('What to check • Confirm the unit')
+    await expect(p.locator('.history-turn h4, .history-turn li')).toHaveCount(0)
+  })
+  test('the traffic panel clears the map tools button', async ({ page: p }) => {
+    await p.setViewportSize({ width: 1280, height: 720 })
+    await ask(p, 'Find a coffee shop to lease')
+    await p.locator('.atlas-list-head button').click()
+    await p
+      .locator('.atlas-options')
+      .getByRole('button', { name: 'Traffic' })
+      .click()
+    await p.getByRole('button', { name: 'Browse traffic counts' }).click()
+    await expect(p.locator('.flow-list button').first()).toBeVisible()
+    expect(
+      overlap(
+        await p.locator('.flat-tools').boundingBox(),
+        await p.locator('.flow-panel').boundingBox(),
+      ),
+    ).toBe(false)
+    await expect(p.locator('.flat-tools')).toHaveAccessibleName('Map tools')
+  })
+  test('pinned summary actions reach the panel edge in Arabic', async ({
+    page: p,
+  }) => {
+    await p.setViewportSize({ width: 1280, height: 720 })
+    await toArabic(p)
+    const input = p.getByLabel('اسأل Sitewise')
+    await input.fill('Where can I build a 300 m² gym?')
+    await input.press('Enter')
+    await expect(p.locator('.pending')).toHaveCount(0)
+    await p.locator('.atlas-result').nth(1).click()
+    // At every scroll position no line of the summary shows between the
+    // pinned actions and the panel edge.
+    const leaks = await p.locator('.atlas-scroll').evaluate(async (el) => {
+      const found = []
+      for (let top = 0; top <= el.scrollHeight; top += 40) {
+        el.scrollTop = top
+        await new Promise(requestAnimationFrame)
+        const edge = el.getBoundingClientRect().bottom
+        const bar = el.querySelector('.brief-links').getBoundingClientRect()
+        for (const node of el.querySelectorAll('.atlas-brief :is(p, li, h2)')) {
+          const r = node.getBoundingClientRect()
+          if (r.height && r.bottom > bar.bottom + 1 && r.top < edge - 1)
+            found.push(top + ': ' + node.textContent.slice(0, 30))
+        }
+      }
+      return found
+    })
+    expect(leaks).toEqual([])
+    await expect(p.locator('.atlas-brief h1')).toContainText('القطعة الشمالية')
+  })
+})
+test.describe('round three 3D regressions', () => {
+  test.use({ startMap: '3d' })
+  test('analysts first see the whole shortlist and the pager resumes after a card closes', async ({
+    page: p,
+  }) => {
+    await ask(p, 'Where can I build a 300 m² gym?')
+    const pins = p.locator('.city-pin')
+    await expect(pins.first()).toHaveAttribute('aria-pressed', 'true')
+    await expect(p.locator('.city-info')).toHaveCount(0)
+    const scene = await p.locator('.city-canvas').boundingBox()
+    await expect
+      .poll(async () => {
+        const boxes = await pins.evaluateAll((all) =>
+          all.map((el) => el.getBoundingClientRect().toJSON()),
+        )
+        return boxes.every(
+          (b) =>
+            b.x >= scene.x &&
+            b.right <= scene.x + scene.width &&
+            b.y >= scene.y &&
+            b.bottom <= scene.y + scene.height,
+        )
+      })
+      .toBe(true)
+    await p.getByLabel('Next candidate').click()
+    await expect(p.locator('.city-step b')).toHaveText('2 / 6')
+    await p.keyboard.press('Escape')
+    await expect(p.locator('.city-info')).toHaveCount(0)
+    await expect(p.locator('.city-step b')).toHaveText('– / 6')
+    await p.getByLabel('Next candidate').click()
+    await expect(p.locator('.city-step b')).toHaveText('3 / 6')
+  })
+  test('Escape hides traffic before it leaves 3D', async ({ page: p }) => {
+    await ask(p, 'Find a coffee shop to lease')
+    await p.getByRole('button', { name: 'Traffic' }).first().click()
+    await expect(p.locator('.flow-panel')).toBeVisible()
+    await p.keyboard.press('Escape')
+    await expect(p.locator('.flow-panel')).toHaveCount(0)
+    await expect(p.locator('.city-canvas')).toBeVisible()
+    await p.keyboard.press('Escape')
+    await expect(p.locator('.city-canvas')).toHaveCount(0)
+  })
+})
+// Ask in whichever language the page is showing.
+const askIn = async (p, message) => {
+  const input = p.locator('.composer textarea')
+  await input.fill(message)
+  await input.press('Enter')
+  await expect(p.locator('.question-text').last()).toHaveText(message)
+  await expect(p.locator('.pending')).toHaveCount(0)
+}
+test.describe('round four regressions', () => {
+  test.use({ workspace: 'owner', startMap: '2d' })
+  const gym = 'Where can I build a 300 m² gym?'
+  for (const [width, lang] of [
+    [390, 'en'],
+    [390, 'ar'],
+    [1280, 'en'],
+  ])
+    test(`saved rows stack the name over its details at ${width}px in ${lang}`, async ({
+      page: p,
+    }) => {
+      await p.setViewportSize({ width, height: 760 })
+      if (lang === 'ar') await toArabic(p)
+      await askIn(p, gym)
+      await p.locator('.atlas-result').first().click()
+      await p.locator('.atlas-brief button.bookmark').click()
+      await p.locator('.brief-tools button').first().click()
+      await p.locator('.atlas-menu-toggle').click()
+      await p.locator('.atlas-menu button').nth(2).click()
+      const row = p.locator('dialog .saved-site .row').first()
+      await expect(row).toHaveCSS('display', 'grid')
+      const parts = await row.evaluate((el) =>
+        [...el.querySelectorAll('.location > *, .score')].map((n) => {
+          const r = n.getBoundingClientRect()
+          return { tag: n.tagName, top: r.top, bottom: r.bottom, w: r.width }
+        }),
+      )
+      const [name, kind, area, score] = parts
+      // Details sit under the name, not in columns beside it, and the name
+      // has room for whole words.
+      expect(kind.top).toBeGreaterThanOrEqual(name.bottom - 1)
+      expect(area.top).toBeGreaterThanOrEqual(kind.bottom - 1)
+      expect(name.w).toBeGreaterThan(150)
+      expect(score.tag).toBe('SPAN')
+      const words = await row.locator('strong').evaluate((el) => {
+        // No word is split across lines.
+        const range = document.createRange()
+        const text = el.querySelector('.site-address')?.firstChild
+        if (!text) return []
+        const out = []
+        for (const m of text.textContent.matchAll(/\S+/g)) {
+          range.setStart(text, m.index)
+          range.setEnd(text, m.index + m[0].length)
+          out.push(range.getClientRects().length)
+        }
+        return out
+      })
+      expect(words.every((n) => n === 1)).toBe(true)
+    })
+  for (const lang of ['en', 'ar'])
+    test(`the pinned compare column keeps the qualifier inside its cell in ${lang}`, async ({
+      page: p,
+    }) => {
+      await p.setViewportSize({ width: 390, height: 760 })
+      if (lang === 'ar') await toArabic(p)
+      await askIn(p, gym)
+      await p.locator('.atlas-list-head button').click()
+      await p.locator('.atlas-options button').nth(1).click()
+      const cells = p.locator('dialog .table-wrap').first().locator('tbody tr')
+      await expect(cells.first()).toBeVisible()
+      const spills = await cells.evaluateAll((rows) =>
+        rows.flatMap((tr) => {
+          const cell = tr.cells[0].getBoundingClientRect()
+          return [...tr.cells[0].querySelectorAll('.site-address, .site-twin')]
+            .map((n) => n.getBoundingClientRect())
+            .filter(
+              (r) => r.left < cell.left - 0.5 || r.right > cell.right + 0.5,
+            )
+            .map(() => tr.cells[0].textContent)
+        }),
+      )
+      expect(spills).toEqual([])
+      const twin = p.locator('dialog tbody .site-twin').first()
+      await expect(twin).toHaveCSS('display', 'block')
+    })
+  test('focus returns to the opener after dialogs and the menu close', async ({
+    page: p,
+  }) => {
+    await ask(p, gym)
+    const toggle = p.locator('.atlas-menu-toggle')
+    await toggle.focus()
+    await p.keyboard.press('Enter')
+    await p.keyboard.press('Tab')
+    await p.keyboard.press('Escape')
+    await expect(p.locator('.atlas-menu')).toHaveCount(0)
+    await expect(toggle).toBeFocused()
+    // The menu item is gone once its dialog opens, so focus goes to the
+    // control that opens the menu again.
+    await p.keyboard.press('Enter')
+    await p.locator('.atlas-menu button', { hasText: 'Saved' }).focus()
+    await p.keyboard.press('Enter')
+    await expect(p.locator('dialog[open]')).toHaveCount(1)
+    await p.keyboard.press('Escape')
+    await expect(p.locator('dialog')).toHaveCount(0)
+    await expect(toggle).toBeFocused()
+    // A dialog closed with its own button returns to the button that opened it.
+    await p.locator('.atlas-list-head button').click()
+    const filters = p.locator('.atlas-options button').first()
+    await filters.click()
+    await p.locator('dialog .modal-head button').click()
+    await expect(filters).toBeFocused()
+  })
+  test('a place opened from the keyboard takes focus and returns it to its row', async ({
+    page: p,
+  }) => {
+    await p.setViewportSize({ width: 1280, height: 640 })
+    await ask(p, 'Find a coffee shop to lease')
+    await ask(p, gym)
+    const feed = p.locator('.atlas-scroll')
+    await feed.evaluate((el) => (el.scrollTop = Math.max(0, el.scrollTop - 40)))
+    const row = p.locator('.atlas-result').nth(1)
+    const id = await row.getAttribute('data-site-id')
+    await row.focus()
+    const top = await feed.evaluate((el) => el.scrollTop)
+    await p.keyboard.press('Enter')
+    await expect(p.locator('.atlas-brief h1')).toBeFocused()
+    await p.keyboard.press('Escape')
+    await expect(p.locator(`.atlas-result[data-site-id="${id}"]`)).toBeFocused()
+    expect(
+      await p.locator('.atlas-scroll').evaluate((el) => el.scrollTop),
+    ).toBe(top)
+    // A pointer click leaves focus where it was.
+    await p.locator('.atlas-result').first().click()
+    await expect(p.locator('.atlas-brief h1')).not.toBeFocused()
+  })
+  test('the featured place keeps its number and qualifier on a narrow screen', async ({
+    page: p,
+  }) => {
+    await p.setViewportSize({ width: 320, height: 640 })
+    await toArabic(p)
+    const input = p.getByLabel('اسأل Sitewise')
+    await input.fill(gym)
+    await input.press('Enter')
+    await expect(p.locator('.pending')).toHaveCount(0)
+    await p.locator('.atlas-menu-toggle').click()
+    await p.locator('.atlas-menu button').nth(1).click()
+    const featured = p.locator('dialog .top-site')
+    await expect(featured).toContainText('5301 Joyce St')
+    await expect(featured).toContainText(/القطعة (الشمالية|الجنوبية)/)
+    const clipped = await featured
+      .locator('span')
+      .first()
+      .evaluate(
+        (el) =>
+          el.scrollWidth > el.clientWidth + 1 ||
+          getComputedStyle(el).textOverflow === 'ellipsis',
+      )
+    expect(clipped).toBe(false)
+  })
+  test('a place summary key lists only what the summary draws', async ({
+    page: p,
+  }) => {
+    await p.setViewportSize({ width: 1280, height: 720 })
+    await ask(p, gym)
+    await p.locator('.atlas-result').first().click()
+    await p.locator('.flat-tools').click()
+    await expect(p.locator('.summary-key')).toContainText('Selected site')
+    await expect(p.locator('.summary-key')).toContainText('Site land')
+    await expect(p.locator('.context-key')).toHaveCount(0)
+    await p.locator('.flat-tools').click()
+    await p.locator('.brief-links button').last().click()
+    await expect(p.locator('.context-key')).toBeVisible()
+    await expect(p.locator('.summary-key')).toHaveCount(0)
+  })
+  test('a short screen keeps a one-line composer that opens while typing', async ({
+    page: p,
+  }) => {
+    await p.setViewportSize({ width: 844, height: 390 })
+    await ask(p, gym)
+    await p.locator('.atlas-result').first().focus()
+    const composer = p.locator('.composer')
+    const idle = await composer.boundingBox()
+    expect(idle.height).toBeLessThan(60)
+    await p.getByLabel('Ask Sitewise').focus()
+    await expect
+      .poll(
+        async () => (await p.getByLabel('Ask Sitewise').boundingBox()).height,
+      )
+      .toBeGreaterThan(40)
+    await p.locator('input[type=file]').setInputFiles({
+      name: 'notes.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('Buffer 200 m'),
+    })
+    // The disclosure stays complete and in view.
+    const note = p.locator('.attachment-tray > small')
+    await expect(note).toHaveText(
+      'Sent to OpenAI with this message. History saves filenames only.',
+    )
+    await expect(note).toBeInViewport({ ratio: 1 })
+    const feed = await p.locator('.atlas-scroll').boundingBox()
+    expect(feed.height).toBeGreaterThan(110)
+  })
+  test('pins of a fitted shortlist stay clear of the map controls', async ({
+    page: p,
+  }) => {
+    for (const size of [
+      { width: 844, height: 390 },
+      { width: 1280, height: 720 },
+    ]) {
+      await p.setViewportSize(size)
+      await ask(p, 'Find a coffee shop to lease')
+      const hits = await p.evaluate(() => {
+        const section = document.querySelector('.map')
+        const controls = [
+          ...section.querySelectorAll(
+            '.float:not(.dropdown), .map-controls button',
+          ),
+        ]
+          .filter((el) => el.getClientRects().length)
+          .map((el) => el.getBoundingClientRect())
+        return [...section.querySelectorAll('.map-pin span')]
+          .map((el) => el.getBoundingClientRect())
+          .filter((pin) =>
+            controls.some(
+              (c) =>
+                pin.left < c.right &&
+                c.left < pin.right &&
+                pin.top < c.bottom &&
+                c.top < pin.bottom,
+            ),
+          ).length
+      })
+      expect(hits).toBe(0)
+    }
+  })
+  test('map search moves through results with arrow keys and leaves with one Tab', async ({
+    page: p,
+  }) => {
+    await ask(p, 'Find a coffee shop to lease')
+    const field = p.getByRole('combobox')
+    await field.fill('Main')
+    await expect(p.locator('#map-hits [role=option]').nth(2)).toBeVisible()
+    await field.press('ArrowDown')
+    await expect(field).toHaveAttribute('aria-activedescendant', 'hit-1')
+    await expect(p.locator('#hit-1')).toHaveAttribute('aria-selected', 'true')
+    const options = await p.locator('#map-hits [role=option]').count()
+    expect(options).toBeGreaterThan(2)
+    expect(
+      await p
+        .locator('#map-hits [role=option]')
+        .evaluateAll((all) => all.filter((b) => b.tabIndex >= 0).length),
+    ).toBe(0)
+    await expect(p.locator('.map-hits')).toHaveAttribute('tabindex', '-1')
+    // Clear, then one more Tab leaves the search and closes the list.
+    await field.press('Tab')
+    await expect(p.getByLabel('Clear map search')).toBeFocused()
+    await p.keyboard.press('Tab')
+    expect(
+      await p.evaluate(() =>
+        document.querySelector('.search-wrap').contains(document.activeElement),
+      ),
+    ).toBe(false)
+    await expect(p.locator('.map-hits')).toHaveCount(0)
+  })
+  test('keyboard focus shows a solid ring on pins and the map', async ({
+    page: p,
+  }) => {
+    await ask(p, 'Find a coffee shop to lease')
+    await p.locator('.atlas-menu-toggle').focus()
+    await p.keyboard.press('Tab')
+    const pin = p.locator('.map-pin').first()
+    await pin.focus()
+    await p.keyboard.press('Shift+Tab')
+    await p.keyboard.press('Tab')
+    await expect(pin.locator('span')).toHaveCSS('outline-style', 'solid')
+    await expect(pin.locator('span')).toHaveCSS('outline-width', '3px')
+  })
+  test('units stay with their numbers', async ({ page: p }) => {
+    await ask(p, gym)
+    await p.locator('.atlas-result').first().click()
+    const text = await p.locator('.atlas-brief').textContent()
+    expect(text).toMatch(/\d\u00a0m\b/)
+    expect(text).not.toMatch(/\d m\b/)
+  })
+})
+test.describe('round four analyst regressions', () => {
+  test.use({ workspace: 'analyst', startMap: '2d' })
+  test('answer-only follow-ups do not repeat the shortlist link, history does', async ({
+    page: p,
+  }) => {
+    await ask(p, 'Find a coffee shop to lease')
+    await p.route('**/api/search', async (route) => {
+      const payload = route.request().postDataJSON()
+      if (payload.message !== 'Is it good?') return route.fallback()
+      await route.fulfill({
+        json: {
+          reply: 'It is a reasonable pick.',
+          draft: payload.config,
+          trace: [],
+        },
+      })
+    })
+    await ask(p, 'Is it good?')
+    const turns = p.locator('.turn')
+    await expect(turns).toHaveCount(2)
+    await expect(turns.nth(0).locator('.view-sites')).toHaveCount(1)
+    await expect(turns.nth(1).locator('.turn-actions')).toHaveCount(0)
+    await p.locator('.atlas-menu-toggle').click()
+    await p
+      .locator('.atlas-menu')
+      .getByRole('button', { name: 'Chat history' })
+      .click()
+    await expect(p.locator('dialog .view-sites')).toHaveCount(2)
+  })
+})
+test.describe('round four 3D regressions', () => {
+  test.use({ workspace: 'owner', startMap: '3d' })
+  for (const lang of ['en', 'ar'])
+    test(`phone 3D zoom stays clear of the card and Assistant in ${lang}`, async ({
+      page: p,
+    }) => {
+      await p.setViewportSize({ width: 390, height: 664 })
+      if (lang === 'ar') await toArabic(p)
+      const input = p.getByLabel(
+        lang === 'ar' ? 'اسأل Sitewise' : 'Ask Sitewise',
+      )
+      await input.fill('Find a coffee shop to lease')
+      await input.press('Enter')
+      await expect(p.locator('.pending')).toHaveCount(0)
+      await p.locator('.mobile-switch').click()
+      await p.locator('.city-pin').first().click()
+      await expect(p.locator('.city-info')).toBeVisible()
+      const zoom = await p
+        .locator('.maplibregl-ctrl-group')
+        .first()
+        .boundingBox()
+      for (const other of ['.city-info', '.mobile-switch'])
+        expect(overlap(zoom, await p.locator(other).boundingBox()), other).toBe(
+          false,
+        )
+      const heights = await p
+        .locator('.city-info :is(.street-action, .ask-place)')
+        .evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))
+      expect(heights.length).toBeGreaterThan(1)
+      for (const h of heights) expect(h).toBeGreaterThanOrEqual(40)
+    })
+})
+// Visual horizontal centre of the first occurrence of each text inside an
+// element, measured on its text nodes.
+const textX = (locator, needles) =>
+  locator.evaluate((el, needles) => {
+    const at = (needle) => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+      for (let n; (n = walker.nextNode());) {
+        const i = n.data.indexOf(needle)
+        if (i < 0) continue
+        const range = document.createRange()
+        range.setStart(n, i)
+        range.setEnd(n, i + needle.length)
+        const box = range.getBoundingClientRect()
+        return box.left + box.width / 2
+      }
+      return null
+    }
+    return needles.map(at)
+  }, needles)
+// In Arabic the address reads first, so it sits to the right of its qualifier.
+const addressFirst = async (locator) => {
+  const [address, qualifier] = await textX(locator, ['5301', 'القطعة'])
+  expect(address, 'address').not.toBeNull()
+  expect(qualifier, 'qualifier').not.toBeNull()
+  expect(address).toBeGreaterThan(qualifier)
+}
+test.describe('round five regressions', () => {
+  test.use({ workspace: 'owner', startMap: '2d' })
+  const gym = 'Where can I build a 300 m² gym?'
+  test('Arabic place chips keep the address order of result rows', async ({
+    page: p,
+  }) => {
+    await p.setViewportSize({ width: 1280, height: 720 })
+    await ask(p, gym)
+    await p.getByText(/Show all \d+ places/).click()
+    await toArabic(p)
+    const row = p
+      .locator('.atlas-result')
+      .filter({ hasText: 'القطعة الشمالية' })
+    await addressFirst(row.locator('strong'))
+    await row.click()
+    await expect(p.locator('.atlas-brief h1')).toContainText('القطعة الشمالية')
+    // An English question keeps a left-to-right bubble, but its place chip
+    // still reads in Arabic order.
+    await askIn(p, 'Is this a good choice?')
+    await expect(p.locator('.question').last()).toHaveCSS('direction', 'ltr')
+    const chip = p.locator('.asked-place bdi').last()
+    await expect(chip).toHaveAttribute('dir', 'rtl')
+    await expect(chip).toContainText('القطعة الشمالية')
+    await addressFirst(chip)
+    await p.locator('.atlas-menu-toggle').click()
+    await p.locator('.atlas-menu button').filter({ hasText: 'سجل' }).click()
+    const history = p.locator('dialog .asked-place bdi')
+    await expect(history.first()).toBeVisible()
+    for (const chip of await history.all()) await addressFirst(chip)
+    await p.keyboard.press('Escape')
+    // The same chip follows a switch back to English.
+    await p.getByRole('button', { name: 'English', exact: true }).click()
+    await expect(p.locator('.asked-place bdi').first()).toHaveText(
+      '5301 Joyce St · North parcel',
+    )
+    await expect(p.locator('.asked-place bdi').first()).toHaveAttribute(
+      'dir',
+      'ltr',
+    )
+  })
+  test('a plain restore is hidden while its map is already showing', async ({
+    page: p,
+  }) => {
+    await ask(p, 'Find a coffee shop to lease')
+    await ask(p, gym)
+    const turns = p.locator('.atlas-turn')
+    // The coffee search shows a different map, so it can still be restored.
+    await expect(turns.first().locator('.atlas-links button')).toBeVisible()
+    await ask(p, 'Is it a good area?')
+    // The gym search has the same shortlist and layers as the follow-up.
+    await expect(turns.nth(1).locator('.atlas-links')).toHaveCount(0)
+    await turns.first().locator('.atlas-links button').first().click()
+    await expect(p.locator('.atlas-result').first()).toContainText(
+      /Mainland|St|Ave|Dr/,
+    )
+  })
+  test('short bold Latin names stay on one line in Arabic replies', async ({
+    page: p,
+  }) => {
+    await p.setViewportSize({ width: 320, height: 640 })
+    await toArabic(p)
+    await askIn(p, 'بدي كوفي للإيجار')
+    const name = p.locator('.atlas-reply strong bdi').first()
+    await expect(name).toHaveText('1130 Mainland St')
+    await expect(name).toHaveCSS('white-space', 'nowrap')
+  })
+  test('a qualifier on its own line drops the leading separator', async ({
+    page: p,
+  }) => {
+    await p.setViewportSize({ width: 320, height: 640 })
+    await toArabic(p)
+    await askIn(p, gym)
+    await p
+      .locator('.atlas-result')
+      .filter({ hasText: 'القطعة' })
+      .first()
+      .click()
+    const twin = p.locator('.atlas-brief h1 .site-twin')
+    await expect(twin).toHaveClass(/wrapped/)
+    await expect(twin.locator('.site-sep')).toBeHidden()
+    await p.setViewportSize({ width: 1280, height: 720 })
+    await p.getByRole('button', { name: 'English', exact: true }).click()
+    await expect(twin).not.toHaveClass(/wrapped/)
+    await expect(twin.locator('.site-sep')).toBeVisible()
+  })
+  test('a keyboard-opened heading shows a light focus mark', async ({
+    page: p,
+  }) => {
+    await p.setViewportSize({ width: 1280, height: 720 })
+    await ask(p, gym)
+    await p.locator('.atlas-result').first().focus()
+    await p.keyboard.press('Enter')
+    const heading = p.locator('.atlas-brief h1')
+    await expect(heading).toBeFocused()
+    await expect(heading).toHaveCSS('outline-style', 'none')
+    expect(
+      await heading.evaluate((h) => getComputedStyle(h).boxShadow),
+    ).not.toBe('none')
+  })
+  test('attachment names keep their space on a small phone', async ({
+    page: p,
+  }) => {
+    await p.setViewportSize({ width: 320, height: 640 })
+    await p.locator('.composer input[type=file]').setInputFiles([
+      {
+        name: 'workflow-notes.txt',
+        mimeType: 'text/plain',
+        buffer: Buffer.from('Buffer the sites by 500 m.'),
+      },
+      {
+        name: 'model-steps.txt',
+        mimeType: 'text/plain',
+        buffer: Buffer.from('Clip to zoning.'),
+      },
+    ])
+    const chips = p.locator('.attachment')
+    await expect(chips).toHaveCount(2)
+    await expect(chips.first().locator('small')).toBeHidden()
+    const [a, b] = await chips.evaluateAll((all) =>
+      all.map((c) => c.getBoundingClientRect().toJSON()),
+    )
+    expect(b.top).toBeGreaterThanOrEqual(a.bottom - 1)
+    await expect(chips.first().locator('bdi')).toHaveJSProperty(
+      'scrollWidth',
+      await chips
+        .first()
+        .locator('bdi')
+        .evaluate((e) => e.clientWidth),
+    )
+  })
+})
+test.describe('round five Street View', () => {
+  test.use({ workspace: 'analyst', startMap: '2d' })
+  const open = async (p) => {
+    await ask(p, 'Broadway coffee comparison')
+    await p.getByLabel('Select a street for Street View').click()
+    await p.locator('.aim-tools select').selectOption('0')
+    await expect(p.locator('.street-card')).toBeVisible()
+  }
+  const fill = (l) => l.evaluate((e) => getComputedStyle(e).backgroundColor)
+  test('the analyst composer chip keeps the Arabic address order', async ({
+    page: p,
+  }) => {
+    await ask(p, 'Where can I build a 300 m² gym?')
+    await toArabic(p)
+    const site = p.locator('.site').filter({ hasText: 'القطعة الشمالية' })
+    await site.click()
+    await p.getByText('اسأل عن هذا المكان').first().click()
+    const chip = p.locator('.ask-context bdi')
+    await expect(chip).toHaveAttribute('dir', 'rtl')
+    await addressFirst(chip)
+  })
+  test('one filled action, quiet camera presets and a tidy street name', async ({
+    page: p,
+  }) => {
+    await open(p)
+    const card = p.locator('.street-card')
+    await expect(card.locator('.primary')).toHaveCount(1)
+    await expect(card.locator('.primary')).toContainText('Google Street View')
+    const recenter = card.getByRole('button', { name: 'Recenter on site' })
+    const along = card.getByRole('button', { name: 'Along street' })
+    expect(await fill(recenter)).toBe(await fill(along))
+    expect(await fill(recenter)).not.toBe(await fill(card.locator('.primary')))
+    // The camera presets share one row and the reverse control is labelled.
+    const camera = card.getByRole('group', { name: 'Camera direction' })
+    const tops = await camera
+      .locator('.camera-modes button')
+      .evaluateAll((all) => all.map((b) => Math.round(b.offsetTop)))
+    expect(new Set(tops).size).toBe(1)
+    await expect(
+      camera.getByRole('button', { name: 'Reverse direction' }),
+    ).toHaveText('Reverse direction')
+    const subtitle = card.locator('.street-title small')
+    await expect(subtitle).toBeVisible()
+    expect(await subtitle.textContent()).not.toMatch(/[A-Z]{4,}/)
+  })
+  test('with inline panoramas the turn arrows keep their sides in Arabic', async ({
+    page: p,
+  }) => {
+    await p.route('**/api/meta', async (route) => {
+      const meta = await (await route.fetch()).json()
+      await route.fulfill({
+        json: { ...meta, openai: true, mapsEmbedKey: 'test-key' },
+      })
+    })
+    await p.route(/google\.com\/maps\/embed/, (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<body></body>' }),
+    )
+    await p.reload()
+    await toArabic(p)
+    const input = p.getByLabel('اسأل Sitewise')
+    await input.fill('Broadway coffee comparison')
+    await input.press('Enter')
+    await expect(p.locator('.pending')).toHaveCount(0)
+    await p.getByLabel('اختر شارعًا لعرض Street View').click()
+    await p.getByLabel('ابحث عن شارع أو جزء منه').fill('3200 E Broadway')
+    await p
+      .getByRole('button', { name: '3200 E Broadway', exact: true })
+      .click()
+    const card = p.locator('.street-card')
+    await expect(card.locator('.primary')).toHaveCount(1)
+    await expect(card.locator('.primary')).toHaveText(/360/)
+    await card.locator('.primary').click()
+    await expect(card.locator('iframe')).toBeVisible()
+    await expect(card.locator('.primary')).toHaveCount(0)
+    await expect(card.locator('.open-maps')).toBeVisible()
+    const left = await card.getByLabel('استدر يسارًا 15 درجة').boundingBox()
+    const reverse = await card.getByLabel('اعكس الاتجاه').boundingBox()
+    const right = await card.getByLabel('استدر يمينًا 15 درجة').boundingBox()
+    expect(left.x).toBeLessThan(reverse.x)
+    expect(reverse.x).toBeLessThan(right.x)
+  })
+})
+test.describe('round five touch targets', () => {
+  test.use({
+    workspace: 'owner',
+    startMap: '2d',
+    hasTouch: true,
+    isMobile: true,
+  })
+  test('compact close and step buttons get a 44 px tap area', async ({
+    page: p,
+  }) => {
+    await p.setViewportSize({ width: 390, height: 844 })
+    expect(
+      await p.evaluate(() => matchMedia('(pointer: coarse)').matches),
+    ).toBe(true)
+    await ask(p, 'Find a coffee shop to lease')
+    await p.locator('.mobile-switch').click()
+    await p.locator('.map-pin').first().click()
+    const close = p.getByLabel('Close site preview')
+    await expect(close).toBeVisible()
+    const area = await close.evaluate((b) => {
+      const s = getComputedStyle(b, '::after')
+      return [parseFloat(s.width), parseFloat(s.height)]
+    })
+    expect(area[0]).toBeGreaterThanOrEqual(44)
+    expect(area[1]).toBeGreaterThanOrEqual(44)
+    // A tap just beside the drawn button still closes the preview.
+    const box = await close.boundingBox()
+    await p.touchscreen.tap(box.x - 4, box.y + box.height / 2)
+    await expect(close).toHaveCount(0)
   })
 })

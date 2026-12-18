@@ -202,3 +202,23 @@ export function streetQuery(query) {
         })[word],
     )
 }
+
+// City block names arrive in capitals, such as "3200 E BROADWAY". Show them
+// in the usual mixed case. Compass letters stay capitals and ordinals keep a
+// lowercase suffix. Names that already use lowercase are returned unchanged.
+const compass = new Set(['N', 'S', 'E', 'W', 'NE', 'NW', 'SE', 'SW'])
+export function blockName(text) {
+  if (typeof text !== 'string' || /[a-z]/.test(text)) return text
+  return text.toLowerCase().replace(/[a-z][a-z.']*/g, (word, at, all) => {
+    const upper = word.toUpperCase()
+    if (compass.has(upper)) return upper
+    // Ordinals such as 4th or 43rd follow their digits.
+    if (/\d$/.test(all.slice(0, at))) return word
+    if (word === 'av') return 'Ave'
+    if (/^mc./.test(word)) return 'Mc' + word[2].toUpperCase() + word.slice(3)
+    return word.replace(
+      /(^|[.'])([a-z])/g,
+      (m, mark, c) => mark + c.toUpperCase(),
+    )
+  })
+}

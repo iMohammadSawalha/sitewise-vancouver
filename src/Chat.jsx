@@ -1,3 +1,4 @@
+import { siteName, SiteName, PlaceLabel, placeLabel } from './siteName'
 import { Workflows } from './Workflow'
 import { SentFiles } from './Attachments'
 import { preferenceLabel } from './Criteria'
@@ -21,7 +22,7 @@ import {
   TriangleAlert,
 } from 'lucide-react'
 import { formatRadius } from './units'
-import { t, tp, num, iso, isArabic, inputDir } from './i18n.js'
+import { t, tp, num, iso, isArabic, inputDir, keepUnits } from './i18n.js'
 
 const actions = {
   show_workflow: ['Drawing workflow', 'Workflow drawn'],
@@ -140,27 +141,99 @@ function isolate(text, key) {
     .split(latinRun)
     .map((part, i) => (i % 2 ? <bdi key={key + '-' + i}>{part}</bdi> : part))
 }
-export function Reply({ content }) {
-  return (
-    <p dir="auto">
-      {content
-        .split(/(\*\*[^*]+\*\*)/g)
-        .map((chunk, i) =>
-          chunk.startsWith('**') ? (
-            <strong key={i}>
-              {hasArabic(content) ? (
-                <bdi>{chunk.slice(2, -2)}</bdi>
-              ) : (
-                chunk.slice(2, -2)
-              )}
-            </strong>
-          ) : hasArabic(content) ? (
-            isolate(chunk, i)
-          ) : (
-            chunk
-          ),
+// A short bold Latin name, such as an address, stays on one line in Arabic.
+const short = (text) => !hasArabic(text) && text.length <= 32
+// Bold runs, with Latin names isolated inside Arabic text. An opening
+// marker still streaming without its close is bold to the end of the line.
+function inline(text, arabic, key) {
+  const parts = keepUnits(text).split(/\*\*/)
+  return parts.map((chunk, i) =>
+    !chunk ? null : i % 2 ? (
+      <strong key={key + '-' + i}>
+        {arabic ? (
+          <bdi className={short(chunk) ? 'keep-line' : undefined}>{chunk}</bdi>
+        ) : (
+          chunk
         )}
-    </p>
+      </strong>
+    ) : arabic ? (
+      isolate(chunk, key + '-' + i)
+    ) : (
+      chunk
+    ),
+  )
+}
+// Replies use a small part of Markdown: headings, bulleted and numbered
+// lists, bold and paragraphs. Everything else, HTML included, stays text.
+function blocks(content) {
+  const out = []
+  for (const raw of content.replace(/\r/g, '').split('\n')) {
+    const line = raw.trimEnd()
+    const heading = line.match(/^\s{0,3}#{1,6}\s+(.*)$/)
+    const bullet = line.match(/^\s*[-*•]\s+(.*)$/)
+    const number = line.match(/^\s*(\d{1,3})[.)]\s+(.*)$/)
+    const last = out.at(-1)
+    if (!line.trim() || /^\s{0,3}#{1,6}$/.test(line)) out.push({ type: 'gap' })
+    else if (heading) out.push({ type: 'h', text: heading[1] })
+    else if (bullet || number) {
+      const type = bullet ? 'ul' : 'ol'
+      const text = bullet ? bullet[1] : number[2]
+      if (last?.type === type) last.items.push(text)
+      else out.push({ type, items: [text], start: number ? +number[1] : 1 })
+    } else if (last?.type === 'p') last.text += '\n' + line
+    else out.push({ type: 'p', text: line })
+  }
+  return out.filter((b) => b.type !== 'gap')
+}
+export function Reply({ content, compact = false }) {
+  const arabic = hasArabic(content)
+  const parts = blocks(content ?? '')
+  // History lists keep each answer to one short paragraph.
+  if (compact)
+    return (
+      <p dir="auto" className="reply-compact">
+        {parts.map((b, i) => (
+          <React.Fragment key={i}>
+            {i > 0 && ' '}
+            {b.type === 'h' || b.type === 'p'
+              ? inline(b.text.replace(/\n/g, ' '), arabic, i)
+              : b.items.map((item, j) => (
+                  <React.Fragment key={j}>
+                    {j > 0 && ' '}
+                    {b.type === 'ol' ? b.start + j + '. ' : '• '}
+                    {inline(item, arabic, i + '-' + j)}
+                  </React.Fragment>
+                ))}
+          </React.Fragment>
+        ))}
+      </p>
+    )
+  return (
+    <div className="reply" dir="auto">
+      {parts.map((b, i) =>
+        b.type === 'h' ? (
+          <h4 key={i} dir="auto">
+            {inline(b.text, arabic, i)}
+          </h4>
+        ) : b.type === 'p' ? (
+          <p key={i} dir="auto">
+            {inline(b.text, arabic, i)}
+          </p>
+        ) : (
+          React.createElement(
+            b.type,
+            {
+              key: i,
+              dir: 'auto',
+              start: b.type === 'ol' && b.start !== 1 ? b.start : undefined,
+            },
+            b.items.map((item, j) => (
+              <li key={j}>{inline(item, arabic, i + '-' + j)}</li>
+            )),
+          )
+        ),
+      )}
+    </div>
   )
 }
 function Activity({ turn, live, inspect, analyst }) {
@@ -254,7 +327,7 @@ function Activity({ turn, live, inspect, analyst }) {
   )
 }
 
-function ResultsLink({ turn, restore, disabled }) {
+function ResultsLink({ turn, restore, disabled, feed = false }) {
   const sites = turn.analysis?.results
   const target = turn.trace.findLast(
     (t) =>
@@ -271,6 +344,19 @@ function ResultsLink({ turn, restore, disabled }) {
   const actions = answerActions(turn)
   const edited =
     mapOnly && JSON.stringify(turn.answerView) !== JSON.stringify(turn.view)
+  // In the conversation, only a turn that searched repeats the way back to
+  // its shortlist. Follow-ups that only answered keep their own map actions,
+  // and a link to the place they were about. History lists every turn.
+  const searched =
+    !feed ||
+    !turn.question ||
+    turn.trace.some((t) => t.name === 'rank_sites' && !t.error)
+  const aboutSite = turn.reference?.kind === 'site' || !!target
+  const showFeatured =
+    featured &&
+    (!turn.reference || turn.reference.kind === 'site') &&
+    (searched || aboutSite)
+  const showView = searched || mapOnly
   return (
     <>
       {actions.map((action) => {
@@ -317,33 +403,37 @@ function ResultsLink({ turn, restore, disabled }) {
           </button>
         )
       })}
-      {(!mapOnly || edited) && (
+      {(!mapOnly || edited) && (showView || showFeatured) && (
         <div className="turn-actions">
-          <button
-            disabled={disabled}
-            onClick={() => restore(turn)}
-            className="view-sites"
-          >
-            {sites || mapOnly ? <MapIcon size={14} /> : <History size={14} />}
-            {edited
-              ? t('View edited map')
-              : sites?.length
-                ? tp(sites.length, 'View {n} site', 'View {n} sites')
-                : sites
-                  ? t('View search')
-                  : t('Resume here')}
-            {sites && <span>· {formatRadius(turn.config.radius)}</span>}
-          </button>
-          {featured && (!turn.reference || turn.reference.kind === 'site') && (
+          {showView && (
+            <button
+              disabled={disabled}
+              onClick={() => restore(turn)}
+              className="view-sites"
+            >
+              {sites || mapOnly ? <MapIcon size={14} /> : <History size={14} />}
+              {edited
+                ? t('View edited map')
+                : sites?.length
+                  ? tp(sites.length, 'View {n} site', 'View {n} sites')
+                  : sites
+                    ? t('View search')
+                    : t('Resume here')}
+              {sites && <span>· {formatRadius(turn.config.radius)}</span>}
+            </button>
+          )}
+          {showFeatured && (
             <button
               disabled={disabled}
               className="top-site"
               onClick={() => restore(turn, featured)}
-              title={t('Open {address}', { address: iso(featured.address) })}
+              title={t('Open {address}', {
+                address: siteName(featured, turn.analysis?.results),
+              })}
             >
               <MapPin size={13} />
               <span>
-                <bdi>{featured.address}</bdi>
+                <SiteName site={featured} sites={turn.analysis?.results} />
               </span>
               <ArrowUpRight size={13} />
             </button>
@@ -362,7 +452,7 @@ export function Turn({ turn, live, restore, inspect, disabled, analyst }) {
           {turn.reference && (
             <small className="asked-place">
               <MapPin size={13} />
-              <bdi>{turn.reference.label}</bdi>
+              <PlaceLabel reference={turn.reference} />
             </small>
           )}
           <SentFiles files={turn.files} />
@@ -389,7 +479,7 @@ export function Turn({ turn, live, restore, inspect, disabled, analyst }) {
         </div>
       </div>
       <Workflows analyst={analyst} turn={turn} />
-      {!live && <ResultsLink {...{ turn, restore, disabled }} />}
+      {!live && <ResultsLink feed {...{ turn, restore, disabled }} />}
     </section>
   )
 }
@@ -408,10 +498,13 @@ export function HistoryList({
     .filter((t) =>
       [
         t.question,
+        placeLabel(t.reference),
         ...(t.files ?? []).map((f) => f.name),
         t.reply,
         t.config.business,
-        ...(t.analysis?.results ?? []).map((s) => s.address),
+        ...(t.analysis?.results ?? []).map((s) =>
+          [s.address, siteName(s, t.analysis.results)].join(' '),
+        ),
       ]
         .join(' ')
         .toLowerCase()
@@ -476,7 +569,7 @@ export function HistoryList({
             {turn.reference && (
               <small className="asked-place">
                 <MapPin size={13} />
-                <bdi>{turn.reference.label}</bdi>
+                <PlaceLabel reference={turn.reference} />
               </small>
             )}
             <SentFiles files={turn.files} />
@@ -486,6 +579,7 @@ export function HistoryList({
           {(turn.reply || !turn.question) && (
             <div className="msg assistant">
               <Reply
+                compact
                 content={
                   turn.reply ||
                   t('Updated results') +

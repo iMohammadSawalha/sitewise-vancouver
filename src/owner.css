@@ -272,13 +272,22 @@
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
-.atlas-reply p {
+.atlas-reply :is(p, li, h4) {
   font-size: 16px;
   line-height: 1.62;
   white-space: pre-line;
   text-align: start;
   overflow-wrap: anywhere;
   margin: 0;
+}
+.atlas-reply h4 {
+  font-weight: 720;
+}
+.atlas-reply .reply > * + * {
+  margin-top: 10px;
+}
+.atlas-reply .reply > h4:not(:first-child) {
+  margin-top: 18px;
 }
 .atlas-wait {
   gap: 10px;
@@ -809,4 +818,364 @@
 .workspace .atlas-scroll {
   position: relative;
   overflow-anchor: none;
+}
+
+/* The candidate pager is drawn left to right, so place it by page side. */
+[dir='rtl'] .city-step {
+  left: auto;
+  right: 20px;
+}
+@media (max-width: 750px) {
+  [dir='rtl'] .city-step {
+    right: 10px;
+  }
+}
+/* Keep the owner map button and the map key on one row. */
+.owner .map:has(> .flat-tools) :is(.legend, .context-key) {
+  bottom: 28px;
+  inset-inline-start: 148px;
+  max-width: calc(100% - 234px);
+}
+.flat-tools {
+  min-width: 80px;
+  justify-content: center;
+}
+@media (max-width: 750px) {
+  .owner .map:has(> .flat-tools) :is(.legend, .context-key) {
+    bottom: 132px;
+    inset-inline-start: 10px;
+    max-width: calc(100% - 80px);
+  }
+}
+
+/* Analyst results: one workflow row and calmer site rows. */
+.lab .audit-card {
+  padding: 0;
+  background: transparent;
+}
+.lab .audit-card > button {
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  font-size: 13px;
+}
+.lab .audit-card > button > svg:first-child {
+  flex: none;
+}
+.lab .audit-card > button span {
+  min-width: 0;
+}
+.lab .audit-card > button small {
+  margin-top: 1px;
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lab .site .row .location small:first-of-type {
+  border-bottom: 0;
+  padding-bottom: 2px;
+}
+.lab .site .location .site-flow {
+  color: var(--soft);
+  font-weight: 500;
+}
+
+/* Selected-place pages share the chat gutter and back row in both modes. */
+.workspace .details {
+  padding: 12px var(--gutter) 30px;
+  border-top: 0;
+}
+.workspace .details > .line:first-child {
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+.workspace .details > .line:first-child > button:first-child {
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 620;
+  color: var(--accent);
+  padding: 6px 0;
+}
+.workspace .details > .line:first-child .bookmark {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--soft);
+}
+.atlas-brief .brief-links {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  gap: 4px 18px;
+  padding-bottom: 16px;
+  background: var(--paper);
+}
+/* The pinned actions reach the panel edge, so no text shows beneath them. */
+.atlas-scroll:has(> .atlas-brief) {
+  padding-bottom: 0;
+}
+.brief-tools .next-place {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-inline-start: auto;
+}
+@media (max-height: 760px) {
+  .brief-tools {
+    margin-bottom: 14px;
+  }
+  .atlas-brief h1 {
+    margin: 6px 0 8px;
+  }
+  .atlas-brief .atlas-caption {
+    margin-bottom: 14px;
+  }
+  .atlas-brief section {
+    padding-block: 12px;
+  }
+}
+
+/* 2D pins use the same round marker, selected ring and colour as 3D. */
+.workspace .map-pin {
+  filter: none;
+}
+.workspace .map-pin span {
+  width: 32px;
+  height: 32px;
+  margin: 2px;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 2px 8px #27264242;
+  font: 700 14px var(--sans);
+}
+.workspace .map-pin span:before {
+  display: none;
+}
+.workspace .map-pin:hover span,
+.workspace .map-pin.active span {
+  transform: none;
+  background: #0b4035;
+  outline: 4px solid #b9e6d78c;
+}
+.workspace .map-pin.spread > i,
+.workspace .map-pin.spread > i:after {
+  background: #166251;
+}
+.workspace .legend i {
+  width: 18px;
+  height: 18px;
+  background: #166251;
+  box-shadow:
+    0 0 0 1.5px white,
+    0 0 0 3px #b9e6d7;
+}
+.workspace .city-info .shape-label {
+  color: var(--accent);
+}
+.workspace .explore {
+  background: var(--tint);
+  color: var(--accent);
+}
+
+/* The candidate pagers are drawn left to right in both languages, so their
+   arrows point outward and are not mirrored a second time. */
+[dir='rtl'] .workspace :is(.city-step, .site-glance) svg {
+  transform: none;
+}
+
+/* A pin preview replaces the map button until it is closed. */
+.map.has-glance > .flat-tools {
+  display: none;
+}
+/* The scale sits under the bottom-left controls with clear space. */
+.workspace .map .leaflet-control-scale {
+  margin-bottom: 5px !important;
+}
+/* The traffic panel sits above the key and tools button, not under it. */
+.owner .map:has(> .flat-tools) .flow-panel {
+  bottom: 84px;
+}
+.owner .map:has(> .flat-tools) .flow-panel.expanded {
+  max-height: calc(100% - 180px);
+}
+@media (max-width: 750px) {
+  .owner .map:has(> .flat-tools) .flow-panel {
+    bottom: 136px;
+  }
+  .owner .map:has(> .flat-tools) .flow-panel.expanded {
+    max-height: calc(100% - 210px);
+  }
+}
+@media (max-width: 750px) {
+  /* The map switch sits in the header, so the back row uses the full width
+     and its bookmark lines up with the score below. */
+  .workspace .details > .line:first-child {
+    margin-inline-end: 0;
+  }
+  /* Asking gets its own row; the two views share the next. */
+  .workspace .details .site-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .workspace .details .site-actions .ask-place {
+    grid-column: 1 / -1;
+  }
+  .workspace .details .site-actions .outline {
+    justify-content: center;
+    min-height: 40px;
+  }
+}
+@media (max-width: 750px) {
+  /* Beside the labelled Assistant switch, the tools button is an icon. */
+  .workspace .flat-tools {
+    min-width: 0;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
+  }
+  .flat-tools .flat-label {
+    display: none;
+  }
+}
+/* In Arabic the 3D zoom buttons mirror with the toolbar, so the Assistant
+   button and the place card on the start side never cover them. MapLibre
+   lays its controls out left to right, so the side is set directly. */
+[dir='rtl'] .workspace .city-scene .maplibregl-ctrl-top-right {
+  right: auto;
+  left: 10px;
+}
+[dir='rtl'] .workspace .city-scene .maplibregl-ctrl-top-right .maplibregl-ctrl {
+  float: left;
+  margin: 0;
+}
+/* Card actions are full-width targets, tallest on touch screens. */
+.workspace .city-info :is(.street-action, .ask-place) {
+  min-height: 32px;
+  width: 100%;
+  justify-content: center;
+  border-radius: 9px;
+}
+.workspace .city-info .street-action {
+  margin-top: 4px;
+}
+.workspace .city-info .ask-place {
+  margin-top: 2px;
+  padding-block: 0;
+}
+@media (max-width: 750px) {
+  [dir='rtl'] .workspace .city-scene .maplibregl-ctrl-top-right {
+    left: 2px;
+  }
+  .workspace .city-info :is(.street-action, .ask-place) {
+    min-height: 44px;
+  }
+}
+/* Short screens, such as a phone on its side or a zoomed desktop: the
+   composer keeps to one line beside its buttons and opens to two lines
+   while typing, so the conversation keeps most of the height. */
+@media (max-height: 500px) {
+  .workspace .bottom {
+    padding-block: 6px max(8px, env(safe-area-inset-bottom));
+  }
+  .workspace .composer {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'context context context'
+      'tray tray tray'
+      'attach text send'
+      'agent agent agent';
+    align-items: center;
+    column-gap: 6px;
+    padding: 5px;
+    padding-inline-start: 6px;
+    border-radius: 16px;
+  }
+  .workspace .composer .line {
+    display: contents;
+  }
+  .workspace .composer .ask-context {
+    grid-area: context;
+    margin-bottom: 4px;
+  }
+  .workspace .composer .attachment-tray {
+    grid-area: tray;
+    margin: 1px 1px 5px;
+  }
+  .workspace .composer textarea {
+    grid-area: text;
+    min-height: 0;
+    height: 24px;
+    padding-block: 2px;
+    transition: height 0.15s;
+  }
+  .workspace .composer:focus-within textarea {
+    height: 48px;
+  }
+  .workspace .composer .attach {
+    grid-area: attach;
+  }
+  .workspace .composer .send {
+    grid-area: send;
+    width: 34px;
+    height: 34px;
+  }
+  .workspace .composer .agent {
+    grid-area: agent;
+    justify-self: start;
+    margin: 3px 2px 0;
+  }
+  /* One compact row per file. The disclosure stays in full on one line. */
+  .workspace .attachment-tray > div {
+    max-height: 40px;
+  }
+  .workspace .attachment {
+    padding-block: 2px;
+  }
+  .workspace .attachment img {
+    width: 24px;
+    height: 24px;
+  }
+  .workspace .attachment button {
+    height: 28px;
+    width: 28px;
+  }
+  .workspace .attachment span {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .workspace .attachment small {
+    flex: none;
+    white-space: nowrap;
+  }
+  .workspace .attachment-tray > small {
+    margin-top: 3px;
+    font-size: 10.5px;
+    line-height: 1.3;
+  }
+}
+/* Keyboard focus is always plain to see: a solid ring in the workspace
+   green on map pins, the map itself and the composer. */
+.leaflet-container .leaflet-marker-icon:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+.leaflet-container .map-pin:focus-visible {
+  outline: none;
+}
+.workspace .map-pin:focus-visible span {
+  outline: 3px solid #0b4035;
+  outline-offset: 2px;
+}
+.map .canvas:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+.workspace .composer:has(textarea:focus-visible) {
+  border-color: #2f7a64;
+  box-shadow: 0 0 0 3px #176a4a24;
 }

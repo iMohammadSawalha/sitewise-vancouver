@@ -1,9 +1,15 @@
 import { t } from './i18n'
-export function siteReference(site) {
+import { siteName, twin } from './siteName'
+export function siteReference(site, sites) {
+  const qualifier = twin(site, sites)
   return {
     kind: 'site',
     id: site.id,
-    label: site.address,
+    // Plain text for the agent. The chips rebuild the name from the address
+    // and qualifier in the language shown.
+    label: siteName(site, sites).replace(/[\u2066-\u2069]/g, ''),
+    address: site.address,
+    ...(qualifier && { twin: qualifier }),
     lat: site.lat,
     lon: site.lon,
   }

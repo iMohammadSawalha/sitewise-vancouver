@@ -1,7 +1,7 @@
 .wf-card {
   min-width: 0;
   max-width: 100%;
-  border: 1px solid #dedff0;
+  border: 1px solid #d9e2df;
   background: white;
   border-radius: 14px;
   overflow: hidden;
@@ -20,14 +20,14 @@
 .wf-toggle {
   width: 100%;
   text-align: start;
-  background: #faf9ff;
+  background: #f7faf8;
   padding: 10px 12px;
-  color: #5345cb;
+  color: #2c6554;
   border: 0;
 }
 .wf-toggle:hover,
 .wf-bar button:hover:enabled {
-  background: #efedff;
+  background: #e4f2ee;
 }
 .wf-toggle span,
 .wf-bar b,
@@ -72,8 +72,8 @@
   overflow: auto;
   max-height: 320px;
   overscroll-behavior: contain;
-  background: radial-gradient(#dfe4f1 0.85px, transparent 1px) center/14px 14px
-    #f8faff;
+  background: radial-gradient(#dee6e3 0.85px, transparent 1px) center/14px 14px
+    #f7faf8;
 }
 .wf-scroll svg {
   display: block;
@@ -86,7 +86,7 @@
   outline: none;
 }
 .wf-scroll g:is(:hover, :focus-visible, [aria-pressed='true']) rect {
-  stroke: #5744db;
+  stroke: #266a55;
   stroke-width: 3;
 }
 .wf-info {

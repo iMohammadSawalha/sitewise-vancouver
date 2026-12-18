@@ -48,10 +48,17 @@ export function useLanguage() {
   return useSyncExternalStore(subscribe, language, () => 'en')
 }
 
+// A number and its unit stay on one line: "500 m", "300 m²", "1.2 km".
+const unitGap = /(\d)[ \t](m²|m|km²|km|ha|م²|م|كم²|كم)(?=$|[\s·,.;:)\]–-])/gu
+export const keepUnits = (text) =>
+  typeof text === 'string' ? text.replace(unitGap, '$1\u00a0$2') : text
+
 function fill(text, vars) {
-  if (!vars) return text
-  return text.replace(/\{(\w+)\}/g, (match, key) =>
-    vars[key] === undefined ? match : String(vars[key]),
+  if (!vars) return keepUnits(text)
+  return keepUnits(
+    text.replace(/\{(\w+)\}/g, (match, key) =>
+      vars[key] === undefined ? match : String(vars[key]),
+    ),
   )
 }
 
@@ -79,7 +86,7 @@ export function tp(n, one, other, vars = {}) {
 export const num = (n) =>
   typeof n === 'number' ? n.toLocaleString('en-CA') : n
 
-export const metres = (n) => num(n) + (current === 'ar' ? ' م' : ' m')
+export const metres = (n) => num(n) + (current === 'ar' ? '\u00a0م' : '\u00a0m')
 
 // Keep Latin names, addresses and numbers in their own direction inside
 // Arabic sentences. Used for plain strings such as titles and options.

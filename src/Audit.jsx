@@ -1,3 +1,4 @@
+import { siteName, SiteName } from './siteName'
 import React, { useEffect, useState, useRef, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { X, Workflow, ChevronRight, Download } from 'lucide-react'
@@ -92,19 +93,15 @@ export function SearchAudit({ turn, Card }) {
   ).args
   return (
     <div className="audit-card">
+      {/* One row opens the report, whose tabs hold every count and method. */}
       <button onClick={() => setTab(0)}>
         <Workflow size={17} />
-        {t('View workflow')} · {t(config.business)}
+        <span>
+          {t('View workflow')} · {t(config.business)}
+          <small>{titles().slice(1, 4).join(' · ')}</small>
+        </span>
         <ChevronRight size={16} />
       </button>
-      <Stats a={a} />
-      <div>
-        {[1, 2, 3].map((i) => (
-          <button key={i} onClick={() => setTab(i)}>
-            {titles()[i]}
-          </button>
-        ))}
-      </div>
       {tab != null &&
         createPortal(
           <Report {...{ a, config, tab, setTab, Card }} />,
@@ -176,7 +173,7 @@ function Report({ a, config, tab, setTab, Card }) {
       ? data.rows.filter(
           (r) =>
             (!filter || keyFor(r) === filter) &&
-            [r.address, r.id, r.zone, r.area]
+            [r.address, siteName(r), r.id, r.zone, r.area]
               .join(' ')
               .toLowerCase()
               .includes(query.trim().toLowerCase()),
@@ -355,7 +352,7 @@ function Report({ a, config, tab, setTab, Card }) {
                   >
                     {a.results.map((s, i) => (
                       <option key={s.id} value={i}>
-                        #{i + 1} · {s.address} · {s.id}
+                        #{i + 1} · {siteName(s, a.results)} · {s.id}
                       </option>
                     ))}
                   </select>
@@ -470,7 +467,9 @@ function Decision({ r, c, stage }) {
     <details className="audit-decision">
       <summary>
         <span>
-          <bdi>{r.address}</bdi>
+          <span>
+            <SiteName site={r} />
+          </span>
           <small>
             {r.id} · {r.zone}
           </small>
@@ -773,7 +772,7 @@ function graph(data, model) {
   add(
     'output',
     t('{n} sites shown', { n: a.results.length }),
-    a.results.map((r) => r.address).join(' · ') || '0',
+    a.results.map((r) => siteName(r, a.results)).join(', ') || '0',
     last,
   )
   return { title: t('Workflow diagram') + ' · ' + c.business, nodes }

@@ -1,3 +1,4 @@
+import { siteName } from './siteName'
 import React, { useEffect, useRef, useState } from 'react'
 import { ChevronDown, Store, X } from 'lucide-react'
 import L from 'leaflet'
@@ -58,7 +59,8 @@ function popup(items, results) {
     box.append(title, address)
     for (const d of item.distances) {
       const line = document.createElement('div')
-      line.textContent = distance(d) + ' · ' + iso(results[d.rank - 1].address)
+      line.textContent =
+        distance(d) + ' · ' + siteName(results[d.rank - 1], results)
       box.append(line)
     }
   }

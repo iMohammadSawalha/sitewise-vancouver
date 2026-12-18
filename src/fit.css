@@ -11,16 +11,16 @@
 }
 .fit-controls button {
   padding: 6px 9px;
-  color: #5042b5;
+  color: #2f5d4f;
   font-weight: 600;
   font-size: 12px;
-  border: 1px solid #ddd9fc;
-  background: #fcfbff;
+  border: 1px solid #c9e2db;
+  background: #fafcfb;
   border-radius: 8px;
   text-align: start;
 }
 .fit-controls button:hover {
-  background: #efedff;
+  background: #e4f2ee;
 }
 .fit-assumed {
   display: grid;
@@ -117,4 +117,43 @@
 }
 .site .row .location .fit-rule {
   font-weight: 600;
+}
+/* Saved rows have no rank: the name and its two detail lines stack beside
+   the score, and the bookmark sits at the end of the card. They are not
+   inside a result list, so the row sets its own grid. */
+.saved-site {
+  padding: 0;
+  padding-inline-end: 6px;
+  gap: 0;
+}
+.saved-site .row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 3px;
+  padding: 14px 16px;
+  padding-inline-end: 8px;
+}
+.saved-site .row .location strong {
+  overflow-wrap: break-word;
+}
+.saved-site .row .location strong {
+  grid-column: 1;
+  grid-row: 1;
+}
+.saved-site .row .location small,
+.saved-site .row .location small:first-of-type {
+  grid-column: 1;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  color: var(--muted);
+}
+.saved-site .row .score {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+}
+.saved-site + .saved-site {
+  margin-top: 8px;
 }

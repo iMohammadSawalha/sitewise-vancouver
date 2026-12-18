@@ -134,11 +134,64 @@ export function mapNavigation(map, changed) {
 
 // Keep marker coordinates fixed. Only move their labels, with a leader to
 // the original position whenever the pin would overlap a higher rank.
-export function pinLayout(map, sites) {
+// Map controls drawn over the canvas, in canvas coordinates. Menus that open
+// on demand are left out: they close before anyone reads the pins.
+export function controlRects(canvas) {
+  const host = canvas?.closest('section') ?? canvas?.parentElement
+  if (!host) return []
+  const box = canvas.getBoundingClientRect()
+  return [
+    ...host.querySelectorAll(
+      '.float:not(.dropdown):not(.site-glance):not(.view-history), .map-controls button',
+    ),
+  ]
+    .filter((el) => !el.closest('.leaflet-container, .dropdown'))
+    .map((el) => el.getBoundingClientRect())
+    .filter((r) => r.width && r.height)
+    .map((r) => ({
+      left: r.left - box.left,
+      top: r.top - box.top,
+      right: r.right - box.left,
+      bottom: r.bottom - box.top,
+    }))
+}
+// How far controls reach in from the top and bottom edges, so a fitted
+// shortlist sits in the open part of the map. Each side keeps at least a
+// third of the height free for the pins.
+export function controlInsets(canvas) {
+  const h = canvas?.clientHeight ?? 0
+  let top = 0,
+    bottom = 0
+  for (const r of controlRects(canvas)) {
+    if (r.top + r.bottom < h) top = Math.max(top, r.bottom)
+    else bottom = Math.max(bottom, h - r.top)
+  }
+  const room = h * 0.66
+  if (top + bottom > room) {
+    const scale = room / (top + bottom)
+    top *= scale
+    bottom *= scale
+  }
+  return { top, bottom }
+}
+export function pinLayout(map, sites, blocked = []) {
   const occupied = []
   const size = map.getSize()
+  // A numbered label is about 32 px across; keep its whole disc clear.
+  const free = (x, y) =>
+    blocked.every(
+      (r) =>
+        x < r.left - 18 ||
+        x > r.right + 18 ||
+        y < r.top - 18 ||
+        y > r.bottom + 18,
+    )
   const points = sites.map((s) => map.latLngToContainerPoint([s.lat, s.lon]))
   return points.map((point, i) => {
+    // A pin outside the view keeps its label on its own point. Pulling it
+    // inside would draw a place where it is not.
+    if (point.x < 0 || point.y < 0 || point.x > size.x || point.y > size.y)
+      return { dx: 0, dy: -24, shifted: false }
     const below = points.some(
       (other, j) =>
         j !== i &&
@@ -173,6 +226,16 @@ export function pinLayout(map, sites) {
         return t <= 0 || t >= 1 || Math.hypot(ox - x * t, oy - y * t) > 19
       })
     const [dx, dy] =
+      offsets.find(
+        ([x, y]) =>
+          point.x + x > 20 &&
+          point.x + x < size.x - 20 &&
+          point.y + y > 24 &&
+          point.y + y < size.y - 24 &&
+          free(point.x + x, point.y + y) &&
+          available([x, y]) &&
+          clearLine([x, y]),
+      ) ??
       offsets.find(
         ([x, y]) =>
           point.x + x > 20 &&

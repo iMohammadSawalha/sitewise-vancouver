@@ -2,6 +2,7 @@ import { mapReference, siteReference } from './mapChat'
 import { installLayers, useCityLayers } from './cityLayers'
 import { pinLayout } from './mapNavigation'
 import { useSiteShape } from './siteShape'
+import { siteName, SiteName } from './siteName'
 import React, { useEffect, useRef, useState } from 'react'
 import { Map, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -19,7 +20,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react'
 import { loadLayer } from './Overlays'
-import { nearestStreet, facingStreet, viewTarget } from './streets'
+import { nearestStreet, facingStreet, viewTarget, blockName } from './streets'
 import { StreetCard } from './StreetView'
 import { t, iso, useLanguage } from './i18n.js'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
@@ -154,6 +155,8 @@ export default function City3D({
   openSearch,
   openStreet,
   cameraRef,
+  escapeRef,
+  restore,
   fallback,
 }) {
   const lang = useLanguage()
@@ -162,21 +165,43 @@ export default function City3D({
     api = useRef(null)
   const [ready, setReady] = useState(false)
   const [detail, setDetail] = useState(null),
-    [tilt, setTilt] = useState(54)
+    [tilt, setTilt] = useState(Math.round(origin.pitch ?? 54))
   const chosen = detail?.site ?? detail?.previous?.site
+  // A fallback highlight of rank one frames the list; it is not a selection,
+  // so the chat is not told about it.
   const highlighted = useRef(null)
-  highlighted.current = chosen?.id
+  highlighted.current = detail?.fallback ? undefined : chosen?.id
+  const opened = useRef(false)
+  opened.current = !!detail && !detail.auto && !detail.fallback
   const shape = useSiteShape(chosen)
   const selection = useRef(0)
+  const restoring = useRef(restore)
   const currentIndex = sites.findIndex((s) => s.id === chosen?.id)
+  // The pager continues from the last place someone stepped to, even after
+  // its card was closed.
+  const paged = useRef({ sites, index: -1 })
+  if (paged.current.sites !== sites) paged.current = { sites, index: -1 }
+  if (currentIndex >= 0 && detail && !detail.fallback)
+    paged.current.index = currentIndex
+  const pageFrom = currentIndex >= 0 ? currentIndex : paged.current.index
+  // Owners always open the place summary. Analysts open details from the
+  // card, but once details are open every pin or pager step follows them.
   const currentAction = useRef(null)
-  currentAction.current = data.analyst ? null : onSelect
-  function choose(site, manual = true) {
-    if (site && manual && currentAction.current) currentAction.current(site)
-    if (site && manual) data.askPlace(siteReference(site))
+  currentAction.current =
+    data.analyst && !data.focusId ? null : (site) => onSelect(site)
+  function choose(site, manual = true, fallback = false, stay = false) {
+    // On a phone the side panel covers the map, so an owner's tap previews
+    // the place on the map first instead of leaving it.
+    const preview =
+      manual && !data.analyst && matchMedia('(max-width:750px)').matches
+    if (site && manual) data.askPlace(siteReference(site, sites))
+    if (site && manual && currentAction.current && !preview)
+      currentAction.current(site)
     if (!site) return
     selection.current++
-    setDetail({ site })
+    // Automatic picks only highlight; the card opens when someone asks for it.
+    setDetail({ site, auto: !manual, fallback, preview })
+    if (stay) return
     api.current?.easeTo({
       center: [site.lon, site.lat],
       zoom: 17.2,
@@ -188,6 +213,14 @@ export default function City3D({
     if (!sites.length || !api.current) return
     data.askPlace(null)
     setDetail(null)
+    frameAll()
+  }
+  // The shortlist each camera last framed, so a role switch or a returning
+  // card does not move it again.
+  const framed = useRef(null)
+  function frameAll() {
+    if (!sites.length || !api.current) return
+    framed.current = sites
     const xs = sites.map((s) => s.lon),
       ys = sites.map((s) => s.lat)
     api.current.fitBounds(
@@ -196,7 +229,11 @@ export default function City3D({
         [Math.max(...xs), Math.max(...ys)],
       ],
       {
-        padding: { top: 112, right: 56, left: 56, bottom: 170 },
+        // Keep pins clear of the control rail, which follows the page side.
+        padding:
+          document.dir === 'rtl'
+            ? { top: 112, right: 56, left: 90, bottom: 170 }
+            : { top: 112, right: 90, left: 56, bottom: 170 },
         maxZoom: 17,
         pitch: 18,
         duration: 550,
@@ -206,8 +243,8 @@ export default function City3D({
   const camera = {
     center: [origin.lng, origin.lat],
     zoom: origin.zoom,
-    pitch: 54,
-    bearing: -23,
+    pitch: origin.pitch ?? 54,
+    bearing: origin.bearing ?? -23,
   }
   useEffect(() => {
     let map,
@@ -233,13 +270,18 @@ export default function City3D({
     }
     api.current = map
     const track = () => {
+      // MapLibre can end a camera move while it is being removed.
+      if (!live) return
       const center = map.getCenter()
       cameraRef.current = {
         lat: center.lat,
         lng: center.lng,
         zoom: map.getZoom(),
+        pitch: map.getPitch(),
+        bearing: map.getBearing(),
         bounds: map.getBounds(),
         highlighted: () => highlighted.current,
+        opened: () => opened.current,
         labels: () => {
           if (!map.getLayer('selection-circle')) return []
           const names = new Set()
@@ -354,7 +396,7 @@ export default function City3D({
         const point = nearestStreet(roads.features, e.lngLat)
         data.askPlace(
           point && point.metres < 45
-            ? mapReference(point.block, e.lngLat, 'street')
+            ? mapReference(blockName(point.block), e.lngLat, 'street')
             : null,
         )
         setDetail(point && point.metres < 45 ? { point } : null)
@@ -390,11 +432,14 @@ export default function City3D({
         .addTo(map)
     })
     const spread = () => {
+      const box = node.current
+      // Removing the scene can finish a camera move after React detached it.
+      if (!box || api.current !== map) return
       const layout = pinLayout(
         {
           getSize: () => ({
-            x: node.current.clientWidth,
-            y: node.current.clientHeight,
+            x: box.clientWidth,
+            y: box.clientHeight,
           }),
           latLngToContainerPoint: ([lat, lon]) => map.project([lon, lat]),
         },
@@ -417,6 +462,9 @@ export default function City3D({
     }
   }, [sites])
   useEffect(() => {
+    // Returning from Street View keeps the camera and card it left.
+    const back = restoring.current
+    restoring.current = null
     if (
       !data.analyst &&
       !active &&
@@ -427,17 +475,27 @@ export default function City3D({
       !data.placeData &&
       !data.flowData
     ) {
-      overview()
+      if (!back) overview()
       return
     }
-    if (!street && sites.length)
-      choose(
+    if (!street && sites.length) {
+      const site =
         active ??
-          sites.find((site) => site.id === data.referencedId) ??
-          sites[0],
-        false,
-      )
-    else setDetail(null)
+        sites.find((s) => s.id === data.referencedId) ??
+        sites.find((s) => s.id === back?.siteId)
+      // Analysts see the whole shortlist first, like owners, with the top
+      // place marked. Stepping or picking a pin then moves to one place.
+      if (!site && !back && data.analyst) {
+        if (framed.current !== sites) frameAll()
+        choose(sites[0], false, true, true)
+        return
+      }
+      if (!site) choose(sites[0], false, true, !!back)
+      else choose(site, false, false, !!back)
+      if (!site) return
+      if (back?.open && back.siteId === site.id && site.id !== data.focusId)
+        setDetail({ site, preview: !data.analyst })
+    } else setDetail(null)
   }, [sites, active, street, data.analyst])
   useEffect(() => {
     for (const [el, site] of pins.current)
@@ -489,10 +547,10 @@ export default function City3D({
   )
   function labelPins() {
     for (const [el, site] of pins.current) {
-      el.title = site.address
+      el.title = siteName(site, sites)
       el.setAttribute(
         'aria-label',
-        t('Show {address} in 3D', { address: iso(site.address) }),
+        t('Show {address} in 3D', { address: iso(siteName(site, sites)) }),
       )
     }
   }
@@ -540,6 +598,27 @@ export default function City3D({
     }
   }, [detail])
 
+  // Details already open in the side panel are not repeated in a map card.
+  const card =
+    !detail?.point &&
+    (detail || street) &&
+    !detail?.auto &&
+    !detail?.fallback &&
+    !(detail?.site && detail.site.id === data.focusId) &&
+    (data.analyst || detail?.preview || (detail && !detail.site))
+  if (escapeRef)
+    escapeRef.current = () => {
+      if (detail?.point) {
+        setDetail(detail.previous || null)
+        return true
+      }
+      if (card && detail) {
+        data.askPlace(null)
+        setDetail(null)
+        return true
+      }
+      return false
+    }
   return (
     <section className="city-scene" aria-label={t('3D Vancouver')}>
       <div
@@ -564,9 +643,19 @@ export default function City3D({
         >
           <Layers size={17} />
         </button>
+        {/* The rail mirrors the 2D one: switch view, then Street View. */}
+        <button
+          className="scene-switch"
+          onClick={close}
+          aria-label={t('Show 2D map')}
+          title={t('Show 2D map')}
+        >
+          2D
+        </button>
         <button
           onClick={() => openStreet(chosen)}
           aria-label={t('Select a street for Street View')}
+          title={t('Select a street for Street View')}
         >
           360°
         </button>
@@ -651,8 +740,7 @@ export default function City3D({
           panorama={!!detail.previous}
           close={() => setDetail(detail.previous || null)}
         />
-      ) : (!detail && !street) ||
-        (!data.analyst && (!detail || detail.site)) ? null : (
+      ) : !card ? null : (
         <div className="city-info float" aria-live="polite">
           {detail && (
             <button
@@ -684,7 +772,7 @@ export default function City3D({
             ) : detail?.site ? (
               <>
                 <strong>
-                  <bdi>{detail.site.address}</bdi>
+                  <SiteName site={detail.site} sites={sites} />
                 </strong>
                 <div>
                   <bdi>{detail.site.area}</bdi> ·{' '}
@@ -707,7 +795,7 @@ export default function City3D({
                   className="street-action"
                   onClick={() => onSelect(detail.site)}
                 >
-                  {t('Site details')}
+                  {data.analyst ? t('Site details') : t('Place summary')}
                 </button>
               </>
             ) : (
@@ -715,7 +803,7 @@ export default function City3D({
                 <strong>
                   <MapPin size={14} />
                   {street?.block ? (
-                    <bdi>{t(street.block)}</bdi>
+                    <bdi>{blockName(t(street.block))}</bdi>
                   ) : (
                     t('Vancouver · 3D buildings')
                   )}
@@ -737,7 +825,9 @@ export default function City3D({
               className="ask-place"
               onClick={() =>
                 data.askPlace(
-                  detail.site ? siteReference(detail.site) : detail.reference,
+                  detail.site
+                    ? siteReference(detail.site, sites)
+                    : detail.reference,
                   true,
                 )
               }
@@ -755,7 +845,7 @@ export default function City3D({
                 ? t('Finding viewpoint…')
                 : b
                   ? t('View building in 360°')
-                  : t('View candidate in 360°')}
+                  : t('View site in 360°')}
             </button>
           )}
         </div>
@@ -765,9 +855,7 @@ export default function City3D({
           <button
             aria-label={t('Previous candidate')}
             onClick={() =>
-              choose(
-                sites[currentIndex <= 0 ? sites.length - 1 : currentIndex - 1],
-              )
+              choose(sites[pageFrom <= 0 ? sites.length - 1 : pageFrom - 1])
             }
           >
             <ChevronLeft size={18} />
@@ -777,7 +865,7 @@ export default function City3D({
           </b>
           <button
             aria-label={t('Next candidate')}
-            onClick={() => choose(sites[(currentIndex + 1) % sites.length])}
+            onClick={() => choose(sites[(pageFrom + 1) % sites.length])}
           >
             <ChevronRight size={18} />
           </button>

@@ -1,3 +1,4 @@
+import { siteName } from './siteName'
 import { layers, changeView, maxPlaceQueries } from '../shared/map.js'
 import { formatRadius } from './units.js'
 import {
@@ -236,7 +237,9 @@ export function answerActions(turn) {
         type: 'compare',
         title: tp(rows.length, 'Compare {n} site', 'Compare {n} sites'),
         rows,
-        detail: rows.map((s) => iso(s.address)).join(' · '),
+        detail: rows
+          .map((s) => siteName(s, sites))
+          .join(isArabic() ? '، ' : ', '),
       })
   }
   const nearby = trace.findLast((t) => t.name === 'nearby_features')
@@ -246,7 +249,7 @@ export function answerActions(turn) {
       type: 'nearby',
       site,
       title: t('Explore surroundings'),
-      detail: iso(site.address),
+      detail: siteName(site, sites),
     })
   const inspected = trace.findLast((t) => t.name === 'inspect_site')
   const candidate = sites.find((s) => s.id === inspected?.args.id)
@@ -255,7 +258,7 @@ export function answerActions(turn) {
       type: 'site',
       site: candidate,
       title: t('Inspect site #{n}', { n: sites.indexOf(candidate) + 1 }),
-      detail: iso(candidate.address),
+      detail: siteName(candidate, sites),
     })
   if (!actions.length && !trace.some((t) => t.name === 'rank_sites')) {
     if (trace.some((t) => t.name === 'zoning_rules'))

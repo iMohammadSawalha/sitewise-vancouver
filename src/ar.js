@@ -209,6 +209,7 @@ export const ar = {
   Language: 'اللغة',
   Assistant: 'المساعد',
   Map: 'الخريطة',
+  'Map tools': 'أدوات الخريطة',
   'Sitewise could not load the map data. Please reload in a moment.':
     'تعذّر على Sitewise تحميل بيانات الخريطة. أعد تحميل الصفحة بعد قليل.',
 
@@ -371,8 +372,20 @@ export const ar = {
     'أعداد السكان تقديرية ضمن {radius}.',
   'Includes surveyed storefronts and potential redevelopment parcels. Verify availability and permitted use.':
     'تشمل المحلات التي شملها المسح وقطع أرض قابلة لإعادة التطوير. تأكد من التوفر والاستخدام المسموح.',
-  'Vacant in the spring 2026 survey. Confirm availability and approved use.':
-    'كانت شاغرة في مسح ربيع 2026. تأكد من التوفر والاستخدام المعتمد.',
+  'Place summary': 'ملخص المكان',
+  'North parcel': 'القطعة الشمالية',
+  'South parcel': 'القطعة الجنوبية',
+  'East parcel': 'القطعة الشرقية',
+  'West parcel': 'القطعة الغربية',
+  'North unit': 'الوحدة الشمالية',
+  'South unit': 'الوحدة الجنوبية',
+  'East unit': 'الوحدة الشرقية',
+  'West unit': 'الوحدة الغربية',
+  'Parcel {id}': 'القطعة {id}',
+  'Storefront ref. {id}': 'مرجع المحل {id}',
+  'Unit {id}': 'الوحدة {id}',
+  'Confirm availability and approved use.':
+    'تأكد من التوفر والاستخدام المعتمد.',
   'Redevelopment scenarios only. Check acquisition, occupancy and setbacks.':
     'سيناريوهات إعادة تطوير فقط. راجع إمكانية الشراء والإشغال والارتدادات.',
   'Enter access code': 'أدخل رمز الدخول',
@@ -720,7 +733,7 @@ export const ar = {
   'All results': 'كل النتائج',
   Construction: 'بناء',
   'View on map': 'اعرض على الخريطة',
-  'View site in 360°': 'اعرض الموقع بزاوية 360°',
+  'View site in 360°': 'الموقع بزاوية 360°',
   Overview: 'نظرة عامة',
   Nearby: 'ما حوله',
   Zoning: 'تقسيم المناطق',
@@ -1101,6 +1114,7 @@ export const ar = {
   'Turn left 15 degrees': 'استدر يسارًا 15 درجة',
   'Turn left 15°': 'استدر يسارًا 15°',
   'Reverse direction': 'اعكس الاتجاه',
+  'Camera direction': 'اتجاه الكاميرا',
   'Turn right 15 degrees': 'استدر يمينًا 15 درجة',
   'Turn right 15°': 'استدر يمينًا 15°',
   'Drag to look around or tap the map to aim. The map shows the estimated starting view only.':
@@ -1144,6 +1158,7 @@ export const ar = {
   'Show {address} in 3D': 'اعرض {address} بالأبعاد الثلاثية',
   '3D Vancouver': 'فانكوفر ثلاثية الأبعاد',
   'Back to 2D': 'ارجع إلى 2D',
+  'Show 2D map': 'عرض الخريطة 2D',
   'Rotate left': 'تدوير لليسار',
   'Rotate right': 'تدوير لليمين',
   Tilt: 'الميل',

@@ -1,3 +1,4 @@
+import { siteName } from './siteName'
 import React, { useState, useEffect, useRef } from 'react'
 import {
   ExternalLink,
@@ -23,6 +24,7 @@ import {
   streetURL,
   facingStreet,
   viewTarget,
+  blockName,
 } from './streets'
 
 export function StreetCard({
@@ -55,6 +57,7 @@ export function StreetCard({
       revision: camera.revision + 1,
     })
   const view = { ...point, heading, fov: camera.fov }
+  const block = blockName(t(point.block))
   const face =
     target?.kind === 'building'
       ? t('Recenter on building')
@@ -107,13 +110,13 @@ export function StreetCard({
     >
       <div className="line inspection-head">
         <div className="street-title" aria-live="polite">
-          <b title={target?.label || t(point.block)}>
-            <bdi>{target?.label || t(point.block)}</bdi>
+          <b title={target?.label || block}>
+            <bdi>{target?.label || block}</bdi>
           </b>
           <small>
             {target ? (
               <>
-                <bdi>{t(point.block)}</bdi>
+                <bdi>{block}</bdi>
                 {' · ' +
                   (embed
                     ? t('{n} m', { n: Math.round(point.metres) })
@@ -122,7 +125,12 @@ export function StreetCard({
             ) : (
               t(point.roadClass || 'Public street')
             )}
-            {!embed && ' · ' + heading + '°'}
+            {!embed && (
+              <>
+                {' · '}
+                <bdi dir="ltr">{heading + '°'}</bdi>
+              </>
+            )}
           </small>
         </div>
         {embed && sites.length > 1 && (
@@ -191,22 +199,55 @@ export function StreetCard({
           />
         </div>
       )}
-      <div className="camera-modes">
-        {(target || embed) && (
-          <button className="recenter" onClick={() => aim(point.heading, 85)}>
-            <LocateFixed size={15} />
-            {face}
+      <div className="camera" role="group" aria-label={t('Camera direction')}>
+        <div className="camera-modes">
+          {(target || embed) && (
+            <button className="recenter" onClick={() => aim(point.heading, 85)}>
+              <LocateFixed size={15} aria-hidden="true" />
+              {face}
+            </button>
+          )}
+          <button onClick={() => aim(point.roadHeading ?? point.heading, 85)}>
+            {t('Along street')}
           </button>
-        )}
-        <button onClick={() => aim(point.roadHeading ?? point.heading, 85)}>
-          {t('Along street')}
-        </button>
-        <button
-          aria-pressed={camera.fov === 100}
-          onClick={() => aim(heading, camera.fov === 100 ? 85 : 100)}
-        >
-          {t('Wide view')}
-        </button>
+          <button
+            aria-pressed={camera.fov === 100}
+            onClick={() => aim(heading, camera.fov === 100 ? 85 : 100)}
+          >
+            {t('Wide view')}
+          </button>
+        </div>
+        {/* Turning keeps its physical left and right in Arabic too. */}
+        <div className="camera-turn" dir="ltr">
+          {embed && (
+            <button
+              aria-label={t('Turn left 15 degrees')}
+              title={t('Turn left 15°')}
+              onClick={() => aim(heading - 15)}
+            >
+              <ChevronLeft size={16} aria-hidden="true" />
+              <span>15°</span>
+            </button>
+          )}
+          <button
+            className="reverse"
+            aria-label={t('Reverse direction')}
+            onClick={() => aim(heading + 180)}
+          >
+            <RotateCw size={15} aria-hidden="true" />
+            <span dir="auto">{t('Reverse direction')}</span>
+          </button>
+          {embed && (
+            <button
+              aria-label={t('Turn right 15 degrees')}
+              title={t('Turn right 15°')}
+              onClick={() => aim(heading + 15)}
+            >
+              <span>15°</span>
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
       <div className="street-actions">
         {embedKey && !embed ? (
@@ -225,36 +266,12 @@ export function StreetCard({
         )}
         {show3D && (
           <button
+            className="show-3d"
             title={t('Show this block in 3D')}
             aria-label={t('Show this block in 3D')}
             onClick={() => show3D(point)}
           >
             3D
-          </button>
-        )}
-        {embed && (
-          <button
-            aria-label={t('Turn left 15 degrees')}
-            title={t('Turn left 15°')}
-            onClick={() => aim(heading - 15)}
-          >
-            <ChevronLeft size={18} />
-          </button>
-        )}
-        <button
-          title={t('Reverse direction')}
-          aria-label={t('Reverse direction')}
-          onClick={() => aim(heading + 180)}
-        >
-          <RotateCw size={17} />
-        </button>
-        {embed && (
-          <button
-            aria-label={t('Turn right 15 degrees')}
-            title={t('Turn right 15°')}
-            onClick={() => aim(heading + 15)}
-          >
-            <ChevronRight size={18} />
           </button>
         )}
       </div>
@@ -447,7 +464,7 @@ export default function StreetView({
                 </option>
                 {sites.map((s, i) => (
                   <option key={s.id} value={i}>
-                    {'#' + (i + 1) + ' · ' + iso(s.address)}
+                    {'#' + (i + 1) + ' · ' + iso(siteName(s, sites))}
                   </option>
                 ))}
               </select>
@@ -464,7 +481,7 @@ export default function StreetView({
                 }}
               >
                 <MapPin size={14} />
-                <bdi>{f.properties.hblock}</bdi>
+                <bdi>{blockName(f.properties.hblock)}</bdi>
               </button>
             ))
           ) : (

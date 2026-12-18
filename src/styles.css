@@ -20,10 +20,11 @@
   background: #fff;
   font-size: 14px;
   font-synthesis: none;
-  --accent: #5744e8;
+  /* Dialogs opened outside the workspace use its field-guide green too. */
+  --accent: #12604f;
   --border: #e4e6ed;
   --muted: #6b7285;
-  --tint: #efedff;
+  --tint: #e6f2eb;
   --pad: 24px;
   --shadow: 0 2px 5px #20233a0c, 0 5px 18px #20233a0e;
   /* Width of the phone map switch. Headers beneath it keep this space free. */
@@ -312,8 +313,8 @@ aside {
   color: #323747;
 }
 .outline:hover {
-  background: #f9f9ff;
-  border-color: #c4bfed;
+  background: #f7faf8;
+  border-color: #93d0be;
 }
 .selector,
 .layer-wrap,
@@ -338,8 +339,8 @@ aside {
   max-width: 85%;
   margin-left: auto;
   text-align: right;
-  background: #efedff;
-  color: #302953;
+  background: #e4f2ee;
+  color: #1f332d;
   font-size: 14.5px;
   line-height: 1.5;
   border-radius: 16px 16px 4px 16px;
@@ -411,8 +412,8 @@ aside {
 }
 .site:hover,
 .site:focus-within {
-  border-color: #bdb5fb;
-  background: #fcfbff;
+  border-color: #41d4a8;
+  background: #fafcfb;
   box-shadow: 0 3px 10px #443ea00b;
 }
 .row {
@@ -427,8 +428,8 @@ aside {
 .rank {
   display: grid;
   place-items: center;
-  background: #eeecff;
-  color: #5340db;
+  background: #e2f1ed;
+  color: #246753;
   border-radius: 50%;
   font-weight: 730;
   font-size: 14px;
@@ -508,8 +509,8 @@ aside {
 }
 .composer:focus-within,
 .search:focus-within {
-  box-shadow: 0 0 0 3px #edeaff;
-  border-color: #a196fb;
+  box-shadow: 0 0 0 3px #e0f0eb;
+  border-color: #27b78c;
 }
 .composer textarea {
   resize: none;
@@ -549,7 +550,7 @@ aside {
 }
 .send:hover:not(:disabled),
 .primary:hover:not(:disabled) {
-  background: #4232c6;
+  background: #0d4a3d;
   color: white;
 }
 [role='alert'] {
@@ -561,7 +562,7 @@ aside {
 }
 .lab-bar {
   padding: 11px 12px;
-  background: #f4f3ff;
+  background: #f1f6f3;
   border-radius: 10px;
   margin-bottom: 16px;
 }
@@ -666,7 +667,7 @@ aside {
   overflow-wrap: anywhere;
 }
 .layers .scope-options {
-  background: #f6f5ff;
+  background: #f3f7f5;
   border-radius: 10px;
   margin: 6px 0;
 }
@@ -1072,7 +1073,7 @@ dialog::backdrop {
 .metrics svg {
   position: absolute;
   inset-inline-end: 12px;
-  color: #7462d5;
+  color: #36806a;
 }
 .metrics b {
   display: block;
@@ -1092,17 +1093,17 @@ dialog::backdrop {
 .factor i {
   display: block;
   height: 100%;
-  background: #7364ec;
+  background: #28876a;
   border-radius: inherit;
 }
 .rule-box {
-  background: #f6f5ff;
-  border: 1px solid #e9e7ff;
+  background: #f3f7f5;
+  border: 1px solid #dbeee8;
   padding: 14px;
   border-radius: 12px;
 }
 .rule-box b {
-  color: #4638ae;
+  color: #275446;
 }
 .link {
   display: inline-flex;
@@ -1130,7 +1131,7 @@ pre {
   background: #f5f6fa;
   border-radius: 8px;
   padding: 5px 9px;
-  color: #4539a6;
+  color: #285246;
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -1145,7 +1146,7 @@ details {
 }
 summary {
   font-weight: 600;
-  color: #4434ae;
+  color: #255144;
   cursor: pointer;
 }
 details p {
@@ -1340,7 +1341,7 @@ th {
     min-width: var(--switch-w);
     height: 34px;
     white-space: nowrap;
-    background: #211f3a;
+    background: #182521;
     border-radius: 18px;
     color: white;
     padding: 0 14px;
@@ -1459,10 +1460,10 @@ th {
 }
 .explore {
   width: 100%;
-  background: #f3f1ff;
+  background: #eaf5f2;
   padding: 13px;
   text-align: start;
-  color: #4937d4;
+  color: #235e4c;
   border-radius: 12px;
   justify-content: flex-start;
   gap: 11px;
@@ -1640,8 +1641,8 @@ th {
   font-size: 14px;
 }
 .welcome button:hover {
-  border-color: #c3baf9;
-  background: #faf9ff;
+  border-color: #5fd6b2;
+  background: #f7faf8;
 }
 .welcome button svg:first-child {
   color: var(--accent);
@@ -1675,9 +1676,12 @@ th {
   display: flex;
   margin-left: auto;
 }
-.turn .answer p,
 .turn .activity .summary-preview {
   text-align: right;
+}
+/* Replies read from the start edge: left in English, right in Arabic. */
+.turn .answer p {
+  text-align: start;
 }
 .turn .answer p {
   white-space: pre-line;
@@ -1723,9 +1727,9 @@ th {
   display: grid;
   gap: 12px;
   padding: 14px;
-  border: 1px solid #dedafb;
+  border: 1px solid #cce2dc;
   border-radius: 14px;
-  background: #f8f7ff;
+  background: #f5f9f7;
 }
 .radii {
   display: flex;
@@ -1845,7 +1849,7 @@ th {
 }
 .activity.live > button span {
   color: var(--accent);
-  background: linear-gradient(105deg, #4e3fd4 20%, #9e8bff 43%, #4e3fd4 65%);
+  background: linear-gradient(105deg, #266351 20%, #1fb084 43%, #266351 65%);
   background-size: 250% 100%;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -1856,7 +1860,7 @@ th {
 .activity-list {
   padding-block: 2px 3px;
   padding-inline: 11px 0;
-  border-inline-start: 1px solid #dcd8fb;
+  border-inline-start: 1px solid #c9e1da;
   margin-block: 5px 12px;
   margin-inline: 3px 0;
   animation: chat-in 0.2s ease both;
@@ -1934,7 +1938,7 @@ th {
   min-height: 31px;
 }
 .view-sites {
-  background: #efedff;
+  background: #e4f2ee;
   color: var(--accent);
   border-radius: 9px;
   padding: 6px 9px;
@@ -1944,25 +1948,34 @@ th {
   font-weight: 500;
 }
 .view-sites:hover:not(:disabled) {
-  background: #e4dfff;
+  background: #cfe8e1;
+}
+/* The featured place keeps its whole name: the street number and any
+   shared-address qualifier wrap onto a second line rather than being cut. */
+.turn-actions {
+  flex-wrap: wrap;
+  row-gap: 6px;
 }
 .top-site {
-  min-width: 0;
+  flex: 0 1 auto;
+  min-width: min(100%, 12em);
+  justify-content: flex-start;
+  text-align: start;
   color: #575e75;
 }
-.top-site span {
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
+.top-site > span {
+  min-width: 0;
+  overflow-wrap: break-word;
+  line-height: 1.4;
 }
 .past-view {
   display: flex;
   gap: 6px;
   align-items: center;
   padding: 9px var(--pad);
-  color: #55489a;
+  color: #365b50;
   font-size: 12px;
-  background: #f5f4ff;
+  background: #f2f7f4;
 }
 .past-view button {
   color: var(--accent);
@@ -1986,7 +1999,7 @@ th {
   content: '';
   position: absolute;
   inset: -4px;
-  border: 1.5px solid #d7d2ff;
+  border: 1.5px solid #bbded4;
   border-radius: 14px;
   animation: agent-pulse 1.5s ease-in-out infinite;
 }
@@ -2237,7 +2250,7 @@ th {
   gap: 7px;
 }
 .map-overlays button:hover {
-  background: #faf9ff;
+  background: #f7faf8;
 }
 .map-overlays i {
   height: 9px;
@@ -2340,7 +2353,7 @@ th {
   margin: 6px 0;
 }
 .place-body button:hover {
-  background: #f3f5fb;
+  background: #eff5f2;
   border-radius: 8px;
 }
 .place-hits {
@@ -2465,9 +2478,9 @@ th {
 
 /* The action belongs to the answer. Shortlist links stay available underneath. */
 .answer-action {
-  --ink: #5142c6;
-  --wash: #f7f6ff;
-  --edge: #e1defb;
+  --ink: #2c6151;
+  --wash: #f4f8f6;
+  --edge: #d2e5df;
   width: 100%;
   margin-top: 10px;
   padding: 10px 12px;
@@ -3131,10 +3144,10 @@ th {
 }
 .city-bar button:first-child {
   background: var(--tint);
-  color: #4731cd;
+  color: #235949;
 }
 .city-bar button:hover {
-  background: #f0eefc;
+  background: #e9f1ef;
 }
 .city-bar label {
   display: flex;
@@ -3271,7 +3284,7 @@ th {
 .aim-tools button:hover,
 .camera-modes button:hover {
   background: var(--tint);
-  color: #4937d4;
+  color: #235e4c;
 }
 .street-title {
   min-width: 0;
@@ -3391,13 +3404,18 @@ th {
     gap: 5px;
   }
 }
-@container (max-width:295px) {
-  .camera-modes {
-    flex-wrap: wrap;
-  }
+/* A narrow card keeps the three camera presets in one row. Longer labels,
+   such as the Arabic ones, wrap inside their buttons. */
+@container (max-width:330px) {
   .camera-modes button {
     font-size: 11px;
+    white-space: normal;
+    line-height: 1.2;
+    text-align: center;
+    padding: 6px 4px;
   }
+}
+@container (max-width:295px) {
   .street-actions .open-maps {
     font-size: 11px;
     gap: 2px;
@@ -3454,15 +3472,52 @@ th {
   font-weight: 650;
   padding: 0 10px;
 }
+/* One filled action per card. Camera presets and turns share the quiet
+   style and wrap into two rows on a narrow card. */
+.camera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.camera-modes {
+  flex: 3 1 270px;
+  min-width: 0;
+}
+.camera-turn {
+  flex: 1 1 200px;
+  display: flex;
+  gap: 4px;
+}
 .camera-modes .recenter {
   flex: 1.25;
-  background: var(--accent);
-  color: white;
   gap: 6px;
 }
-.camera-modes .recenter:hover:not(:disabled) {
-  color: white;
-  background: #432ece;
+.camera-modes button,
+.camera-turn button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+}
+.camera-turn button {
+  flex: 0 0 auto;
+  gap: 3px;
+  background: #f3f4f8;
+  border: 0;
+  border-radius: 8px;
+  color: #47516a;
+  padding: 6px 9px;
+  font: 600 12px var(--sans);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.camera-turn .reverse {
+  flex: 1 1 auto;
+  gap: 6px;
+}
+.camera-turn button:hover {
+  background: var(--tint);
+  color: #235e4c;
 }
 .street-card.expanded:modal {
   position: fixed;
@@ -3499,9 +3554,12 @@ th {
 .street-card:modal .camera-modes {
   gap: 8px;
 }
-.street-card:modal .camera-modes button {
+.street-card:modal :is(.camera-modes, .camera-turn) button {
   min-height: 40px;
   font-size: 14px;
+}
+.street-card:modal .camera {
+  gap: 8px;
 }
 .street-card:modal .street-actions {
   margin: 0;
@@ -3541,7 +3599,7 @@ th {
   .street-card:modal .street-title b {
     font-size: 15px;
   }
-  .street-card:modal .camera-modes button {
+  .street-card:modal :is(.camera-modes, .camera-turn) button {
     font-size: 12px;
   }
   .street-card:modal .camera-modes {
@@ -3573,12 +3631,6 @@ th {
   }
 }
 @container (max-width:330px) {
-  .camera-modes {
-    flex-wrap: wrap;
-  }
-  .camera-modes .recenter {
-    flex-basis: 100%;
-  }
   .street-card .street-title small {
     font-size: 11px;
   }
@@ -3641,7 +3693,7 @@ html[lang='ar'] .note {
   ) {
   transform: scaleX(-1);
 }
-[dir='rtl'] .street-actions :is(.lucide-chevron-left, .lucide-chevron-right) {
+[dir='rtl'] .camera-turn :is(.lucide-chevron-left, .lucide-chevron-right) {
   transform: none;
 }
 /* Leaflet and MapLibre measure from the left edge. Keep their canvases LTR
@@ -3939,7 +3991,7 @@ main:has(.map-wide) > aside {
 }
 .map-tools button:active:enabled,
 .view-history button:active:enabled {
-  background: #ded9ff;
+  background: #c6e4db;
 }
 .view-history button:disabled,
 .map-tools button:disabled {
@@ -4207,7 +4259,7 @@ main:has(.map-wide) > aside {
 }
 .site-glance .glance-open:hover:enabled {
   color: white;
-  background: #4532ce;
+  background: #245949;
 }
 .map.has-glance :is(.map-overlays, .flow-panel, .legend, .context-key) {
   visibility: hidden;
@@ -4276,7 +4328,7 @@ main:has(.map-wide) > aside {
   border: 1px solid var(--border);
   border-radius: 11px;
   padding: 5px 2px 5px 8px;
-  background: #fafaff;
+  background: #f8faf9;
   max-width: 100%;
   color: var(--accent);
 }
@@ -4307,14 +4359,14 @@ main:has(.map-wide) > aside {
 }
 .attachment bdi {
   max-width: 100%;
-  color: #242643;
+  color: #1c2c27;
 }
 .sent-file {
   display: flex;
   align-items: center;
   gap: 5px;
   margin-bottom: 5px;
-  color: #5141ae;
+  color: #2f5b4e;
 }
 .sent-file bdi {
   max-width: 100%;
@@ -4345,7 +4397,7 @@ main:has(.map-wide) > aside {
 }
 .city-actions button:hover,
 .city-step button:hover {
-  background: #f0edff;
+  background: #e4f2ee;
 }
 .city-step {
   top: 74px;
@@ -4430,8 +4482,8 @@ main:has(.map-wide) > aside {
   max-width: 390px;
 }
 .map.in-city .city-actions button[aria-expanded='true'] {
-  background: #e7e2ff;
-  color: #5031d4;
+  background: #d4eae4;
+  color: #225d4b;
 }
 .map.in-city .map-overlays {
   z-index: 6;
@@ -4558,11 +4610,11 @@ main:has(.map-wide) > aside {
   font-size: 12px;
 }
 .site.current-place {
-  border-color: #8c7af3;
-  background: #f7f5ff;
+  border-color: #299d7a;
+  background: #f3f8f5;
 }
 .ask-context {
-  background: #f1efff;
+  background: #e7f3f0;
   border-radius: 9px;
   max-width: 100%;
   padding: 4px 6px 4px 10px;
@@ -4602,8 +4654,8 @@ main:has(.map-wide) > aside {
   justify-content: center;
   width: 100%;
   border-radius: 8px;
-  background: #f0edff;
-  color: #5134cb;
+  background: #e4f2ee;
+  color: #265c4c;
 }
 .site-actions {
   flex-wrap: wrap;
@@ -4613,4 +4665,183 @@ main:has(.map-wide) > aside {
 }
 .asked-place {
   max-width: 100%;
+}
+/* An address and its shared-address qualifier wrap as two units. Each
+   still wraps inside itself when it alone is wider than the line. */
+:is(.site-address, .site-twin) {
+  display: inline-block;
+}
+/* A qualifier that no longer fits beside its address takes its own line
+   without a leading separator. */
+.site-twin.wrapped {
+  display: block;
+}
+.site-twin.wrapped .site-sep {
+  display: none;
+}
+/* Reply structure: short headings, lists and paragraphs, each in the
+   direction of its own text. */
+.reply > * + * {
+  margin-top: 9px;
+}
+.reply > h4:not(:first-child) {
+  margin-top: 16px;
+}
+.reply h4 {
+  font-weight: 700;
+  color: inherit;
+}
+.reply :is(ul, ol) {
+  margin: 0;
+  padding-inline-start: 22px;
+}
+.reply li + li {
+  margin-top: 5px;
+}
+.reply li::marker {
+  color: var(--muted);
+}
+.turn .answer .reply :is(li, h4) {
+  font-size: 14.5px;
+  line-height: 1.56;
+  color: #373c4c;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.reply p {
+  white-space: pre-line;
+}
+.reply-compact {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  text-align: start;
+}
+/* Wide tables keep the place column in view and shade the edge that has
+   more columns to scroll to. */
+.table-wrap {
+  background:
+    linear-gradient(to right, white 40%, #fff0) left / 36px 100% no-repeat local,
+    linear-gradient(to left, white 40%, #fff0) right / 36px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, #19342c2e, #19342c00) left / 12px
+      100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, #19342c2e, #19342c00) right /
+      12px 100% no-repeat scroll;
+  overscroll-behavior-x: contain;
+}
+.table-wrap :is(td, th):first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: white;
+  box-shadow: inset -1px 0 var(--border);
+}
+[dir='rtl'] .table-wrap :is(td, th):first-child {
+  box-shadow: inset 1px 0 var(--border);
+}
+.table-wrap td:first-child {
+  white-space: normal;
+  min-width: 140px;
+  max-width: 42vw;
+}
+/* The place button flows as text, not as a flex row, so the address and
+   its qualifier wrap inside the pinned cell instead of spilling over the
+   figures beside it. */
+.table-wrap td:first-child button {
+  display: block;
+  width: 100%;
+  text-align: start;
+  line-height: 1.4;
+}
+.table-wrap td:first-child .site-address {
+  display: inline;
+}
+/* The qualifier takes its own line and stays whole. */
+.table-wrap td:first-child .site-twin {
+  display: block;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--muted);
+}
+.table-wrap td:first-child .site-sep {
+  display: none;
+}
+/* A place heading takes focus when the place opens from the keyboard. */
+h1[tabindex='-1']:focus {
+  outline: none;
+}
+h1[tabindex='-1']:focus-visible {
+  outline: none;
+  border-radius: 6px;
+  background: #e7f3f0;
+  box-shadow:
+    0 0 0 4px #e7f3f0,
+    0 6px 0 0 var(--accent);
+}
+/* The place summary key: the selected pin and, when known, its outline. */
+.legend .shape-key {
+  width: 17px;
+  height: 12px;
+  border-radius: 3px;
+  border: 2px solid #5b47e9;
+  background: #5b47e924;
+}
+
+/* Short bold names in Arabic replies, such as "1130 Mainland St", stay on
+   one line. */
+.keep-line {
+  white-space: nowrap;
+}
+/* Touch screens get a 44 px tap area around compact close, clear and step
+   buttons without changing how they look. */
+@media (pointer: coarse) {
+  /* Zero specificity: a control that is already positioned keeps it. */
+  :where(
+    button:has(
+      > svg:is(.lucide-x, .lucide-chevron-left, .lucide-chevron-right)
+    ),
+    .camera-turn button,
+    .street-actions .show-3d,
+    .brief-tools button,
+    .brief-links button
+  ) {
+    position: relative;
+  }
+  button:has(
+      > svg:is(.lucide-x, .lucide-chevron-left, .lucide-chevron-right)
+    )::after,
+  .camera-turn button::after,
+  .street-actions .show-3d::after,
+  .brief-tools button::after,
+  .brief-links button::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+/* Small phones: one attachment per row and no size, so names stay legible. */
+@media (max-width: 360px) {
+  .attachment-tray > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .attachment small {
+    display: none;
+  }
+}
+
+/* 3D sits beside the single filled action as a quiet button of the same
+   height. */
+.street-actions button.show-3d {
+  align-self: stretch;
+  height: auto;
+  min-width: 46px;
+  border-radius: 8px;
+  background: #f3f4f8;
+  color: #47516a;
+  font: 650 12px var(--sans);
 }

@@ -1,3 +1,4 @@
+import { SiteName } from './siteName'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -254,7 +255,7 @@ export function TrafficComparison({ sites }) {
               <tr key={s.id}>
                 <td>
                   <b>
-                    <bdi>{s.address}</bdi>
+                    <SiteName site={s} sites={sites} />
                   </b>
                   <small>
                     {s.flow ? (

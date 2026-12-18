@@ -68,7 +68,7 @@ test('English stays the default and switching translates at render time', () => 
   assert.equal(language(), 'en')
   assert.equal(t('Settings'), 'Settings')
   assert.equal(tp(3, '{n} site', '{n} sites'), '3 sites')
-  assert.equal(metres(1200), '1,200 m')
+  assert.equal(metres(1200), '1,200\u00a0m')
   assert.equal(iso('1130 Mainland St'), '1130 Mainland St')
   setLanguage('ar')
   try {
@@ -76,7 +76,7 @@ test('English stays the default and switching translates at render time', () => 
     assert.equal(t('Settings'), 'الإعدادات')
     // Unknown values such as addresses or user input are never translated.
     assert.equal(t('1130 Mainland St'), '1130 Mainland St')
-    assert.equal(metres(1200), '1,200 م')
+    assert.equal(metres(1200), '1,200\u00a0م')
     assert.equal(iso('1130 Mainland St'), '⁨1130 Mainland St⁩')
     assert.equal(kindLabel('cafe'), kinds.cafe)
     assert.equal(kindFromLabel(kinds.cafe), 'cafe')

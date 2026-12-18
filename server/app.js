@@ -368,6 +368,15 @@ async function serve(req, res) {
     }
   }
   const project = ['/gis/Sitewise.qgz', '/gis/Vancouver.gpkg'].includes(path)
+  // Tile sets are sparse. A missing tile must be a 404, not the app page,
+  // or the map reads HTML as a tile and reports an error.
+  if (dev && !project && /^\/(buildings|base)\/[\w-]+\.pbf$/.test(path)) {
+    const tile = await stat(resolve('public' + path)).catch(() => null)
+    if (!tile?.isFile()) {
+      res.writeHead(404)
+      return res.end('Not found')
+    }
+  }
   if (dev && !project) return dev.middlewares(req, res)
   try {
     const base = resolve(project ? 'gis' : 'dist')

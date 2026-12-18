@@ -1,9 +1,13 @@
+import { siteName } from './siteName'
 import React from 'react'
 import { t, kindLabel, num, metres } from './i18n.js'
 import { formatRadius } from './units.js'
 export function Evidence({ turn }) {
-  const address = (id) =>
-    turn.analysis?.results.find((s) => s.id === id)?.address ?? id
+  const sites = turn.analysis?.results
+  const address = (id) => {
+    const site = sites?.find((s) => s.id === id)
+    return site ? siteName(site, sites) : id
+  }
   return (
     <div className="stack">
       {turn.trace.map(({ name, output, error, args }, index) => {

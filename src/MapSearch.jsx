@@ -1,9 +1,10 @@
+import { siteName } from './siteName'
 import React, { useEffect, useState, useRef } from 'react'
 import { Search, X, MapPin, Route, Map as Area, ListFilter } from 'lucide-react'
 import L from 'leaflet'
 import { loadLayer } from './Overlays'
 import { t, kindLabel, inputDir, placeTitle } from './i18n'
-import { streetButton, streetCenter, streetQuery } from './streets'
+import { streetButton, streetCenter, streetQuery, blockName } from './streets'
 
 function blocks(features, query) {
   const hits = [],
@@ -47,7 +48,7 @@ function locate(map, h) {
   else map.setView(position, 16, { animate: false })
   const content = document.createElement('div')
   const title = document.createElement('b')
-  title.textContent = h.label
+  title.textContent = h.feature ? blockName(h.label) : h.label
   title.dir = 'auto'
   content.append(title, document.createElement('br'), h.detail)
   if (feature)
@@ -126,7 +127,7 @@ export default function MapSearch({
   const local = matches?.term === term ? matches : null
   const hits = [
     ...results.map((site, i) => ({
-      label: site.address,
+      label: siteName(site, results),
       detail: '#' + (i + 1),
       site,
     })),
@@ -225,6 +226,14 @@ export default function MapSearch({
                   (index + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) %
                     hits.length,
                 )
+            } else if (
+              open &&
+              hits.length &&
+              (e.key === 'Home' || e.key === 'End') &&
+              !query
+            ) {
+              e.preventDefault()
+              setIndex(e.key === 'Home' ? 0 : hits.length - 1)
             } else if (e.key === 'Enter' && open) {
               e.preventDefault()
               choose(hits[index])
@@ -248,6 +257,8 @@ export default function MapSearch({
         <div
           ref={list}
           className="float dropdown map-hits"
+          // The list scrolls, but arrow keys in the field move through it.
+          tabIndex={-1}
           onMouseDown={(e) => e.preventDefault()}
         >
           <small>{t('Sites, neighbourhoods, streets and places')}</small>
@@ -260,17 +271,21 @@ export default function MapSearch({
                     type="button"
                     role="option"
                     id={'hit-' + i}
+                    // Arrow keys move through the options from the field, so
+                    // Tab leaves the list in one step.
+                    tabIndex={-1}
                     aria-selected={index === i}
                     onClick={() => choose(h)}
                   >
                     <Icon size={15} />
                     <span>
-                      <bdi>{h.label}</bdi>
+                      <bdi>{h.feature ? blockName(h.label) : h.label}</bdi>
                       <small>{h.detail}</small>
                     </span>
                   </button>
                   {h.area && filterArea && (
                     <button
+                      tabIndex={index === i ? 0 : -1}
                       title={t('Filter sites in {area}', { area: h.label })}
                       aria-label={t('Filter sites in {area}', {
                         area: h.label,

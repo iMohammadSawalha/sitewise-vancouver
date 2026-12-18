@@ -9,6 +9,7 @@ import {
   streetURL,
   facingStreet,
   viewTarget,
+  blockName,
 } from '../src/streets.js'
 
 test('street picking snaps to a segment, clamps at endpoints and faces along the road', () => {
@@ -162,4 +163,15 @@ test('candidate polygons cover the survey pin or reference the original developm
   }
   assert.equal(shapes.S8468.kind, 'building')
   assert.equal(shapes.S740.kind, 'parcel')
+})
+
+test('capitalised City block names read in mixed case', () => {
+  assert.equal(blockName('3200 E BROADWAY'), '3200 E Broadway')
+  assert.equal(blockName('1000-1100 W 43RD AV'), '1000-1100 W 43rd Ave')
+  assert.equal(blockName('7800 ST. GEORGE ST'), '7800 St. George St')
+  assert.equal(blockName('2200 MCLEAN DRIVE'), '2200 McLean Drive')
+  assert.equal(blockName("100 O'HARA LANE"), "100 O'Hara Lane")
+  // Names that already use lowercase, and Arabic text, stay as they are.
+  assert.equal(blockName('Public street'), 'Public street')
+  assert.equal(blockName('شارع عام'), 'شارع عام')
 })

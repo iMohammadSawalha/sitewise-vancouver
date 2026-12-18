@@ -1,4 +1,6 @@
 import { siteReference } from './mapChat'
+import { returnFocus, fromKeyboard } from './focus'
+import { siteName, SiteName, withTwin, PlaceLabel } from './siteName'
 import { SearchEvidence, Survey, ActivityEvidence, premisesLabel } from './Fit'
 import { bi } from './auditModel'
 import { useAttachments } from './Attachments'
@@ -112,6 +114,29 @@ function LanguageChoice() {
     </div>
   )
 }
+// Settings compare by value, whatever order their keys were written in.
+const canonical = (value) =>
+  Array.isArray(value)
+    ? value.map(canonical)
+    : value && typeof value === 'object'
+      ? Object.fromEntries(
+          Object.keys(value)
+            .filter((key) => value[key] !== undefined)
+            .sort()
+            .map((key) => [key, canonical(value[key])]),
+        )
+      : value
+const sameSettings = (a, b) =>
+  JSON.stringify(canonical(a)) === JSON.stringify(canonical(b))
+// Whether restoring a turn would show the same shortlist and layers that are
+// already on the map, so a plain "Restore map" would change nothing.
+const sameMap = (turn, analysis, view) =>
+  !!turn.analysis &&
+  !!analysis &&
+  sameSettings(turn.analysis.config, analysis.config) &&
+  turn.analysis.results.map((s) => s.id).join() ===
+    analysis.results.map((s) => s.id).join() &&
+  sameSettings(turn.view, view)
 const isMapCommand = (t) =>
   !t.running && !t.error && ['set_map_view', 'map_competitors'].includes(t.name)
 function App({ meta }) {
@@ -156,9 +181,14 @@ function App({ meta }) {
   const visibleTurn = turns.findLast((turn) => turn.trace.some(isMapCommand))
   const mapIndex = visibleTurn?.trace.findLastIndex(isMapCommand)
   const mapCommand = mapIndex >= 0 ? visibleTurn.id + '-' + mapIndex : null
-  const [analyst, setAnalyst] = useState(
-      () => new URLSearchParams(location.search).get('workspace') === 'analyst',
-    ),
+  // A workspace link opens that workspace; otherwise the role chosen last
+  // on this device returns.
+  const [analyst, setRole] = useState(() => {
+      const linked = new URLSearchParams(location.search).get('workspace')
+      return linked
+        ? linked === 'analyst'
+        : read('sitewise-role', 'owner') === 'analyst'
+    }),
     [savedRows, setSaved] = useState(() => read('sitewise-saved', []))
   const upgrade = useLegacyTraffic(
     savedRows.some((r) => r.site.flow === undefined),
@@ -177,7 +207,22 @@ function App({ meta }) {
     [menu, setMenu] = useState('')
   const field = useRef(),
     feed = useRef(),
-    following = useRef(true)
+    following = useRef(true),
+    pinned = useRef(-1),
+    // Where the reader was in the chat when a place opened over it.
+    reading = useRef(null),
+    // A place opened from the keyboard takes focus to its heading, and
+    // closing it returns focus to the row it was opened from.
+    keyboardOpen = useRef(false),
+    returnRow = useRef(null),
+    choiceMemory = useRef({})
+  // Programmatic scrolls must not count as the reader leaving the end.
+  const trackFollow = (e) => {
+    const box = e.currentTarget
+    if (Math.abs(box.scrollTop - pinned.current) < 2) return
+    pinned.current = -1
+    following.current = box.scrollHeight - box.scrollTop - box.clientHeight < 45
+  }
   const [reference, setReference] = useState(null)
   const [full, setFull] = useState(false)
   const [tools, setTools] = useState(false)
@@ -192,17 +237,43 @@ function App({ meta }) {
   const toggle = (key) => {
     setMenu(menu === key ? '' : key)
   }
+  const setAnalyst = (next) => {
+    setRole(next)
+    const role = next ? 'analyst' : 'owner'
+    try {
+      localStorage.setItem('sitewise-role', JSON.stringify(role))
+    } catch {}
+    // A workspace link in the address follows the switch, so reloading
+    // keeps the role that was chosen.
+    const url = new URL(location.href)
+    if (url.searchParams.has('workspace')) {
+      url.searchParams.set('workspace', role)
+      history.replaceState(history.state, '', url)
+    }
+  }
   const store = (s, c = config) => {
     const list = saved.find((r) => r.site.id === s.id)
       ? saved.filter((r) => r.site.id !== s.id)
-      : [...saved, { site: s, config: c }]
+      : [...saved, { site: withTwin(s, result), config: c }]
     setSaved(list)
     localStorage.setItem('sitewise-saved', JSON.stringify(list))
   }
   const isSaved = (s) => saved.some((r) => r.site.id === s.id)
-  const focusSite = (s, stored = null, tab = 'Overview') => {
-    setFull(tab !== 'Overview')
-    setReference(siteReference(s))
+  const focusSite = (s, stored = null, tab = 'Overview', deep = false) => {
+    const active = document.activeElement
+    keyboardOpen.current = fromKeyboard() && active !== field.current
+    if (!focus)
+      returnRow.current = keyboardOpen.current
+        ? active.closest('[data-site-id]')?.dataset.siteId
+        : null
+    if (!focus && feed.current)
+      reading.current = {
+        top: feed.current.scrollTop,
+        turn: pending?.id ?? journal.active,
+        following: following.current,
+      }
+    setFull(deep || tab !== 'Overview')
+    setReference(siteReference(s, result))
     setTools(false)
     setDetailTab(tab)
     setSavedConfig(stored)
@@ -231,6 +302,8 @@ function App({ meta }) {
   }
   const restore = (turn, site, action) => {
     if (busy) return
+    reading.current = null
+    returnRow.current = null
     close()
     setFocus(null)
     setHot('')
@@ -289,6 +362,8 @@ function App({ meta }) {
   const viewport = useRef(null)
   const go = async (c, message = '') => {
     if (busy) return
+    reading.current = null
+    returnRow.current = null
     close()
     setFocus(null)
     setHot('')
@@ -329,6 +404,25 @@ function App({ meta }) {
     )
       setMobileMap(true)
   }, [journal.active])
+  useEffect(() => {
+    if (focus) {
+      if (!keyboardOpen.current) return
+      const heading = document.querySelector(
+        '.atlas-brief h1, .owner-panel .details h1',
+      )
+      heading?.focus({ preventScroll: true })
+      return
+    }
+    const id = returnRow.current
+    returnRow.current = null
+    if (!id) return
+    // The list has already been scrolled back to where the reader was.
+    requestAnimationFrame(() =>
+      feed.current
+        ?.querySelector(`[data-site-id="${CSS.escape(id)}"]`)
+        ?.focus({ preventScroll: true }),
+    )
+  }, [focus?.id, full])
   const inspect = (turn) => {
     setInspected(turn)
     setModal('trace')
@@ -338,15 +432,40 @@ function App({ meta }) {
   useLayoutEffect(() => {
     const box = feed.current
     if (!box) return
+    // Closing a place returns to the same point in the conversation.
+    const back = reading.current
+    if (!focus && back && back.turn === activeId) {
+      reading.current = null
+      box.scrollTop = back.top
+      pinned.current = box.scrollTop
+      following.current = back.following
+      return
+    }
+    if (focus) return
     const target = box.querySelector('.turn:last-of-type')
     box.scrollTop = target ? Math.max(0, target.offsetTop - 16) : 0
+    pinned.current = box.scrollTop
     following.current = true
   }, [activeId, focus, analyst, full])
   useLayoutEffect(() => {
     const box = feed.current
     if (!box || !pending || !following.current) return
-    if (box.scrollHeight - box.clientHeight > box.scrollTop + 1)
-      box.scrollTop = box.scrollHeight
+    const end = box.scrollHeight - box.clientHeight
+    const turn = box.querySelector('.turn:last-of-type')
+    const last = turn?.lastElementChild
+    // A pending turn is padded to the panel height. Keep its question in view
+    // until the written reply itself is longer than the panel.
+    const written = last
+      ? last.offsetTop + last.offsetHeight - turn.offsetTop
+      : 0
+    const limit =
+      turn && written + 32 < box.clientHeight
+        ? Math.min(end, Math.max(0, turn.offsetTop - 16))
+        : end
+    if (limit > box.scrollTop + 1) {
+      box.scrollTop = limit
+      pinned.current = box.scrollTop
+    }
   }, [pending])
   useEffect(() => {
     if (!busy && path.length && !focus && !modal && window.innerWidth > 750)
@@ -354,9 +473,12 @@ function App({ meta }) {
   }, [busy, activeId, focus])
   useEffect(() => {
     const key = (e) => {
-      if (e.key === 'Escape') {
-        if (modal || menu) close()
-        else if (tools) setTools(false)
+      // Native dialogs close themselves; the page behind them stays as it is.
+      if (e.key === 'Escape' && !document.querySelector('dialog:modal')) {
+        if (modal || menu) {
+          if (menu) returnFocus(document.activeElement)
+          close()
+        } else if (tools) setTools(false)
         else if (focus) {
           if (!analyst && full) setFull(false)
           else {
@@ -444,8 +566,8 @@ function App({ meta }) {
       title={isSaved(s) ? t('Remove from saved') : t('Save site')}
       aria-label={
         isSaved(s)
-          ? t('Unsave {address}', { address: iso(s.address) })
-          : t('Save {address}', { address: iso(s.address) })
+          ? t('Unsave {address}', { address: siteName(s, result) })
+          : t('Save {address}', { address: siteName(s, result) })
       }
       onClick={() => store(s, c)}
     >
@@ -504,8 +626,10 @@ function App({ meta }) {
   const details = focus && (
     <Details
       key={focus.id}
-      ask={() => askPlace(siteReference(focus), true)}
+      ask={() => askPlace(siteReference(focus, result), true)}
       initialTab={detailTab}
+      onTab={setDetailTab}
+      sites={result}
       context={context}
       pick={(item) => {
         setPicked(item)
@@ -577,7 +701,7 @@ function App({ meta }) {
             <div className="ask-context">
               <MapPin size={15} />
               <span>{t('Asking about')}</span>
-              <bdi title={reference.label}>{reference.label}</bdi>
+              <PlaceLabel reference={reference} />
               <button
                 type="button"
                 aria-label={t('Clear selected place')}
@@ -693,11 +817,7 @@ function App({ meta }) {
             className="atlas-scroll"
             key={focus?.id ?? 'chat'}
             ref={feed}
-            onScroll={(e) => {
-              const b = e.currentTarget
-              following.current =
-                b.scrollHeight - b.scrollTop - b.clientHeight < 45
-            }}
+            onScroll={trackFollow}
           >
             {focus ? (
               <Brief
@@ -735,12 +855,14 @@ function App({ meta }) {
                     {...{ turn, restore, busy }}
                     live={turn === pending}
                     latest={i === turns.length - 1}
+                    showing={sameMap(turn, analysis, view)}
                   />
                 ))}
                 {!busy && analysis && (
                   <Choices
                     key={journal.active}
                     {...{ analysis, focusSite, patch }}
+                    memory={(choiceMemory.current[journal.active] ??= {})}
                     open={setModal}
                     hot={setHot}
                     collapsed={
@@ -855,11 +977,7 @@ function App({ meta }) {
                   <div
                     className="feed atlas-scroll"
                     ref={feed}
-                    onScroll={(e) => {
-                      const box = e.currentTarget
-                      following.current =
-                        box.scrollHeight - box.scrollTop - box.clientHeight < 45
-                    }}
+                    onScroll={trackFollow}
                   >
                     {analyst && (
                       <div className="lab-bar">
@@ -1066,12 +1184,13 @@ function App({ meta }) {
                               >
                                 <button
                                   className="row"
+                                  data-site-id={s.id}
                                   onClick={() => focusSite(s)}
                                 >
                                   <span className="rank">{i + 1}</span>
                                   <span className="location">
                                     <strong>
-                                      <bdi>{s.address}</bdi>
+                                      <SiteName site={s} sites={result} />
                                     </strong>
                                     <small>
                                       {s.mode === 'lease'
@@ -1114,16 +1233,25 @@ function App({ meta }) {
                                           period: t(
                                             s.flow.period.toLowerCase(),
                                           ),
-                                        })}
-                                        <br />
-                                        {bi('Historical', 'تاريخي')} ·{' '}
-                                        {t('{n} m to survey', {
-                                          n: s.flow.metres,
                                         })}{' '}
                                         ·{' '}
-                                        <bdi>
-                                          {s.flow.periods[s.flow.period].date}
-                                        </bdi>
+                                        {/* Shown as text so touch readers get the survey distance too. */}
+                                        <span
+                                          title={
+                                            s.flow.periods[s.flow.period].date
+                                          }
+                                        >
+                                          {bi('Historical', 'تاريخي')}{' '}
+                                          <bdi>
+                                            {s.flow.periods[
+                                              s.flow.period
+                                            ].date.slice(0, 4)}
+                                          </bdi>
+                                        </span>{' '}
+                                        ·{' '}
+                                        {t('{n} m to survey', {
+                                          n: s.flow.metres,
+                                        })}
                                       </small>
                                     )}
                                     {(competition.mode === 'all' ||
@@ -1290,9 +1418,7 @@ function App({ meta }) {
                                     'Includes surveyed storefronts and potential redevelopment parcels. Verify availability and permitted use.',
                                   )
                                 : config.mode === 'lease'
-                                  ? t(
-                                      'Vacant in the spring 2026 survey. Confirm availability and approved use.',
-                                    )
+                                  ? t('Confirm availability and approved use.')
                                   : t(
                                       'Redevelopment scenarios only. Check acquisition, occupancy and setbacks.',
                                     )}
@@ -1342,7 +1468,16 @@ function App({ meta }) {
           viewport={viewport}
           searchBounds={busy ? null : (bounds) => patch({ bounds })}
           editRadius={() => !busy && setModal('filters')}
-          onSelect={(site) => focusSite(site, pending?.analysis?.config)}
+          onSelect={(site) => {
+            // Changing pins keeps the reader at the same depth and tab.
+            const deep = !!focus && (analyst || full)
+            focusSite(
+              site,
+              pending?.analysis?.config,
+              deep ? detailTab : 'Overview',
+              deep,
+            )
+          }}
           filterArea={setArea}
         />
       </main>
@@ -1396,7 +1531,15 @@ function App({ meta }) {
             />
           )}
           {modal === 'filters' && (
-            <Filters meta={meta} initial={config} apply={go} />
+            <Filters
+              meta={meta}
+              initial={config}
+              // Applying the filters as they were changes nothing, so it
+              // closes the dialog without a new turn.
+              apply={(next) =>
+                sameSettings(next, config) ? close() : go(next)
+              }
+            />
           )}
           {modal === 'history' && (
             <HistoryList
@@ -1415,7 +1558,7 @@ function App({ meta }) {
                 </div>
               )}
               {saved.map(({ site: s, config: c }) => (
-                <article className="site" key={s.id}>
+                <article className="site saved-site" key={s.id}>
                   <button
                     className="row"
                     onClick={() => {
@@ -1424,10 +1567,20 @@ function App({ meta }) {
                   >
                     <span className="location">
                       <strong>
-                        <bdi>{s.address}</bdi>
+                        <SiteName site={s} sites={rows} />
                       </strong>
                       <small>
-                        {t(c.business)} · {t(s.mode)} · <bdi>{s.area}</bdi>
+                        {t(c.business)} ·{' '}
+                        {s.mode === 'lease'
+                          ? analyst
+                            ? t('Storefront')
+                            : bi('Existing space', 'محل قائم')
+                          : analyst
+                            ? t('Parcel')
+                            : bi('Land', 'أرض')}
+                      </small>
+                      <small>
+                        <bdi>{s.area}</bdi>
                       </small>
                     </span>
                     <Score value={s.score} match={s.matchScore} />

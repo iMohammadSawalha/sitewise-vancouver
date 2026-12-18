@@ -23,15 +23,17 @@ export function Survey({ record: p, compact = false }) {
   const status = conflict
     ? bi('Conflicting unit records', 'تضارب في سجلات الوحدة')
     : bi('Vacant in 2026 survey', 'شاغر في مسح 2026')
-  if (compact)
-    return (
-      <small className="survey-flag">
-        {status} · {bi('Availability unknown', 'التوفر غير مؤكد')}
-        {p.sameAddress.length > 0 &&
-          ' · ' + bi('Shared address', 'عنوان مشترك')}
-        {p.sharedPoint > 1 && ' · ' + bi('Shared pin', 'نقطة مشتركة')}
-      </small>
-    )
+  if (compact) {
+    // The list states the survey limits once; rows flag only what differs.
+    const flags = [
+      conflict && status,
+      p.sameAddress.length > 0 && bi('Shared address', 'عنوان مشترك'),
+      p.sharedPoint > 1 && bi('Shared pin', 'نقطة مشتركة'),
+    ].filter(Boolean)
+    return flags.length ? (
+      <small className="survey-flag">{flags.join(' · ')}</small>
+    ) : null
+  }
   return (
     <section className="survey-panel">
       <b>

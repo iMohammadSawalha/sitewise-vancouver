@@ -33,6 +33,7 @@ import { SentFiles } from './Attachments'
 import { Workflows } from './Workflow'
 import { answerActions } from './answerActions'
 import { useSiteShape } from './siteShape'
+import { SiteName, PlaceLabel } from './siteName'
 
 // A small two-ink Vancouver skyline for the empty conversation.
 function Vancouver() {
@@ -272,7 +273,7 @@ export function Start({ start, chat, area, analyst }) {
     </section>
   )
 }
-export function OwnerTurn({ turn, restore, live, busy, latest }) {
+export function OwnerTurn({ turn, restore, live, busy, latest, showing }) {
   const actions = live
     ? []
     : answerActions(turn).filter((a) => a.type !== 'trace')
@@ -287,7 +288,7 @@ export function OwnerTurn({ turn, restore, live, busy, latest }) {
           {turn.reference && (
             <small className="asked-place">
               <MapPin size={12} />
-              <bdi>{turn.reference.label}</bdi>
+              <PlaceLabel reference={turn.reference} />
             </small>
           )}
           <SentFiles files={turn.files} />
@@ -312,7 +313,9 @@ export function OwnerTurn({ turn, restore, live, busy, latest }) {
         </div>
       )}
       <Workflows turn={turn} analyst={false} />
-      {!live && (!latest || primary) && (
+      {/* A turn without its own map action offers to restore its shortlist,
+          unless that shortlist and its layers are already on the map. */}
+      {!live && (primary || (!latest && !showing)) && (
         <div className="atlas-links">
           <button disabled={busy} onClick={() => restore(turn, null, primary)}>
             <CornerDownRight size={14} />
@@ -345,10 +348,14 @@ export function Choices({
   hot,
   collapsed,
   traffic,
+  memory = {},
 }) {
-  const [all, setAll] = useState(false)
+  // The list keeps how it was opened while a place summary covers it.
+  const [all, showAll] = useState(!!memory.all)
   const [options, setOptions] = useState(false)
-  const [unfold, setUnfold] = useState(false)
+  const [unfold, showUnfold] = useState(!!memory.unfold)
+  const setAll = (v) => showAll((memory.all = v))
+  const setUnfold = (v) => showUnfold((memory.unfold = v))
   const { results, config: c } = analysis
   if (collapsed && !unfold)
     return (
@@ -392,6 +399,7 @@ export function Choices({
         <button
           key={s.id}
           className="atlas-result"
+          data-site-id={s.id}
           onMouseEnter={() => hot(s.id)}
           onMouseLeave={() => hot('')}
           onClick={() => focusSite(s)}
@@ -399,7 +407,7 @@ export function Choices({
           <span>{i + 1}</span>
           <div>
             <strong>
-              <bdi>{s.address}</bdi>
+              <SiteName site={s} sites={results} />
             </strong>
             <small>
               <bdi>{s.area}</bdi> ·{' '}
@@ -554,14 +562,25 @@ export function Brief({
           <ArrowLeft size={16} />
           {bi('Back to chat', 'العودة للمحادثة')}
         </button>
+        {/* Moving between places sits with the other navigation, so the
+            bottom row keeps only actions on this place. */}
+        {rank > 0 && sites.length > 1 && (
+          <button
+            className="next-place"
+            onClick={() => select(sites[rank % sites.length])}
+          >
+            {bi('Next place', 'الموقع التالي')}
+            <ArrowRight size={14} />
+          </button>
+        )}
         {bookmark}
       </div>
       <div className="atlas-kicker">
         {rank > 0 && '#' + rank + ' · '}
         <bdi>{s.area}</bdi>
       </div>
-      <h1>
-        <bdi>{s.address}</bdi>
+      <h1 tabIndex={-1}>
+        <SiteName site={s} sites={sites} />
       </h1>
       <p className="atlas-caption">
         {existing
@@ -597,25 +616,17 @@ export function Brief({
             </section>
           ),
       )}
+      {/* Actions on this place stay pinned to the panel bottom. */}
       <div className="brief-links">
         <button onClick={panorama}>
           <View size={16} />
-          {bi('Street view', 'صورة الشارع')}
+          {t('View site in 360°')}
         </button>
         <button onClick={more}>
           {bi('Full details', 'كل التفاصيل')}
           <ChevronRight size={15} />
         </button>
       </div>
-      {rank > 0 && sites.length > 1 && (
-        <button
-          className="next-place"
-          onClick={() => select(sites[rank % sites.length])}
-        >
-          {bi('Next place', 'الموقع التالي')}
-          <ArrowRight size={14} />
-        </button>
-      )}
     </section>
   )
 }
