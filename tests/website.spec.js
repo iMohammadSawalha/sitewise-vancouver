@@ -3160,13 +3160,32 @@ test.describe('round four regressions', () => {
     await ask(p, gym)
     await p.locator('.atlas-result').first().focus()
     const composer = p.locator('.composer')
-    const idle = await composer.boundingBox()
-    expect(idle.height).toBeLessThan(60)
-    await p.getByLabel('Ask Sitewise').focus()
+    const field = p.getByLabel('Ask Sitewise')
+    // At rest the field closes to one whole line, at 15 px and at the 16 px
+    // phone size. Measure once its height transition has finished.
+    for (const size of [
+      { width: 667, height: 375 },
+      { width: 844, height: 390 },
+    ]) {
+      await p.setViewportSize(size)
+      await expect
+        .poll(() => field.evaluate((el) => el.getAnimations().length))
+        .toBe(0)
+      expect((await composer.boundingBox()).height).toBeLessThan(60)
+      expect(
+        await field.evaluate((el) => {
+          const style = getComputedStyle(el)
+          const room =
+            el.clientHeight -
+            parseFloat(style.paddingTop) -
+            parseFloat(style.paddingBottom)
+          return room >= parseFloat(style.lineHeight)
+        }),
+      ).toBe(true)
+    }
+    await field.focus()
     await expect
-      .poll(
-        async () => (await p.getByLabel('Ask Sitewise').boundingBox()).height,
-      )
+      .poll(async () => (await field.boundingBox()).height)
       .toBeGreaterThan(40)
     await p.locator('input[type=file]').setInputFiles({
       name: 'notes.txt',

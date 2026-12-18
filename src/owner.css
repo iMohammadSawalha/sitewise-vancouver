@@ -1104,15 +1104,17 @@
     grid-area: tray;
     margin: 1px 1px 5px;
   }
+  /* Heights follow the line height, so one whole line shows at rest and
+     two while typing at either font size and in Arabic. */
   .workspace .composer textarea {
     grid-area: text;
     min-height: 0;
-    height: 24px;
+    height: calc(1lh + 4px);
     padding-block: 2px;
     transition: height 0.15s;
   }
   .workspace .composer:focus-within textarea {
-    height: 48px;
+    height: calc(2lh + 4px);
   }
   .workspace .composer .attach {
     grid-area: attach;
