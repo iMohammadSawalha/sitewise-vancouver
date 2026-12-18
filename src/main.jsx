@@ -32,15 +32,11 @@ import {
   ChevronRight,
   Layers,
   Bookmark,
-  Settings,
-  Coffee,
   Footprints,
   SlidersHorizontal,
   ArrowUp,
   History,
   BookOpen,
-  SquarePen,
-  Sparkles,
   BriefcaseBusiness,
   Download,
   Check,
@@ -49,10 +45,7 @@ import {
   MessageCircle,
   Terminal,
   ChartNoAxesColumn,
-  HardHat,
-  CircleHelp,
   Square,
-  ShoppingCart,
   Languages,
 } from 'lucide-react'
 import { MapView } from './Map'
@@ -68,7 +61,7 @@ import {
   Score,
 } from './panels'
 import './styles.css'
-import { Start, OwnerBar, OwnerTurn, Choices, Brief } from './Owner'
+import { Start, WorkspaceBar, OwnerTurn, Choices, Brief } from './Owner'
 import './owner.css'
 
 const read = (key, alt) => {
@@ -77,59 +70,6 @@ const read = (key, alt) => {
   } catch {
     return alt
   }
-}
-const examples = [
-  [Coffee, 'Coffee shop'],
-  [ShoppingCart, 'Find a supermarket within 500 m of rapid transit.'],
-  [HardHat, 'Where can I build a 300 m² gym?'],
-  [Layers, 'Show zoning, parks and transit in Kitsilano.'],
-]
-
-const sampleSearches = [
-  [Coffee, 'Coffee shop', { business: 'Coffee shop' }],
-  [
-    ShoppingCart,
-    'Supermarket within 500 m of rapid transit',
-    { business: 'Supermarket', maxTransit: 500 },
-  ],
-  [
-    HardHat,
-    'New construction for a 300 m² gym',
-    { business: 'Gym', mode: 'build', floor: 300 },
-  ],
-  [
-    Footprints,
-    'Clothing store with high morning foot traffic',
-    { business: 'Clothing store', orderBy: 'Highest traffic' },
-  ],
-]
-
-function Welcome({ start, chat }) {
-  return (
-    <section className="welcome">
-      <span className="spark">
-        <Sparkles size={23} />
-      </span>
-      <h2>{t('What would you like to open?')}</h2>
-      <p>
-        {chat
-          ? t(
-              'A business name is enough. I’ll map the top locations across Vancouver. You can narrow the results anytime.',
-            )
-          : t(
-              'Start with a Vancouver site search, then use Filters to adjust how locations are ranked. Chat is unavailable.',
-            )}
-      </p>
-      <h3>{chat ? t('Try a question') : t('Explore a sample search')}</h3>
-      {(chat ? examples : sampleSearches).map(([Icon, prompt, sample]) => (
-        <button key={prompt} onClick={() => start(t(prompt), sample)}>
-          <Icon size={18} />
-          <span>{t(prompt)}</span>
-          <ChevronRight size={15} />
-        </button>
-      ))}
-    </section>
-  )
 }
 // Show the other language in its own script so either reader can find it.
 function LanguageToggle() {
@@ -399,15 +339,9 @@ function App({ meta }) {
     const box = feed.current
     if (!box) return
     const target = box.querySelector('.turn:last-of-type')
-    box.scrollTop = target
-      ? Math.max(
-          0,
-          target.offsetTop -
-            (path.length > 1 || (pending && path.length) ? 0 : 18),
-        )
-      : 0
+    box.scrollTop = target ? Math.max(0, target.offsetTop - 16) : 0
     following.current = true
-  }, [activeId, focus])
+  }, [activeId, focus, analyst, full])
   useLayoutEffect(() => {
     const box = feed.current
     if (!box || !pending || !following.current) return
@@ -436,7 +370,7 @@ function App({ meta }) {
     return () => document.removeEventListener('keydown', key)
   }, [modal, menu, focus, tools, analyst, full])
   useEffect(() => {
-    if (!menu || analyst) return
+    if (!menu) return
     const dismiss = (event) => {
       if (!event.target.closest('.atlas-menu-toggle,.atlas-menu,.owner-area'))
         setMenu('')
@@ -739,25 +673,18 @@ function App({ meta }) {
     </div>
   )
   const readyChat = turns.length > 0 || !!analysis
+  const welcome = (
+    <Start
+      analyst={analyst}
+      chat={meta.openai}
+      area={areaName}
+      start={(title, sample) =>
+        sample ? go({ ...config, ...sample }) : go(config, title)
+      }
+    />
+  )
   const owner = (
-    <aside className="owner-panel" {...uploads.handlers}>
-      <OwnerBar
-        {...{ menu, toggle, busy }}
-        language={<LanguageToggle />}
-        open={setModal}
-        reset={resetSearch}
-        analyst={() => setAnalyst(true)}
-        history={journal.items.length}
-        hasChat={readyChat || !!focus}
-        city={
-          <button onClick={() => toggle('area')}>
-            <MapPin size={16} />
-            {areaName}
-            <ChevronRight size={15} />
-          </button>
-        }
-      />
-      {menu === 'area' && <div className="owner-area">{areaPicker}</div>}
+    <>
       {focus && full ? (
         details
       ) : (
@@ -788,13 +715,7 @@ function App({ meta }) {
                 select={focusSite}
               />
             ) : !readyChat ? (
-              <Start
-                chat={meta.openai}
-                area={areaName}
-                start={(title, sample) =>
-                  sample ? go({ ...config, ...sample }) : go(config, title)
-                }
-              />
+              welcome
             ) : (
               <>
                 {journal.active &&
@@ -845,12 +766,12 @@ function App({ meta }) {
           {composer}
         </>
       )}
-    </aside>
+    </>
   )
   return (
     <div
       className={
-        'app ' +
+        'app workspace ' +
         (analyst ? 'lab ' : 'owner ') +
         (tools ? 'tools-open ' : '') +
         (mobileMap ? 'show-map' : '')
@@ -859,79 +780,35 @@ function App({ meta }) {
         if (!e.target.closest('.selector')) setMenu('')
       }}
     >
-      {analyst && (
-        <header>
-          <div className="brand-side">
-            <div className="brand">
-              <img width="38" height="38" src="/logo.svg" alt="" />
-              <span className="brand-name">Sitewise</span>
-            </div>
-            <div className="divider" />
-            {areaPicker}
-          </div>
-          {mode}
-          <nav>
-            <LanguageToggle />
-            <button
-              className="saved-nav"
-              aria-label={t('Saved')}
-              onClick={() => setModal('saved')}
-            >
-              <Bookmark size={18} />
-              <span>{t('Saved')}</span>
-              {saved.length > 0 && <b>{saved.length}</b>}
-            </button>
-            <div className="divider" />
-            <button
-              title={t('Project guide')}
-              aria-label={t('Project guide')}
-              onClick={() => setModal('guide')}
-            >
-              <CircleHelp size={20} />
-            </button>
-            <button
-              title={t('Settings')}
-              aria-label={t('Settings')}
-              onClick={() => setModal('settings')}
-            >
-              <Settings size={19} />
-            </button>
-          </nav>
-        </header>
-      )}
       <main>
-        {analyst ? (
-          <aside {...(!focus ? uploads.handlers : {})}>
-            {focus ? (
-              details
-            ) : (
-              <>
-                <div className="side-head">
-                  <div className="line">
-                    <h1>
-                      <span className="title-full">{t('Site assistant')}</span>
-                      <span className="title-short">{t('Assistant')}</span>
-                    </h1>
-                    <div className="inline">
-                      <button
-                        className="history-trigger"
-                        disabled={!journal.items.length || busy}
-                        title={t('Chat history')}
-                        aria-label={t('Chat history')}
-                        onClick={() => setModal('history')}
-                      >
-                        <History size={16} /> <span>{t('History')}</span>
-                      </button>
-                      <button
-                        className="new-chat"
-                        title={t('Start a new chat')}
-                        aria-label={t('Reset analysis')}
-                        onClick={() => resetSearch()}
-                      >
-                        <SquarePen size={18} />
-                      </button>
-                    </div>
-                  </div>
+        <aside
+          className="owner-panel"
+          {...(analyst && focus ? {} : uploads.handlers)}
+        >
+          <WorkspaceBar
+            {...{ menu, toggle, busy }}
+            language={<LanguageToggle />}
+            open={setModal}
+            reset={resetSearch}
+            analyst={analyst}
+            switchMode={() => setAnalyst(!analyst)}
+            history={journal.items.length}
+            hasChat={readyChat || !!focus}
+            city={
+              <button className="area-choice" onClick={() => toggle('area')}>
+                <MapPin size={16} />
+                {areaName}
+                <ChevronRight size={15} />
+              </button>
+            }
+          />
+          {menu === 'area' && <div className="owner-area">{areaPicker}</div>}
+          {analyst ? (
+            <>
+              {focus ? (
+                details
+              ) : (
+                <>
                   {preview && (
                     <div className="search-summary">
                       <span>
@@ -965,472 +842,474 @@ function App({ meta }) {
                       </button>
                     </div>
                   )}
-                </div>
-                {journal.active &&
-                  journal.active !== journal.items.at(-1)?.id &&
-                  !busy && (
-                    <div className="past-view">
-                      <History size={14} /> {t('Viewing an earlier answer')}{' '}
-                      <button onClick={() => restore(journal.items.at(-1))}>
-                        {t('Latest')} <ChevronRight size={14} />
-                      </button>
-                    </div>
-                  )}
-                <div
-                  className="feed"
-                  ref={feed}
-                  onScroll={(e) => {
-                    const box = e.currentTarget
-                    following.current =
-                      box.scrollHeight - box.scrollTop - box.clientHeight < 45
-                  }}
-                >
-                  {analyst && (
-                    <div className="lab-bar">
-                      <button onClick={() => setModal('trace')}>
-                        <Terminal size={15} />
-                        {t('MCP log')} ({(pending?.trace ?? trace).length})
-                      </button>
-                      <button onClick={() => setModal('guide')}>
-                        <BookOpen size={15} />
-                        {t('QGIS workflow')}
-                      </button>
-                      <button
-                        disabled={!analysis || busy}
-                        title={t('Export ranked sites')}
-                        aria-label={t('Export ranked sites')}
-                        onClick={() => download(analysis)}
-                      >
-                        <Download size={16} />
-                      </button>
-                    </div>
-                  )}
-                  {!busy && !path.length && !analysis && (
-                    <Welcome
-                      chat={meta.openai}
-                      start={(prompt, sample) => {
-                        if (sample) return go({ ...config, ...sample })
-                        setText(prompt)
-                        field.current?.focus()
-                      }}
-                    />
-                  )}
-                  {turns.map((turn) => (
-                    <Turn
-                      key={turn.id}
-                      {...{ turn, restore, inspect, analyst }}
-                      live={turn === pending}
-                      disabled={busy}
-                    />
-                  ))}
-                  {!busy && (
-                    <>
-                      {!!trace.length && (
+                  {journal.active &&
+                    journal.active !== journal.items.at(-1)?.id &&
+                    !busy && (
+                      <div className="past-view">
+                        <History size={14} /> {t('Viewing an earlier answer')}{' '}
+                        <button onClick={() => restore(journal.items.at(-1))}>
+                          {t('Latest')} <ChevronRight size={14} />
+                        </button>
+                      </div>
+                    )}
+                  <div
+                    className="feed atlas-scroll"
+                    ref={feed}
+                    onScroll={(e) => {
+                      const box = e.currentTarget
+                      following.current =
+                        box.scrollHeight - box.scrollTop - box.clientHeight < 45
+                    }}
+                  >
+                    {analyst && (
+                      <div className="lab-bar">
+                        <button onClick={() => setModal('trace')}>
+                          <Terminal size={15} />
+                          {t('MCP log')} ({(pending?.trace ?? trace).length})
+                        </button>
+                        <button onClick={() => setModal('guide')}>
+                          <BookOpen size={15} />
+                          {t('QGIS workflow')}
+                        </button>
                         <button
-                          className="trace"
-                          onClick={() => setModal('trace')}
+                          disabled={!analysis || busy}
+                          title={t('Export ranked sites')}
+                          aria-label={t('Export ranked sites')}
+                          onClick={() => download(analysis)}
                         >
-                          {analysis &&
-                          trace.some((s) => s.name === 'rank_sites')
-                            ? (analysis.config.mode === 'lease'
-                                ? t('Analyzed {n} storefronts', {
-                                    n: num(analysis.total),
-                                  })
-                                : analysis.config.mode === 'build'
-                                  ? t('Analyzed {n} parcels', {
+                          <Download size={16} />
+                        </button>
+                      </div>
+                    )}
+                    {!busy && !path.length && !analysis && welcome}
+                    {turns.map((turn) => (
+                      <Turn
+                        key={turn.id}
+                        {...{ turn, restore, inspect, analyst }}
+                        live={turn === pending}
+                        disabled={busy}
+                      />
+                    ))}
+                    {!busy && (
+                      <>
+                        {!!trace.length && (
+                          <button
+                            className="trace"
+                            onClick={() => setModal('trace')}
+                          >
+                            {analysis &&
+                            trace.some((s) => s.name === 'rank_sites')
+                              ? (analysis.config.mode === 'lease'
+                                  ? t('Analyzed {n} storefronts', {
                                       n: num(analysis.total),
                                     })
-                                  : t('Analyzed {n} sites', {
-                                      n: num(analysis.total),
-                                    })) +
-                              (analysis.eligible < analysis.total
-                                ? ' · ' +
-                                  t('{n} matched', {
-                                    n: num(analysis.eligible),
-                                  })
-                                : '')
-                            : t('Analysis details')}
-                          <ChevronRight size={14} />
-                        </button>
-                      )}
-                      {analysis && (
-                        <div className="results">
-                          <div className="line result-head">
-                            <h2>
-                              {t('Top locations')} <span>{result.length}</span>
-                            </h2>
-                            <div className="inline result-tools">
-                              {result.length > 0 && (
-                                <button
-                                  className="flow-quick"
-                                  aria-label={t('Traffic')}
-                                  aria-pressed={!!view.flow}
-                                  onClick={() => {
-                                    const mobile = window.innerWidth <= 750
-                                    if (!view.flow)
-                                      setView(
-                                        changeView(view, {
-                                          flow: {
-                                            ...defaultFlow,
-                                            mode: config.trafficMode,
-                                            period: config.trafficPeriod,
-                                            scope: 'buffer',
-                                          },
-                                        }),
-                                      )
-                                    else if (!mobile)
-                                      setView(
-                                        changeView(view, { hide: ['flow'] }),
-                                      )
-                                    if (mobile) setMobileMap(true)
-                                  }}
-                                >
-                                  <Footprints size={15} /> {t('Traffic')}
-                                </button>
-                              )}
-                              <button
-                                onClick={() => setModal('compare')}
-                                disabled={!result.length}
-                              >
-                                <ChartNoAxesColumn size={15} />
-                                {t('Compare')}
-                              </button>
-                            </div>
-                          </div>
-                          {config.bounds && (
-                            <button
-                              className="outline clear-extent"
-                              onClick={() => patch({ bounds: null })}
-                            >
-                              {t('Clear map boundary')} <X size={14} />
-                            </button>
-                          )}
-                          <SearchEvidence
-                            analysis={analysis}
-                            config={config}
-                            patch={patch}
-                            edit={() => setModal('filters')}
-                            disabled={busy}
-                          />
-                          {analysis.customProfile && (
-                            <p className="note">
-                              {t(
-                                'General profile with equal weights. Rivals match the business name only. Zoning needs review.',
-                              )}
-                            </p>
-                          )}
-                          {analysis.orderBy === 'Distance preferences' &&
-                            analysis.results.some(
-                              (s) => s.matchScore != null,
-                            ) && (
-                              <p className="note">{preferenceLabel(config)}</p>
-                            )}
-                          {config.distances.some((d) =>
-                            [
-                              'residential building',
-                              'residential area',
-                              'main road',
-                            ].includes(d.target),
-                          ) && (
-                            <p className="note">
-                              {t(
-                                'Distances start at the site point. Mapped homes may be incomplete. Road distance is to the centreline.',
-                              )}
-                            </p>
-                          )}
-                          {result.length > 0 &&
-                            analysis.orderBy === 'Farthest from competitors' &&
-                            analysis.mappedRivals > 0 && (
-                              <p className="note">
-                                {t('Farthest from competitors first')}
-                              </p>
-                            )}
-                          {config.orderBy === 'Farthest from competitors' &&
-                            analysis.mappedRivals === 0 && (
-                              <p className="note">
-                                {t(
-                                  'No competitor names matched. Showing suitability order.',
-                                )}
-                              </p>
-                            )}
-                          {trafficActive(config) && (
-                            <p className="traffic-note">
-                              {t(config.trafficPeriod)} ·{' '}
-                              {t(config.trafficMode)}
-                              {config.trafficWeight > 0
-                                ? ' · ' +
-                                  t('{n}% of score', {
-                                    n: config.trafficWeight,
-                                  })
-                                : ''}
-                              {config.orderBy === 'Highest traffic'
-                                ? ' · ' + t('Highest first')
-                                : ''}
-                              <br />
-                              {t(
-                                '{n} sites excluded without counts inside {radius}.',
-                                {
-                                  n: num(analysis.excluded.trafficMissing ?? 0),
-                                  radius: formatRadius(config.radius),
-                                },
-                              )}
-                            </p>
-                          )}
-                          {result.map((s, i) => (
-                            <article
-                              key={s.id}
-                              className={
-                                'site' +
-                                (reference?.id === s.id ? ' current-place' : '')
-                              }
-                              style={{
-                                animationDelay: Math.min(i, 6) * 35 + 'ms',
-                              }}
-                              onMouseEnter={() => setHot(s.id)}
-                              onMouseLeave={() => setHot('')}
-                            >
-                              <button
-                                className="row"
-                                onClick={() => focusSite(s)}
-                              >
-                                <span className="rank">{i + 1}</span>
-                                <span className="location">
-                                  <strong>
-                                    <bdi>{s.address}</bdi>
-                                  </strong>
-                                  <small>
-                                    {s.mode === 'lease'
-                                      ? t('Storefront')
-                                      : t('Parcel')}{' '}
-                                    · <bdi>{s.area}</bdi>
-                                    {analyst ? (
-                                      <>
-                                        {' · '}
-                                        <bdi>{s.zone}</bdi>
-                                      </>
-                                    ) : s.rule.status === 'Needs review' ? (
-                                      ' · ' + t('Check zoning')
-                                    ) : (
-                                      ' '
-                                    )}
-                                  </small>
-                                  <small>
-                                    {t(
-                                      '{people} residents · {metres} m to rail',
-                                      {
-                                        people: num(s.people),
-                                        metres: Math.round(s.transit),
-                                      },
-                                    )}
-                                  </small>
-                                  <Survey record={s.premises} compact />
-                                  <ActivityEvidence s={s} compact />
-                                  {s.flow && (
-                                    <small className="site-flow">
-                                      {s.flow.mode === 'Pedestrians'
-                                        ? t('{n} crossings', {
-                                            n: num(s.flow.value),
-                                          })
-                                        : t('{n} vehicles', {
-                                            n: num(s.flow.value),
-                                          })}{' '}
-                                      ·{' '}
-                                      {t('{period} peak', {
-                                        period: t(s.flow.period.toLowerCase()),
-                                      })}
-                                      <br />
-                                      {bi('Historical', 'تاريخي')} ·{' '}
-                                      {t('{n} m to survey', {
-                                        n: s.flow.metres,
-                                      })}{' '}
-                                      ·{' '}
-                                      <bdi>
-                                        {s.flow.periods[s.flow.period].date}
-                                      </bdi>
-                                    </small>
-                                  )}
-                                  {(competition.mode === 'all' ||
-                                    config.maxRivals != null ||
-                                    config.orderBy ===
-                                      'Farthest from competitors') &&
-                                    !s.proximity?.some(
-                                      (p) => p.target === 'competitor',
-                                    ) &&
-                                    s.nearestRival && (
-                                      <small className="nearest-rival">
-                                        {t('Nearest')} ·{' '}
-                                        <bdi>{s.nearestRival}</bdi> ·{' '}
-                                        {num(s.nearestRivalMetres)} {t('m')}
-                                      </small>
-                                    )}
-                                  {(competition.mode !== 'off' ||
-                                    s.proximity?.some(
-                                      (p) => p.target === 'competitor',
-                                    ) ||
-                                    config.radius !== 500 ||
-                                    config.maxRivals != null ||
-                                    config.minShops > 0) && (
-                                    <small className="buffer-totals">
-                                      <span>
-                                        {formatRadius(config.radius)} ·{' '}
-                                        {tp(s.shops, '{n} shop', '{n} shops')}
-                                      </span>
-                                      {' · '}
-                                      <span>
-                                        {tp(
-                                          s.competition,
-                                          '{n} possible rival',
-                                          '{n} possible rivals',
-                                        )}
-                                      </span>
-                                    </small>
-                                  )}
-                                  {config.minSchool > 0 && (
-                                    <small>
-                                      {t('{n} m to nearest school', {
-                                        n: Math.round(s.school),
-                                      })}
-                                    </small>
-                                  )}
-                                  {s.measures
-                                    ?.filter(
-                                      (item) => item.metric !== 'activity',
-                                    )
-                                    .map((item, i) => (
-                                      <small key={i}>
-                                        <Measure item={item} />
-                                      </small>
-                                    ))}
-                                  {s.proximity?.map((hit, i) => (
-                                    <small
-                                      key={i}
-                                      className={
-                                        config.distances[i]?.metres != null
-                                          ? 'fit-rule'
-                                          : ''
-                                      }
-                                    >
-                                      {config.distances[i]?.metres != null
-                                        ? '✓ ' +
-                                          t(hit.relation) +
-                                          ' ' +
-                                          config.distances[i].metres +
-                                          ' ' +
-                                          t('m') +
-                                          ' · '
-                                        : hit.relation === 'far'
-                                          ? t('Prefer farther') + ' · '
-                                          : t('Prefer closer') + ' · '}
-                                      {t('{n} m to {name}', {
-                                        n: hit.metres,
-                                        name: contextLayers[hit.target]
-                                          ? featureName(hit.target) +
-                                            ' · ' +
-                                            iso(hit.name)
-                                          : hit.target ===
-                                              'residential building'
-                                            ? kindName(hit.target)
-                                            : [
-                                                  'main road',
-                                                  'residential area',
-                                                ].includes(hit.target)
-                                              ? kindName(hit.target) +
-                                                ' · ' +
-                                                iso(hit.name)
-                                              : iso(hit.name),
-                                      })}
-                                    </small>
-                                  ))}
-                                </span>
-                                <Score value={s.score} match={s.matchScore} />
-                              </button>
-                              {bookmark(s)}
-                            </article>
-                          ))}
-                          {(analysis.hasMore || config.offset > 0) && (
-                            <div className="result-pages">
-                              <button
-                                disabled={!config.offset || !!pending}
-                                onClick={() =>
-                                  patch({
-                                    offset: Math.max(
-                                      0,
-                                      config.offset - config.limit,
-                                    ),
-                                  })
-                                }
-                              >
-                                {t('Previous sites')}
-                              </button>
-                              <span>
-                                {result.length
-                                  ? num((config.offset ?? 0) + 1) +
-                                    ' – ' +
-                                    num((config.offset ?? 0) + result.length)
-                                  : ''}
-                              </span>
-                              <button
-                                disabled={!analysis.hasMore || !!pending}
-                                onClick={() =>
-                                  patch({
-                                    offset: (config.offset ?? 0) + config.limit,
-                                  })
-                                }
-                              >
-                                {t('Next sites')}
-                              </button>
-                            </div>
-                          )}
-                          {!result.length && (
-                            <div className="stack">
-                              <p>{t('No sites match these filters.')}</p>
-                              <button
-                                className="primary"
-                                onClick={() => setModal('filters')}
-                              >
-                                {t('Adjust filters')}
-                              </button>
-                              {config.mode !== 'build' &&
-                                config.zoning !== 'All districts' && (
+                                  : analysis.config.mode === 'build'
+                                    ? t('Analyzed {n} parcels', {
+                                        n: num(analysis.total),
+                                      })
+                                    : t('Analyzed {n} sites', {
+                                        n: num(analysis.total),
+                                      })) +
+                                (analysis.eligible < analysis.total
+                                  ? ' · ' +
+                                    t('{n} matched', {
+                                      n: num(analysis.eligible),
+                                    })
+                                  : '')
+                              : t('Analysis details')}
+                            <ChevronRight size={14} />
+                          </button>
+                        )}
+                        {analysis && (
+                          <div className="results">
+                            <div className="line result-head">
+                              <h2>
+                                {t('Top locations')}{' '}
+                                <span>{result.length}</span>
+                              </h2>
+                              <div className="inline result-tools">
+                                {result.length > 0 && (
                                   <button
-                                    className="outline"
-                                    onClick={() =>
-                                      patch({ zoning: 'All districts' })
-                                    }
+                                    className="flow-quick"
+                                    aria-label={t('Traffic')}
+                                    aria-pressed={!!view.flow}
+                                    onClick={() => {
+                                      const mobile = window.innerWidth <= 750
+                                      if (!view.flow)
+                                        setView(
+                                          changeView(view, {
+                                            flow: {
+                                              ...defaultFlow,
+                                              mode: config.trafficMode,
+                                              period: config.trafficPeriod,
+                                              scope: 'buffer',
+                                            },
+                                          }),
+                                        )
+                                      else if (!mobile)
+                                        setView(
+                                          changeView(view, { hide: ['flow'] }),
+                                        )
+                                      if (mobile) setMobileMap(true)
+                                    }}
                                   >
-                                    {t('Include unchecked districts')}
+                                    <Footprints size={15} /> {t('Traffic')}
                                   </button>
                                 )}
+                                <button
+                                  onClick={() => setModal('compare')}
+                                  disabled={!result.length}
+                                >
+                                  <ChartNoAxesColumn size={15} />
+                                  {t('Compare')}
+                                </button>
+                              </div>
                             </div>
-                          )}
-                          <p className="note">
-                            {t('Residents are estimates within {radius}.', {
-                              radius: formatRadius(config.radius),
-                            })}{' '}
-                            {config.mode === 'all'
-                              ? t(
-                                  'Includes surveyed storefronts and potential redevelopment parcels. Verify availability and permitted use.',
-                                )
-                              : config.mode === 'lease'
-                                ? t(
-                                    'Vacant in the spring 2026 survey. Confirm availability and approved use.',
-                                  )
-                                : t(
-                                    'Redevelopment scenarios only. Check acquisition, occupancy and setbacks.',
+                            {config.bounds && (
+                              <button
+                                className="outline clear-extent"
+                                onClick={() => patch({ bounds: null })}
+                              >
+                                {t('Clear map boundary')} <X size={14} />
+                              </button>
+                            )}
+                            <SearchEvidence
+                              analysis={analysis}
+                              config={config}
+                              patch={patch}
+                              edit={() => setModal('filters')}
+                              disabled={busy}
+                            />
+                            {analysis.customProfile && (
+                              <p className="note">
+                                {t(
+                                  'General profile with equal weights. Rivals match the business name only. Zoning needs review.',
+                                )}
+                              </p>
+                            )}
+                            {analysis.orderBy === 'Distance preferences' &&
+                              analysis.results.some(
+                                (s) => s.matchScore != null,
+                              ) && (
+                                <p className="note">
+                                  {preferenceLabel(config)}
+                                </p>
+                              )}
+                            {config.distances.some((d) =>
+                              [
+                                'residential building',
+                                'residential area',
+                                'main road',
+                              ].includes(d.target),
+                            ) && (
+                              <p className="note">
+                                {t(
+                                  'Distances start at the site point. Mapped homes may be incomplete. Road distance is to the centreline.',
+                                )}
+                              </p>
+                            )}
+                            {result.length > 0 &&
+                              analysis.orderBy ===
+                                'Farthest from competitors' &&
+                              analysis.mappedRivals > 0 && (
+                                <p className="note">
+                                  {t('Farthest from competitors first')}
+                                </p>
+                              )}
+                            {config.orderBy === 'Farthest from competitors' &&
+                              analysis.mappedRivals === 0 && (
+                                <p className="note">
+                                  {t(
+                                    'No competitor names matched. Showing suitability order.',
                                   )}
-                          </p>
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
-                {composer}
-              </>
-            )}
-          </aside>
-        ) : (
-          owner
-        )}
+                                </p>
+                              )}
+                            {trafficActive(config) && (
+                              <p className="traffic-note">
+                                {t(config.trafficPeriod)} ·{' '}
+                                {t(config.trafficMode)}
+                                {config.trafficWeight > 0
+                                  ? ' · ' +
+                                    t('{n}% of score', {
+                                      n: config.trafficWeight,
+                                    })
+                                  : ''}
+                                {config.orderBy === 'Highest traffic'
+                                  ? ' · ' + t('Highest first')
+                                  : ''}
+                                <br />
+                                {t(
+                                  '{n} sites excluded without counts inside {radius}.',
+                                  {
+                                    n: num(
+                                      analysis.excluded.trafficMissing ?? 0,
+                                    ),
+                                    radius: formatRadius(config.radius),
+                                  },
+                                )}
+                              </p>
+                            )}
+                            {result.map((s, i) => (
+                              <article
+                                key={s.id}
+                                className={
+                                  'site' +
+                                  (reference?.id === s.id
+                                    ? ' current-place'
+                                    : '')
+                                }
+                                style={{
+                                  animationDelay: Math.min(i, 6) * 35 + 'ms',
+                                }}
+                                onMouseEnter={() => setHot(s.id)}
+                                onMouseLeave={() => setHot('')}
+                              >
+                                <button
+                                  className="row"
+                                  onClick={() => focusSite(s)}
+                                >
+                                  <span className="rank">{i + 1}</span>
+                                  <span className="location">
+                                    <strong>
+                                      <bdi>{s.address}</bdi>
+                                    </strong>
+                                    <small>
+                                      {s.mode === 'lease'
+                                        ? t('Storefront')
+                                        : t('Parcel')}{' '}
+                                      · <bdi>{s.area}</bdi>
+                                      {analyst ? (
+                                        <>
+                                          {' · '}
+                                          <bdi>{s.zone}</bdi>
+                                        </>
+                                      ) : s.rule.status === 'Needs review' ? (
+                                        ' · ' + t('Check zoning')
+                                      ) : (
+                                        ' '
+                                      )}
+                                    </small>
+                                    <small>
+                                      {t(
+                                        '{people} residents · {metres} m to rail',
+                                        {
+                                          people: num(s.people),
+                                          metres: Math.round(s.transit),
+                                        },
+                                      )}
+                                    </small>
+                                    <Survey record={s.premises} compact />
+                                    <ActivityEvidence s={s} compact />
+                                    {s.flow && (
+                                      <small className="site-flow">
+                                        {s.flow.mode === 'Pedestrians'
+                                          ? t('{n} crossings', {
+                                              n: num(s.flow.value),
+                                            })
+                                          : t('{n} vehicles', {
+                                              n: num(s.flow.value),
+                                            })}{' '}
+                                        ·{' '}
+                                        {t('{period} peak', {
+                                          period: t(
+                                            s.flow.period.toLowerCase(),
+                                          ),
+                                        })}
+                                        <br />
+                                        {bi('Historical', 'تاريخي')} ·{' '}
+                                        {t('{n} m to survey', {
+                                          n: s.flow.metres,
+                                        })}{' '}
+                                        ·{' '}
+                                        <bdi>
+                                          {s.flow.periods[s.flow.period].date}
+                                        </bdi>
+                                      </small>
+                                    )}
+                                    {(competition.mode === 'all' ||
+                                      config.maxRivals != null ||
+                                      config.orderBy ===
+                                        'Farthest from competitors') &&
+                                      !s.proximity?.some(
+                                        (p) => p.target === 'competitor',
+                                      ) &&
+                                      s.nearestRival && (
+                                        <small className="nearest-rival">
+                                          {t('Nearest')} ·{' '}
+                                          <bdi>{s.nearestRival}</bdi> ·{' '}
+                                          {num(s.nearestRivalMetres)} {t('m')}
+                                        </small>
+                                      )}
+                                    {(competition.mode !== 'off' ||
+                                      s.proximity?.some(
+                                        (p) => p.target === 'competitor',
+                                      ) ||
+                                      config.radius !== 500 ||
+                                      config.maxRivals != null ||
+                                      config.minShops > 0) && (
+                                      <small className="buffer-totals">
+                                        <span>
+                                          {formatRadius(config.radius)} ·{' '}
+                                          {tp(s.shops, '{n} shop', '{n} shops')}
+                                        </span>
+                                        {' · '}
+                                        <span>
+                                          {tp(
+                                            s.competition,
+                                            '{n} possible rival',
+                                            '{n} possible rivals',
+                                          )}
+                                        </span>
+                                      </small>
+                                    )}
+                                    {config.minSchool > 0 && (
+                                      <small>
+                                        {t('{n} m to nearest school', {
+                                          n: Math.round(s.school),
+                                        })}
+                                      </small>
+                                    )}
+                                    {s.measures
+                                      ?.filter(
+                                        (item) => item.metric !== 'activity',
+                                      )
+                                      .map((item, i) => (
+                                        <small key={i}>
+                                          <Measure item={item} />
+                                        </small>
+                                      ))}
+                                    {s.proximity?.map((hit, i) => (
+                                      <small
+                                        key={i}
+                                        className={
+                                          config.distances[i]?.metres != null
+                                            ? 'fit-rule'
+                                            : ''
+                                        }
+                                      >
+                                        {config.distances[i]?.metres != null
+                                          ? '✓ ' +
+                                            t(hit.relation) +
+                                            ' ' +
+                                            config.distances[i].metres +
+                                            ' ' +
+                                            t('m') +
+                                            ' · '
+                                          : hit.relation === 'far'
+                                            ? t('Prefer farther') + ' · '
+                                            : t('Prefer closer') + ' · '}
+                                        {t('{n} m to {name}', {
+                                          n: hit.metres,
+                                          name: contextLayers[hit.target]
+                                            ? featureName(hit.target) +
+                                              ' · ' +
+                                              iso(hit.name)
+                                            : hit.target ===
+                                                'residential building'
+                                              ? kindName(hit.target)
+                                              : [
+                                                    'main road',
+                                                    'residential area',
+                                                  ].includes(hit.target)
+                                                ? kindName(hit.target) +
+                                                  ' · ' +
+                                                  iso(hit.name)
+                                                : iso(hit.name),
+                                        })}
+                                      </small>
+                                    ))}
+                                  </span>
+                                  <Score value={s.score} match={s.matchScore} />
+                                </button>
+                                {bookmark(s)}
+                              </article>
+                            ))}
+                            {(analysis.hasMore || config.offset > 0) && (
+                              <div className="result-pages">
+                                <button
+                                  disabled={!config.offset || !!pending}
+                                  onClick={() =>
+                                    patch({
+                                      offset: Math.max(
+                                        0,
+                                        config.offset - config.limit,
+                                      ),
+                                    })
+                                  }
+                                >
+                                  {t('Previous sites')}
+                                </button>
+                                <span>
+                                  {result.length
+                                    ? num((config.offset ?? 0) + 1) +
+                                      ' – ' +
+                                      num((config.offset ?? 0) + result.length)
+                                    : ''}
+                                </span>
+                                <button
+                                  disabled={!analysis.hasMore || !!pending}
+                                  onClick={() =>
+                                    patch({
+                                      offset:
+                                        (config.offset ?? 0) + config.limit,
+                                    })
+                                  }
+                                >
+                                  {t('Next sites')}
+                                </button>
+                              </div>
+                            )}
+                            {!result.length && (
+                              <div className="stack">
+                                <p>{t('No sites match these filters.')}</p>
+                                <button
+                                  className="primary"
+                                  onClick={() => setModal('filters')}
+                                >
+                                  {t('Adjust filters')}
+                                </button>
+                                {config.mode !== 'build' &&
+                                  config.zoning !== 'All districts' && (
+                                    <button
+                                      className="outline"
+                                      onClick={() =>
+                                        patch({ zoning: 'All districts' })
+                                      }
+                                    >
+                                      {t('Include unchecked districts')}
+                                    </button>
+                                  )}
+                              </div>
+                            )}
+                            <p className="note">
+                              {t('Residents are estimates within {radius}.', {
+                                radius: formatRadius(config.radius),
+                              })}{' '}
+                              {config.mode === 'all'
+                                ? t(
+                                    'Includes surveyed storefronts and potential redevelopment parcels. Verify availability and permitted use.',
+                                  )
+                                : config.mode === 'lease'
+                                  ? t(
+                                      'Vacant in the spring 2026 survey. Confirm availability and approved use.',
+                                    )
+                                  : t(
+                                      'Redevelopment scenarios only. Check acquisition, occupancy and setbacks.',
+                                    )}
+                            </p>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                  {composer}
+                </>
+              )}
+            </>
+          ) : (
+            owner
+          )}
+        </aside>
         <MapView
           {...{
             context: analyst || full ? context : null,

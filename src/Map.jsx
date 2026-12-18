@@ -367,7 +367,7 @@ export function MapView({
     const escape = (e) => {
       if (
         document.querySelector(
-          '.atlas-menu,.owner-area,.owner.tools-open,.owner .atlas-brief,.owner .details',
+          '.atlas-menu,.owner-area,.workspace.tools-open,.owner .atlas-brief,.owner .details',
         )
       )
         return

@@ -582,17 +582,15 @@ export default function City3D({
             <LocateFixed size={17} />
           </button>
         )}
-        {!data.analyst && (
-          <button
-            className="camera-settings"
-            aria-label={t('Map tilt')}
-            title={t('Map tilt')}
-            aria-expanded={data.tools}
-            onClick={data.toggleTools}
-          >
-            <SlidersHorizontal size={17} />
-          </button>
-        )}
+        <button
+          className="camera-settings"
+          aria-label={t('Map tilt')}
+          title={t('Map tilt')}
+          aria-expanded={data.tools}
+          onClick={data.toggleTools}
+        >
+          <SlidersHorizontal size={17} />
+        </button>
       </div>
       <div className="city-bar float">
         <button onClick={close}>
@@ -653,7 +651,8 @@ export default function City3D({
           panorama={!!detail.previous}
           close={() => setDetail(detail.previous || null)}
         />
-      ) : !data.analyst && (!detail || detail.site) ? null : (
+      ) : (!detail && !street) ||
+        (!data.analyst && (!detail || detail.site)) ? null : (
         <div className="city-info float" aria-live="polite">
           {detail && (
             <button

@@ -110,9 +110,7 @@ test.beforeEach(async ({ page, startMap, workspace }) => {
   if (workspace === 'analyst') target.searchParams.set('workspace', 'analyst')
   if (startMap === '2d') target.searchParams.set('map', '2d')
   await page.goto(target.href)
-  await expect(
-    page.locator(workspace === 'analyst' ? '.welcome' : '.welcome-owner'),
-  ).toBeVisible()
+  await expect(page.locator('.atlas-start')).toBeVisible()
 })
 const ask = async (p, message) => {
   await p.getByLabel('Ask Sitewise').fill(message)
@@ -143,7 +141,7 @@ test('details, saved shortlist, nearby map and zoning', async ({ page: p }) => {
   await expect(p.locator('.rule-box')).toContainText('C-1')
   await p.getByText('All results').click()
   await p.reload()
-  await p.locator('.saved-nav').click()
+  await menuItem(p, 'Saved')
   await expect(p.locator('dialog')).toContainText('Joyce')
 })
 test('profile, filters, layers, analyst log and export', async ({
@@ -160,7 +158,7 @@ test('profile, filters, layers, analyst log and export', async ({
   await p.getByLabel('Height (m)').fill('20')
   await p.getByText('Apply filters').click()
   await expect(p.locator('.trace')).toContainText('parcels')
-  await p.getByRole('button', { name: 'GIS analyst' }).click()
+  await expect(p.locator('.lab-bar')).toBeVisible()
   await p.getByText(/MCP log/).click()
   await p.getByText('rank_sites', { exact: true }).click()
   await expect(p.locator('details[open] pre')).toContainText('Supermarket')
@@ -184,7 +182,9 @@ test('no key leaves the map available without an automatic search', async ({
   await expect(p.getByLabel('Ask Sitewise')).toBeDisabled()
   await expect(p.locator('.site')).toHaveCount(0)
   await expect(p.locator('.map')).toBeVisible()
-  await p.getByRole('button', { name: 'Coffee shop', exact: true }).click()
+  await p
+    .getByRole('button', { name: 'A café near a university', exact: true })
+    .click()
   await expect(p.locator('.site')).toHaveCount(6)
   await expect(p.locator('.map-pin')).toHaveCount(6)
   await expect(p.getByLabel('Ask Sitewise')).toBeDisabled()
@@ -217,11 +217,12 @@ test('business alone maps the shortlist and follow-ups keep the search context',
   await p.getByRole('button', { name: 'Zoning', exact: true }).click()
   await expect(p.locator('.rule-box')).toContainText('No dimensions tested')
   await p.getByText('All results').click()
+  await p.locator('.atlas-menu-toggle').click()
   await p.getByLabel('Chat history').click()
   await expect(p.locator('.msg')).toHaveCount(4)
   await p.keyboard.press('Escape')
   await p.getByLabel('Reset analysis').click()
-  await expect(p.locator('.welcome')).toBeVisible()
+  await expect(p.locator('.atlas-start')).toBeVisible()
   await expect(p.locator('.map-pin')).toHaveCount(0)
   await expect(p.locator('.question')).toHaveCount(0)
 })
@@ -325,6 +326,7 @@ test('past answers restore the map, trace and follow-up context without a new re
   await p.keyboard.press('Escape')
   await p.locator('.past-view button').click()
   await expect(p.locator('.site strong').first()).toHaveText(later)
+  await p.locator('.atlas-menu-toggle').click()
   await p.getByLabel('Chat history').click()
   await p.getByLabel('Search history').fill(address)
   await expect(p.locator('.history-turn')).toHaveCount(1)
@@ -338,11 +340,13 @@ test('past answers restore the map, trace and follow-up context without a new re
   expect(data.history).toHaveLength(2)
   expect(data.previous[0].address).toBe(address)
   await p.getByLabel('Reset analysis').click()
+  await p.locator('.atlas-menu-toggle').click()
   await p.getByLabel('Chat history').click()
   await expect(p.locator('.history-turn')).toHaveCount(3)
   await p.getByText('Clear history').click()
   await p.getByRole('button', { name: 'Delete', exact: true }).click()
   await p.reload()
+  await p.locator('.atlas-menu-toggle').click()
   await expect(p.getByLabel('Chat history')).toBeDisabled()
 })
 
@@ -721,6 +725,7 @@ test('a single Broadway rival survives layer switches, reload and replay from hi
   await layers.click()
   await expect(p.locator('.feature-popup')).toHaveCount(0)
   await p.setViewportSize({ width: 390, height: 815 })
+  await p.locator('.atlas-menu-toggle').click()
   await p.getByLabel('Chat history').click()
   await p
     .locator('dialog .answer-action')
@@ -922,6 +927,7 @@ test('classroom access stays in this browser and can be turned off', async ({
     'Requires a disposable test code on the server',
   )
   const settings = p.getByRole('button', { name: 'Settings', exact: true })
+  await p.locator('.atlas-menu-toggle').click()
   await settings.click()
   const field = p.getByLabel('Chat access code')
   await field.fill('incorrect')
@@ -932,6 +938,7 @@ test('classroom access stays in this browser and can be turned off', async ({
   await expect(p.getByRole('status')).toContainText('Unlimited chat')
   await p.reload()
   await expect(p.locator('.agent')).toContainText('Unlimited')
+  await p.locator('.atlas-menu-toggle').click()
   await settings.click()
   await p.getByRole('button', { name: 'Return to public limits' }).click()
   await expect(field).toBeVisible()
@@ -998,6 +1005,7 @@ test('mobile street view and 3D block inspection preserve the chosen street', as
   if (await p.locator('.city-canvas canvas').count()) {
     await expect(p.locator('.city-canvas canvas')).toBeVisible()
     await expect(p.locator('.city-info')).toContainText('3200 E BROADWAY')
+    await p.locator('.camera-settings').click()
     await p.getByLabel('Rotate right').click()
   }
   await p.getByRole('button', { name: 'Back to 2D' }).click()
@@ -1129,6 +1137,7 @@ test('English is the default and the language switch persists without losing his
   await expect(p.locator('.question').last()).toHaveText('Find a coffee shop')
   await expect(p.locator('.site .row')).toHaveCount(rows)
   await expect(p.locator('.map-pin').first()).toBeVisible()
+  await p.locator('.atlas-menu-toggle').click()
   await expect(
     p.getByRole('button', { name: 'الإعدادات', exact: true }),
   ).toBeVisible()
@@ -1137,6 +1146,7 @@ test('English is the default and the language switch persists without losing his
   await expect(p.locator('html')).toHaveAttribute('dir', 'rtl')
   await expect(p.locator('.question').last()).toHaveText('Find a coffee shop')
   await expect(p.locator('.site .row')).toHaveCount(rows)
+  await p.locator('.atlas-menu-toggle').click()
   await p.getByRole('button', { name: 'الإعدادات', exact: true }).click()
   await p
     .getByRole('group', { name: 'اللغة' })
@@ -1153,7 +1163,7 @@ test('Arabic chat keeps canonical settings and isolates Latin names in replies',
   page: p,
 }) => {
   await toArabic(p)
-  await expect(p.locator('.welcome')).toContainText('مشروع')
+  await expect(p.locator('.atlas-start')).toContainText('مشروع')
   const sent = []
   await p.route('**/api/search', async (route) => {
     sent.push(route.request().postDataJSON())
@@ -1215,24 +1225,22 @@ test('Arabic phone layout stays right to left without horizontal overflow', asyn
 // others. Then it must open what it names.
 const phoneControls = (lang) => ({
   language: ['.lang-toggle', lang === 'ar' ? 'English' : 'العربية'],
-  city: ['.city-btn', lang === 'ar' ? 'فانكوفر، كندا' : 'Vancouver, BC'],
-  saved: ['.saved-nav', lang === 'ar' ? 'المحفوظة' : 'Saved'],
-  guide: ['header nav', lang === 'ar' ? 'دليل المشروع' : 'Project guide'],
-  settings: ['header nav', lang === 'ar' ? 'الإعدادات' : 'Settings'],
-  history: [
-    '.history-trigger',
-    lang === 'ar' ? 'سجل المحادثات' : 'Chat history',
-  ],
+  menu: ['.atlas-menu-toggle', lang === 'ar' ? 'القائمة' : 'Menu'],
   newChat: [
     '.new-chat',
     lang === 'ar' ? 'ابدأ تحليلًا جديدًا' : 'Reset analysis',
   ],
   map: ['.mobile-switch', lang === 'ar' ? 'الخريطة' : 'Map'],
 })
-const controlLocator = (p, [scope, name]) =>
-  scope === 'header nav'
-    ? p.locator(scope).getByRole('button', { name, exact: true })
-    : p.locator(scope)
+const controlLocator = (p, [scope]) => p.locator(scope)
+const menuItem = async (p, name) => {
+  await p.locator('.atlas-menu-toggle').click()
+  const item = p
+    .locator('.atlas-menu')
+    .getByRole('button', { name, exact: true })
+  await expectUsable(p, item, name)
+  await item.click()
+}
 async function expectUsable(p, locator, label) {
   await expect(locator, label).toBeVisible()
   await expect(locator, label).toBeInViewport({ ratio: 1 })
@@ -1338,7 +1346,7 @@ for (const lang of ['en', 'ar'])
             key,
           ).toHaveAccessibleName(name)
       // The site title in the sidebar is not clipped by the map switch.
-      const heading = p.locator('.side-head h1')
+      const heading = p.locator('.atlas-logo')
       expect(
         await heading.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
       ).toBe(true)
@@ -1354,7 +1362,10 @@ for (const lang of ['en', 'ar'])
         ['settings', lang === 'ar' ? 'الإعدادات' : 'Settings'],
         ['history', lang === 'ar' ? 'سجل المحادثات' : 'Chat history'],
       ]) {
-        await controlLocator(p, controls[key]).click()
+        await menuItem(
+          p,
+          key === 'saved' ? (lang === 'ar' ? 'المحفوظة' : 'Saved') : title,
+        )
         const dialog = p.getByRole('dialog')
         await expect(dialog).toBeVisible()
         await expect(dialog.locator('h2').first()).toHaveText(title)
@@ -1369,7 +1380,7 @@ for (const lang of ['en', 'ar'])
         await expect(dialog).toHaveCount(0)
       }
       // Settings offers both languages on screen.
-      await controlLocator(p, controls.settings).click()
+      await menuItem(p, lang === 'ar' ? 'الإعدادات' : 'Settings')
       for (const name of ['English', 'العربية'])
         await expectUsable(
           p,
@@ -1382,7 +1393,7 @@ for (const lang of ['en', 'ar'])
       await p.keyboard.press('Escape')
 
       // The area menu stays on screen.
-      await controlLocator(p, controls.city).click()
+      await menuItem(p, lang === 'ar' ? 'فانكوفر، كندا' : 'Vancouver, BC')
       await expect(p.locator('.areas')).toBeInViewport({ ratio: 1 })
       await p.locator('.areas button').nth(1).click()
       await expect(p.locator('.pending')).toHaveCount(0)
@@ -1423,8 +1434,7 @@ for (const lang of ['en', 'ar'])
         const box = await expectUsable(p, control, 'map control')
         expect(overlaps(box, back2)).toBe(false)
       }
-      for (const control of Object.values(controls).slice(0, 5))
-        await expectUsable(p, controlLocator(p, control), 'header on map')
+      await expect(p.locator('.atlas-head')).toBeHidden()
       await p.locator('.mobile-switch').click()
       await expect(p.locator('aside')).toBeVisible()
     })
@@ -1803,6 +1813,7 @@ test('compact Arabic map keeps touch controls reachable and measurement usable',
   await p.goto(new URL('?workspace=analyst', url).href)
   await toArabic(p)
   await p.locator('.mobile-switch').tap()
+  await p.locator('.camera-settings').tap()
   await p.getByRole('button', { name: 'ارجع إلى 2D' }).tap()
   const buttons = p.locator(
     '.view-history button:visible,.map-tools button:visible,.mobile-switch',
@@ -1986,7 +1997,7 @@ test('analyst can trace a gym exclusion and distinguish weighted preferences', a
     p,
     'it should be away from residential buildings and maybe on main roads',
   )
-  await p.getByRole('button', { name: 'GIS analyst' }).click()
+  await expect(p.locator('.lab-bar')).toBeVisible()
   await p.locator('.audit-card>button').last().click()
   const audit = p.locator('.audit')
   await expect(audit).toContainText('main road near × 0.5')
@@ -2013,7 +2024,7 @@ test('analyst can inspect a zero-result search on an Arabic phone', async ({
   page: p,
 }) => {
   await ask(p, 'No sites')
-  await p.getByRole('button', { name: 'GIS analyst' }).click()
+  await expect(p.locator('.lab-bar')).toBeVisible()
   await toArabic(p)
   await p.setViewportSize({ width: 360, height: 800 })
   await p.locator('.audit-card>button').click()
@@ -2096,6 +2107,7 @@ test.describe('default city scene', () => {
       'true',
     )
     await expect(p.locator('.shape-label')).toHaveText('Selected parcel')
+    await p.locator('.camera-settings').click()
     await p.getByRole('button', { name: 'Back to 2D' }).click()
     await expect(scene).toHaveCount(0)
     await p.evaluate(() => localStorage.setItem('sitewise-map-mode', '2d'))
@@ -2113,7 +2125,9 @@ test.describe('default city scene', () => {
       'data-highlight',
       'building',
     )
+    await p.locator('.mobile-switch').click()
     await toArabic(p)
+    await p.locator('.mobile-switch').click()
     await expect(p.locator('.shape-label')).toContainText('المبنى')
     await p.locator('.city-actions button').nth(1).click()
     await p
@@ -2246,6 +2260,20 @@ test.describe('no graphics acceleration', () => {
 })
 
 test.describe('owner workspace', () => {
+  test('switching modes keeps the same shell and selected address', async ({
+    page: p,
+  }) => {
+    await ask(p, 'Find a coffee shop to lease')
+    const address = await p.locator('.atlas-result strong').nth(1).innerText()
+    await p.locator('.atlas-result').nth(1).click()
+    const before = await p.locator('.map').boundingBox()
+    await menuItem(p, 'GIS analyst')
+    await expect(p.locator('.details h1')).toContainText(address)
+    expect(await p.locator('.map').boundingBox()).toEqual(before)
+    await menuItem(p, 'Business owner')
+    await expect(p.locator('.atlas-brief h1')).toContainText(address)
+    await expect(p.getByLabel('Ask Sitewise')).toBeEditable()
+  })
   test.use({ workspace: 'owner', startMap: '3d' })
   test('owners can ask about a selected pin, clear it and inspect an overlay in chat', async ({
     page: p,

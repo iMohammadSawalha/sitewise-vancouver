@@ -144,7 +144,7 @@ export function Wordmark() {
     </div>
   )
 }
-export function OwnerBar({
+export function WorkspaceBar({
   menu,
   toggle,
   language,
@@ -152,6 +152,7 @@ export function OwnerBar({
   open,
   reset,
   analyst,
+  switchMode,
   busy,
   history,
   hasChat,
@@ -167,7 +168,8 @@ export function OwnerBar({
         {language}
         {hasChat && (
           <button
-            aria-label={t('Start a new chat')}
+            className="new-chat"
+            aria-label={analyst ? t('Reset analysis') : t('Start a new chat')}
             title={t('Start a new chat')}
             disabled={busy}
             onClick={() => reset()}
@@ -195,6 +197,7 @@ export function OwnerBar({
               ].map(([Icon, label, id]) => (
                 <button
                   key={id}
+                  aria-label={t(label)}
                   disabled={id === 'history' && (!history || busy)}
                   onClick={action(() => open(id))}
                 >
@@ -202,9 +205,9 @@ export function OwnerBar({
                   {t(label)}
                 </button>
               ))}
-              <button onClick={action(analyst)}>
+              <button onClick={action(switchMode)}>
                 <Layers size={17} />
-                {t('GIS analyst')}
+                {analyst ? t('Business owner') : t('GIS analyst')}
                 <ArrowUpRight size={14} />
               </button>
             </div>
@@ -214,13 +217,14 @@ export function OwnerBar({
     </div>
   )
 }
-export function Start({ start, chat, area }) {
+export function Start({ start, chat, area, analyst }) {
   return (
-    <section className="atlas-start welcome-owner">
+    <section className="atlas-start">
       <Vancouver />
       <div className="atlas-kicker">
         <MapPin size={14} />
         {area}
+        {analyst && ' · ' + t('GIS analyst')}
       </div>
       <h1>{bi('Where should you open?', 'وين تفتح مشروعك؟')}</h1>
       <p>

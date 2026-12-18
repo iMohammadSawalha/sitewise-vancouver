@@ -9,15 +9,15 @@
   --paper: #fcfcf8;
   color: var(--ink);
 }
-.owner {
+.workspace {
   background: var(--paper);
   --gutter: clamp(22px, 2.4vw, 42px);
 }
-.owner main {
+.workspace main {
   padding: 12px;
   padding-inline-start: 0;
 }
-.owner .map {
+.workspace .map {
   border-radius: 22px;
   background: #deebe5;
   box-shadow: 0 0 0 1px #19372d12;
@@ -210,13 +210,13 @@
   margin-inline-start: auto;
   color: #80968d;
 }
-.owner .bottom {
+.workspace .bottom {
   border: 0;
   box-shadow: none;
   background: var(--paper);
   padding: 10px calc(var(--gutter) - 6px) 16px;
 }
-.owner .composer {
+.workspace .composer {
   background: white;
   border: 1px solid #cddbd2;
   box-shadow:
@@ -225,35 +225,35 @@
   border-radius: 20px;
   padding: 14px 14px 10px;
 }
-.owner .composer:focus-within {
+.workspace .composer:focus-within {
   border-color: #629284;
   box-shadow: 0 0 0 3px #176a4a10;
 }
-.owner .composer textarea {
+.workspace .composer textarea {
   font-size: 15px;
   line-height: 1.5;
   min-height: 48px;
 }
-.owner .composer .send {
+.workspace .composer .send {
   margin-inline-start: auto;
   border-radius: 50%;
   width: 37px;
   height: 37px;
 }
-.owner .composer .send:disabled {
+.workspace .composer .send:disabled {
   background: #e1eae4;
   color: #526d60;
   opacity: 1;
 }
-.owner .composer .attach {
+.workspace .composer .attach {
   color: #577067;
 }
-.owner .ask-context,
-.owner .asked-place {
+.workspace .ask-context,
+.workspace .asked-place {
   background: #edf5ef;
   color: #165747;
 }
-.owner .asked-place {
+.workspace .asked-place {
   padding-block: 4px;
 }
 .atlas-turn {
@@ -261,7 +261,7 @@
   margin: 0 0 25px;
   animation: enter-field 0.22s ease-out;
 }
-.owner .atlas-turn .question {
+.workspace .turn .question {
   background: #e9efea;
   color: #203a32;
   border-radius: 16px 16px 3px 16px;
@@ -453,53 +453,53 @@
   color: var(--soft);
 }
 .owner .city-step,
-.owner:not(.tools-open) .city-bar,
-.owner .maplibregl-ctrl-compass {
+.workspace:not(.tools-open) .city-bar,
+.workspace .maplibregl-ctrl-compass {
   display: none;
 }
-.owner .map .city-actions {
+.workspace .map .city-actions {
   top: 16px;
   inset-inline-end: 16px;
   inset-inline-start: auto;
   box-shadow: 0 2px 10px #183a3026;
 }
-.owner .city-actions button {
+.workspace .city-actions button {
   width: 36px;
   height: 36px;
   color: #315648;
 }
-.owner .city-actions button:hover,
-.owner .city-actions button[aria-expanded='true'] {
+.workspace .city-actions button:hover,
+.workspace .city-actions button[aria-expanded='true'] {
   color: #13604a;
   background: #e3eee7;
 }
-.owner .city-scene .maplibregl-ctrl-top-right {
+.workspace .city-scene .maplibregl-ctrl-top-right {
   inset-inline-end: 10px;
   inset-inline-start: auto;
   top: auto;
   bottom: 26px;
 }
-.owner .maplibregl-ctrl-group {
+.workspace .maplibregl-ctrl-group {
   box-shadow: 0 2px 12px #1b3d3120;
 }
-.owner .map.in-city .map-controls {
+.workspace .map.in-city .map-controls {
   top: 16px;
   inset-inline-end: 72px;
 }
-.owner .map.in-city .map-overlays {
+.workspace .map.in-city .map-overlays {
   top: 15px;
   inset-inline-start: 12px;
 }
-.owner .map.in-city .city-results {
+.workspace .map.in-city .city-results {
   top: 18px;
 }
-.owner .map.in-city:has(.map-overlays) .city-results {
+.workspace .map.in-city:has(.map-overlays) .city-results {
   top: 58px;
 }
-.owner .map.in-city:has(.menu-open, .search-open) .map-overlays {
+.workspace .map.in-city:has(.menu-open, .search-open) .map-overlays {
   visibility: hidden;
 }
-.owner .map .city-bar {
+.workspace .map .city-bar {
   top: auto;
   bottom: 26px;
   inset-inline-start: 14px;
@@ -507,25 +507,25 @@
   flex-wrap: wrap;
   z-index: 6;
 }
-.owner .map .city-info {
+.workspace .map .city-info {
   max-width: min(300px, calc(100% - 85px));
   bottom: 35px;
 }
-.owner .map .city-pin,
-.owner .map-pin span {
+.workspace .map .city-pin,
+.workspace .map-pin span {
   background: #166251;
 }
-.owner .map .city-pin:after {
+.workspace .map .city-pin:after {
   background: #166251;
 }
-.owner .map .city-pin[aria-pressed='true'],
-.owner .map .city-pin:hover {
+.workspace .map .city-pin[aria-pressed='true'],
+.workspace .map .city-pin:hover {
   background: #0b4035;
   outline: 4px solid #b9e6d78c;
 }
-.owner .city-feature .ask-place,
-.owner .city-info .ask-place,
-.owner .leaflet-popup-content .ask-place {
+.workspace .city-feature .ask-place,
+.workspace .city-info .ask-place,
+.workspace .leaflet-popup-content .ask-place {
   background: var(--tint);
   color: var(--accent);
 }
@@ -547,44 +547,26 @@
   ) {
   display: none;
 }
-.owner .map-controls .layer-wrap {
+.workspace .map-controls .layer-wrap {
   margin-inline-start: auto;
 }
-.owner :is(.city-info, .maplibregl-popup-content, .street-card, .float) {
+.workspace :is(.city-info, .maplibregl-popup-content, .street-card, .float) {
   --accent: #14614f;
 }
-.owner :is(.city-info, .city-feature) button {
+.workspace :is(.city-info, .city-feature) button {
   color: var(--accent);
 }
-.owner .mobile-switch {
+.workspace .mobile-switch {
   background: #174c41;
 }
-.lab .brand img {
-  filter: hue-rotate(-100deg);
-}
-.lab .side-head,
-.lab header {
-  background: #fbfcf8;
-}
-.lab .role .on {
-  color: #105542;
-  background: #fff;
-}
-.lab .map .city-pin[aria-pressed='true'] {
-  background: #13614f;
-  outline-color: #87d8bd7d;
-}
-.lab .city-pin:after {
-  background: var(--accent);
-}
-[dir='rtl'] .owner :is(.atlas-brief h1, .atlas-start h1) {
+[dir='rtl'] .workspace :is(.atlas-brief h1, .atlas-start h1) {
   font-family: var(--sans);
   font-weight: 650;
   line-height: 1.45;
   letter-spacing: 0;
 }
 [dir='rtl']
-  .owner
+  .workspace
   :is(
     .lucide-arrow-left,
     .lucide-arrow-right,
@@ -610,61 +592,61 @@
   }
 }
 @media (max-width: 750px) {
-  .owner main {
+  .workspace main {
     padding: 0;
   }
-  .owner .map {
+  .workspace .map {
     border-radius: 0;
   }
-  .owner .owner-panel {
+  .workspace .owner-panel {
     width: 100%;
     max-width: none;
   }
-  .owner .mobile-switch {
+  .workspace .mobile-switch {
     top: 17px;
     inset-inline-end: 16px;
     height: 36px;
     min-width: 0;
     padding: 0 12px;
   }
-  .owner.show-map .mobile-switch {
+  .workspace.show-map .mobile-switch {
     inset-inline-start: 14px;
     inset-inline-end: auto;
     top: auto;
     bottom: 29px;
   }
-  .owner .atlas-head {
+  .workspace .atlas-head {
     min-height: 70px;
-    padding-inline-end: 108px;
+    padding-inline-end: 116px;
     padding-inline-start: 16px;
   }
-  .owner .atlas-nav {
+  .workspace .atlas-nav {
     gap: 0;
   }
-  .owner .atlas-nav .lang-toggle {
+  .workspace .atlas-nav .lang-toggle {
     min-width: 35px;
     font-size: 12px;
     padding: 4px;
   }
-  .owner .atlas-menu {
+  .workspace .atlas-menu {
     inset-inline-end: -70px;
   }
-  .owner .bottom {
+  .workspace .bottom {
     padding-bottom: max(12px, env(safe-area-inset-bottom));
   }
-  .owner .composer textarea {
+  .workspace .composer textarea {
     font-size: 16px;
   }
-  .owner .map .city-bar {
+  .workspace .map .city-bar {
     bottom: 108px;
   }
-  .owner .map .city-info {
+  .workspace .map .city-info {
     bottom: 84px;
   }
-  .owner .flat-tools {
+  .workspace .flat-tools {
     bottom: 80px;
   }
-  .owner .atlas-logo {
+  .workspace .atlas-logo {
     font-size: 19px;
     gap: 6px;
   }
@@ -672,20 +654,159 @@
     max-width: 460px;
     margin-inline: auto;
   }
-  .owner .map .city-actions {
+  .workspace .map .city-actions {
     inset-inline-end: 8px;
     top: 12px;
   }
-  .owner .city-scene .maplibregl-ctrl-top-right {
+  .workspace .city-scene .maplibregl-ctrl-top-right {
     inset-inline-end: 2px;
   }
 }
 @media (max-width: 360px) {
-  .owner .atlas-logo {
+  .workspace .atlas-logo {
     font-size: 0;
     gap: 0;
   }
-  .owner .atlas-head {
-    padding-inline-end: 102px;
+  .workspace .atlas-head {
+    padding-inline-end: 116px;
   }
+}
+
+/* The analysis workspace adds measured evidence inside the shared shell. */
+.lab .lab-bar {
+  background: transparent;
+  border-block: 1px solid var(--border);
+  padding: 7px 0;
+  border-radius: 0;
+  margin-bottom: 16px;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.lab .lab-bar button {
+  min-height: 28px;
+  font-size: 12px;
+}
+.lab .search-summary {
+  margin: 0 var(--gutter);
+  color: var(--soft);
+  padding-bottom: 4px;
+}
+.lab .search-summary > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lab .atlas-scroll {
+  padding-top: 6px;
+}
+.lab .site {
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+  margin: 0;
+  padding-inline-end: 4px;
+}
+.lab .site .row {
+  padding-inline-start: 0;
+}
+.lab .site:is(:hover, :focus-within, .current-place) {
+  background: #edf4ee;
+}
+.lab
+  :is(
+    .rank,
+    .spark,
+    .radius-control,
+    .inspect-call,
+    .past-view,
+    .audit-card button:hover,
+    .turn-actions button:hover
+  ) {
+  background: var(--tint);
+  color: var(--accent);
+}
+.lab .audit-card {
+  background: #f3f7f2;
+  border-color: var(--border);
+  color: var(--ink);
+}
+.lab
+  :is(
+    .audit-card button,
+    .audit button,
+    .trace,
+    .activity button,
+    .site .location .site-flow,
+    .turn-actions button
+  ) {
+  color: var(--accent);
+}
+.lab .answer p {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.lab .details {
+  background: var(--paper);
+}
+.lab .feed:has(.atlas-start) {
+  display: flex;
+  flex-direction: column;
+}
+.lab .lab-bar {
+  flex-shrink: 0;
+}
+.lab .atlas-logo {
+  white-space: nowrap;
+}
+.lab .composer .agent {
+  background: transparent;
+  color: var(--soft);
+}
+.lab .feed .result-head h2 {
+  font-size: 16px;
+}
+.lab .role .on {
+  color: var(--accent);
+}
+.workspace.tools-open .city-info {
+  visibility: hidden;
+}
+.workspace .map .city-info .shape-label,
+.workspace .map .city-bar button:first-child {
+  color: var(--accent);
+}
+.lab .turn-actions .view-sites,
+.lab .audit-stats {
+  background: #fff;
+  border: 1px solid var(--border);
+}
+.lab .fit-controls button {
+  background: transparent;
+  color: var(--accent);
+  border-color: #c6d9cf;
+}
+.lab .fit-controls button:hover {
+  background: var(--tint);
+}
+.lab .search-summary {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+.lab .feed .turn {
+  scroll-margin-top: 16px;
+}
+.lab .atlas-start .harbour {
+  max-height: 14vh;
+  margin-bottom: 24px;
+}
+.lab .atlas-start .ideas {
+  margin-top: 22px;
+}
+
+.workspace .atlas-scroll {
+  position: relative;
+  overflow-anchor: none;
 }
