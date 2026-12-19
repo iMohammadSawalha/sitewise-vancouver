@@ -160,6 +160,9 @@ async function serve(req, res) {
           business: params.get('business'),
           radius: Number(params.get('radius')),
           ids: params.getAll('id'),
+          ...(params.has('settings') && {
+            settings: JSON.parse(params.get('settings')),
+          }),
         }),
       )
     } catch {
@@ -177,6 +180,9 @@ async function serve(req, res) {
             ? Number(params.get('radius'))
             : undefined,
           map: true,
+          ...(params.has('settings') && {
+            settings: JSON.parse(params.get('settings')),
+          }),
         }),
       )
     } catch {
@@ -367,7 +373,11 @@ async function serve(req, res) {
       reservation?.release?.()
     }
   }
-  const project = ['/gis/Sitewise.qgz', '/gis/Vancouver.gpkg'].includes(path)
+  const project = [
+    '/gis/Sitewise.qgz',
+    '/gis/Vancouver.gpkg',
+    '/gis/Candidates.gpkg',
+  ].includes(path)
   // Tile sets are sparse. A missing tile must be a 404, not the app page,
   // or the map reads HTML as a tile and reports an error.
   if (dev && !project && /^\/(buildings|base)\/[\w-]+\.pbf$/.test(path)) {

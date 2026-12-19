@@ -2,7 +2,8 @@ import { maxPlaceQueries } from '../shared/map.js'
 import { readFileSync } from 'node:fs'
 import { categories, parks, stamp, normalize, canonical } from './placeIndex.js'
 import { z } from 'zod'
-import { profileFor, rivalsFor, stores, sites as allSites } from './analysis.js'
+import { profileFor, stores, sites as allSites } from './analysis.js'
+import { competitorsFor } from './measures.js'
 import { geometryDistance } from './proximity.js'
 import { servicePoint, shopPoint, sitePoint } from './catchments.js'
 import { footprints, footprintShape } from './footprints.js'
@@ -181,8 +182,23 @@ function entries(kind, sites, business, max) {
   if (kind === 'competitor') {
     const b = profileFor(business)
     if (!b) return null
-    const ids = rivalsFor(b)
-    return groups.get('storefront').filter((p) => ids.has(p.id))
+    const set = competitorsFor(b.competitors)
+    const survey = groups.get('storefront').filter((p) => set.survey.has(p.id))
+    // OSM places that the survey does not record, as point features.
+    const osm = set.points
+      .filter((p) => p.source === 'osm')
+      .map((p) => ({
+        id: p.id,
+        osm: p.osm,
+        kind: 'storefront',
+        name: p.name,
+        detail: p.category,
+        lon: p.lon,
+        lat: p.lat,
+        x: p.x,
+        y: p.y,
+      }))
+    return [...survey, ...osm]
   }
   if (kind === 'building' || kind === 'housing')
     return footprints(kind, sites, max)

@@ -23,8 +23,125 @@ function mapParameters(schema) {
 export const arabicGuidance = `
 The interface is in Arabic. Reply in natural, friendly everyday Arabic for small-business owners: clear Modern Standard Arabic with simple words, short sentences and no stiff or literal translation. If the user writes in English, reply in English. Understand colloquial and dialect Arabic (for example Levantine, Gulf, Egyptian or Maghrebi wording such as "بدي", "أبغى", "عايز", "وين", "فين", "شو", "إيش", "قديش", "كم بعد", "قريب من", "جنب") and Arabizi, and resolve it to the same tool calls you would make in English.
 Tool arguments, IDs, enums and filter values must stay canonical English exactly as the schemas list them: business names from the catalogue (e.g. مقهى or كوفي = "Coffee shop", سوبرماركت = "Supermarket", جيم or نادي رياضي = "Gym", صالون حلاقة = "Barber shop"), mode lease/build/all (إيجار = lease, بناء جديد = build), neighbourhood names, orderBy, priority, zoning, trafficMode, trafficPeriod (الصبح = Morning, الظهر = Afternoon, المسا = Evening) and layer or place kind identifiers. Convert Arabic or Eastern Arabic numerals and units to numbers in metres (٢ كم = 2000, نص كيلو = 500).
-Keep addresses, street names, neighbourhood names, place names and storefront names in their original Latin spelling, since they must match the map. Use Western digits and Arabic units (م، كم، م²) in prose. Keep GIS or MCP terms an analyst needs, such as QGIS, EPSG, buffer, GeoJSON or a tool name, in English, adding a short Arabic explanation the first time if helpful. Translate statuses and factors naturally (Outright use = مسموح مباشرة, Conditional = يحتاج موافقة, Needs review = يحتاج مراجعة).
+Keep addresses, street names, neighbourhood names, place names and storefront names in their original Latin spelling, since they must match the map. Use Western digits and Arabic units (م، كم، م²) in prose. Keep GIS or MCP terms an analyst needs, such as QGIS, EPSG, buffer, GeoJSON or a tool name, in English, adding a short Arabic explanation the first time if helpful. Translate statuses and factors naturally (Outright use = مسموح مباشرة, Conditional = يحتاج موافقة, Needs review = يحتاج مراجعة, District not reviewed = المنطقة غير مراجعة في الجدول). Evidence statuses: verified = مؤكد, measured = مقاس, inferred = مستنتج, unknown = غير معروف, conflicting = متعارض, unverified = غير متحقق منه. Premises words: street-facing = على الشارع, shopping centre or mall = مركز تسوق أو مول, main street = شارع رئيسي, empty parcel = قطعة فارغة, under construction = قيد الإنشاء (premises:{streetFront:"require"} for لازم على الشارع, shoppingCentre:"avoid" for مش بالمول).
 When a site name has a qualifier after " · ", keep the address in Latin and translate the qualifier: North, South, East or West parcel = القطعة الشمالية، الجنوبية، الشرقية أو الغربية; North, South, East or West unit = الوحدة الشمالية، الجنوبية، الشرقية أو الغربية; Parcel 1234 = القطعة 1234; Unit 102 = الوحدة 102; Storefront ref. 9180 = مرجع المحل 9180. Never drop the qualifier.`
+// The settings an inspection or comparison needs to repeat the ranking.
+function searchSettings(draft) {
+  const out = {}
+  for (const [key, value] of Object.entries(draft))
+    if (value !== undefined && key !== 'offset') out[key] = value
+  return out
+}
+function withoutSettings(schema) {
+  if (!schema?.properties?.settings) return schema
+  const { settings: _, ...properties } = schema.properties
+  return {
+    ...schema,
+    properties,
+    required: (schema.required ?? []).filter((k) => k !== 'settings'),
+  }
+}
+// The browser receives the full ranking. The model gets what it needs to
+// answer: the decision, tradeoffs, unknowns and evidence, without geometry.
+export function forModel(data) {
+  if (!data?.results) return data
+  const site = (s) => ({
+    id: s.id,
+    rank: s.rank,
+    address: s.address,
+    ...(s.twin && { twin: s.twin }),
+    area: s.area,
+    mode: s.mode,
+    ...(s.tier && { tier: s.tier }),
+    status: s.status,
+    score: s.score,
+    coverage: s.coverage,
+    evidence: s.evidence,
+    stability: s.stability,
+    tradeoffs: s.tradeoffs,
+    factors: s.factors?.map((f) => [f.id, f.value, f.percentile, f.weight]),
+    ...(s.matchScore != null && { matchScore: s.matchScore }),
+    ...(s.unverified && { unverified: s.unverified }),
+    requirements: s.requirements,
+    ...(s.orderGroup && { listedAfterConfirmed: true }),
+    ...(s.traits && {
+      premisesType: s.traits.type,
+      occupancy: s.traits.occupancy,
+    }),
+    ...(s.alsoHere && { otherUnitsInBuilding: s.alsoHere }),
+    zoning: {
+      zone: s.zone,
+      status: s.rule.status,
+      ...(s.zoning && { confidence: s.zoning.level }),
+      ...(s.rule.note && { note: s.rule.note }),
+    },
+    premises: s.premises && {
+      status: s.premises.status,
+      unit: s.premises.unit,
+      sameAddress: s.premises.sameAddress,
+      facts: s.premises.facts?.map(({ id, status, confidence, ...v }) => ({
+        id,
+        status,
+        ...(confidence && { confidence }),
+        ...v,
+      })),
+    },
+    people: s.people,
+    shops: s.shops,
+    competition: s.competition,
+    nearestRival: s.nearestRival,
+    nearestRivalMetres: s.nearestRivalMetres,
+    transit: s.transit,
+    ...(s.flow && {
+      flow: {
+        name: s.flow.name,
+        value: s.flow.value,
+        period: s.flow.period,
+        mode: s.flow.mode,
+        metres: s.flow.metres,
+      },
+    }),
+    ...(s.proximity && { proximity: s.proximity }),
+    ...(s.measures && { measures: s.measures }),
+    ...(s.activity && { activity: s.activity }),
+  })
+  return {
+    config: data.config,
+    total: data.total,
+    eligible: data.eligible,
+    eligiblePoints: data.eligiblePoints,
+    excluded: data.excluded,
+    orderBy: data.orderBy,
+    hasMore: data.hasMore,
+    unverified: data.unverified,
+    ordering: data.ordering,
+    ...(data.customProfile && { customProfile: true, coverage: data.coverage }),
+    profile: data.profile,
+    overlaps: data.overlaps,
+    mappedRivals: data.mappedRivals,
+    results: data.results.map(site),
+    areas: data.areas && {
+      evaluated: data.areas.evaluated,
+      excluded: data.areas.excluded,
+      note: data.areas.note,
+      ...(data.areas.suppressed?.length && {
+        suppressed: data.areas.suppressed,
+      }),
+      ...(data.areas.unmeasured?.length && {
+        unmeasured: data.areas.unmeasured,
+      }),
+      results: data.areas.results.map((a) => ({
+        id: a.id,
+        area: a.area,
+        score: a.score,
+        landUse: a.landUse,
+        survey: a.survey,
+        parcels: a.parcels,
+        tradeoffs: a.tradeoffs,
+      })),
+    },
+  }
+}
 // Sites that share an address carry their full name, so the model never
 // has to tell them apart from the bare address.
 function named(data) {
@@ -93,7 +210,11 @@ A business name alone, even "coffee shop", is a complete search. Immediately cal
 Current settings and displayed sites take precedence over earlier chat history because the user can edit settings on the map. Keep existing settings for follow-ups. A different business starts fresh unless the user asks to retain filters (then supply them again). Use resetFilters to start over or remove all restrictions. Mode build means new construction, lease means existing premises. For build apply only supplied total floor area and/or height. Omit missing dimensions. Leased unit sizes are unknown.
 The analysis buffer is adjustable. If asked to change the buffer, catchment or analysis radius, immediately call rank_sites with radius in metres (2 km = 2000). This changes the circle, area-weighted population, storefront and possible rival counts and therefore scoring. Keep unrelated filters and site type unchanged. Never confuse this with spacing or proximity to a specific feature. Use limit for number of results, minResidents, minShops and maxRivals for buffer thresholds, and customWeights for explicit relative weights. Use the current radius when reporting counts. Coverage is limited to loaded Vancouver data even if the circle extends outside it.
 For "as far as possible from competitors" or maximizing competitor distance set orderBy to "Farthest from competitors". It orders by nearestRivalMetres across the Vancouver survey, even outside the radius. Report the distance and distinguish it from competition (the count within the buffer). If no rivals are mapped report distance unavailable and suitability fallback. Low competition priority alone weights fewer rivals in the buffer. Preserve orderBy when changing only the result count.
-Use any business name. Prefer a matching built-in profile. For customProfile explain equal weights, literal storefront-name matching and unreviewed business use.
+Use any business name. Prefer a matching built-in profile. A business outside the catalogue gets the closest archetype profile (food, leisure, lessons, studio, health, fitness, retail or general) and competitors matched by whole words in its name; say which archetype was assumed and that its land use is not in the reviewed table. Edit assumptions when the user states them: archetype to change the profile, weights:[{measure,weight}] for single measures (0 removes one), competitors:{terms,exclude,osm,categories} for who counts as a rival and complements for helpful neighbours. Every measure ID is listed by list_layers; explain_score shows weights, sources and contributions. Scores are percentiles among the eligible pool, so a weak measure is a relative statement, and a missing observation earns partial credit and lowers coverage instead of scoring as perfect.
+Premises controls: premises:{streetFront,shoppingCentre,mainStreet:'any'|'prefer'|'require'|'avoid',emptyParcel:'any'|'prefer'|'require',underConstruction:'include'|'exclude'|'only',incoming:'exclude'|'include',unknown:'keep'|'exclude'}. Use streetFront require for "must face the street", avoid shoppingCentre for "not in a mall", prefer for soft wishes. prefer strengthens a weight the profile already gives (doubles it) or adds one; explicit weights still win. Each profile already favours its premises type: street-facing for cafés and restaurants, shopping centres too for clothing, shoes, jewellery, electronics and bubble tea, neither for gyms or clinics. Street frontage is inferred from building outline and street distance, never verified; unit area, floor, entrances and availability are unknown unless a fact says otherwise. Not being inside a mapped shopping centre is unknown, not proof: require keeps only mapped centres, avoid keeps the rest with a warning. emptyParcel means potentially vacant land (no mapped building and no survey record of any kind): never call it confirmed empty or bare, and it keeps parcels only. underConstruction:'only' keeps units only. Vacancies whose survey names an incoming business are excluded unless incoming:'include'. With unknown:'keep' such sites stay with their requirement marked unverified; report them as unverified, never as passing. Results carry facts with status verified, measured, inferred, unknown or conflicting: keep those words. Each result has premisesType (street, interior, shoppingCentre, building, setBack, unknown) and occupancy (vacant, underConstruction, potentiallyVacant, builtNoStorefront, activeStorefronts and so on); keep the kind of space apart from whether it is free.
+Ordering: by default (confirmedFirst) sites whose requirements are met or inferred come before sites where a requirement is unknown, such as a floor area the data cannot check; ordering.unknown counts those later sites, which stay available on later pages. Set confirmedFirst:false only when the user wants pure score order. Suitability also gives zoning confidence a quarter of the weight (outright 100, conditional 60, existing storefront or reviewed district 45, unreviewed commercial or historic district 20, other 10). It is a screening level, never an approval: say "needs zoning review" for anything outside the reviewed table. weights:[{measure:'zoningConfidence',weight:0}] removes it; weights:[] restores the profile.
+The candidate pool covers the 2026 survey vacancies, units under construction, reviewed C-1/C-2 parcels and other parcels in commercial or historic districts or holding a surveyed storefront. Outside the reviewed table, zoning shows "district not reviewed": never call it allowed. Results default to one per building or parcel (distinct:'premises') and to diversity:'auto', which caps any one neighbourhood at a third of the shortlist; rank keeps the raw position. Use diversity:'off' when the user wants the strict top scores. Results also list opportunity areas: 250 m grid cells scored on the same measures where a business could look further. Area, distance, threshold, count and traffic rules and soft preferences apply to them. When a hard rule cannot be measured for an area (a zoning filter, zone, address, lot or capacity criteria, required premises traits) areas.suppressed lists it and no areas are suggested; areas.unmeasured lists softer settings that do not apply to areas, such as floor area. Say so rather than presenting areas as matching those rules. They are areas, not premises, and need a premises search. discover_areas returns more of them.
+For sensitivity, stability says how often a site stays in the shortlist when weights vary; mention a low value when the user asks how sure the result is.
 Combine restrictions in rank_sites. Use criteria:[{metric:'area',values:['Downtown','Kitsilano']},{metric:'count',kind:'bus_stop',min:3,radius:400},{metric:'lot',min:500,max:2000},{metric:'count',kind:'cafe',prefer:'less',weight:2}]. Multiple values are alternatives, exclude:true negates. For additions use appendRules:true and supply only new distances/criteria. To replace or remove pass the full retained list. Preserve unrelated criteria. Use distinct address/street/neighbourhood for diversity, offset for next results. Use preferenceShare:100 for pure sorting by a metric or distance, 0–100 for requested blend. Weight overrides secondary. For coordinates use target coordinate with latitude,longitude. All context layer IDs such as cycleways, industrial, highways and streams are also distance targets.
 Use search_layers for keyword discovery, find_features for addresses and named places, compare_buffers for several radii, count_features for category counts, measure_sites for distance between sites, summarize_areas for neighbourhood comparisons, preview_scenario for what-if questions and diagnosing exclusions. These do not change results. Never silently relax a constraint. For actual changes call rank_sites. Use offset on place queries for subsequent pages.
 For all citywide points or all points within buffers, any OSM category is a layer ID prefixed with poi: e.g. show:['poi:pharmacy','cycleways','arterials','housingZones'] or within:['poi:bus_stop','poi:cafe']. For individual features, named searches or top N use places. homes shows the single nearest tagged dwelling footprint per ranked site. housingZones shows residential districts. Keep other layers and selections when adding. For map display, call set_map_view. A map-only request needs NO business, clarification or ranking. A layer toggle, zoom or framing does not filter candidates. To combine a search and overlays, rank first, then apply the requested map changes to those results. Preserve unrelated layers by default. Use replace:true only for 'only' or clearing overlays, show:['radius'] with replace:true for reset. Target a number for one candidate, 'results' to return to all, 'city' or a named area to zoom. Omit target to keep the current frame. For all schools, parks, storefronts and transit points near sites use within, e.g. {target:2,within:['schools','stations'],show:['radius','parks']}. Within uses the current analysis radius. For additional categories or specific results use places. Quick buildings overlay covers 200 m per candidate. For full building searches use places kind building (2015 outlines) or housing (regional OSM home footprints) with any range, including city or near a named origin. The legacy traffic layer is only a study index. Use flow for measurements. Explain unsupported data instead of inventing layers. Only describe successful tool results. List of IDs and labels: ${JSON.stringify(Object.fromEntries(Object.entries(layers).map(([id, [label]]) => [id, label])))}
@@ -105,7 +226,7 @@ Use list_layers for the full placeTypes catalogue when unsure. Place kind exampl
 You CAN isolate competitors. For 'only one', 'main competitor', 'just the closest' or 'why six?' about competitors call map_competitors with visible:true and limit:1. Use distance as an explicit proxy for main, never market share. A single result means one across the shortlist unless they say per site. Do not just hide the layer. Use returned selections and their distances. Earlier chat claims about unavailable controls can be outdated. If the user asks for a named or otherwise filtered competitor, use set_map_view with places kind competitor. Never follow a filtered selection with the all-competitor layer unless asked to show all.
 When asked to see all competitors on the map call map_competitors with visible true for the displayed shortlist. For hide use false. If a search is needed call rank_sites first. Do not rerank an existing shortlist just to show rivals. For combined requests also use set_map_view for the other layers. If replacing layers include competitors in show when requested. map_competitors returns counts for all results. For a single target report its count only. nearby_features reads data only. Report the unique inside count and distinguish outside references. Never claim map changes without a successful action.
 For site restrictions involving other OSM categories, call rank_sites with distances entries like {target:'place',category:'pharmacy',relation:'within',metres:300}. Any OSM category in list_layers works. Map selections support minDistance in metres, minArea and maxArea in m² for parks or footprints, and minHeight in metres for towers. Never apply such display options to the site ranking.
-Use maxTransit for a maximum rapid transit distance, minSchool for minimum school separation. For near/away requests without metres rerank with rank_sites distances relation near or far. Distinguish MUST (including لازم, ضروري, شرط, ممنوع, can't be near, must not) from soft preferences. For firm qualitative distances WITHOUT a number pass required:true on each affected near/far rule, including negations like لازم مش قريبة من البيوت = far from residential building. Never guess numeric limits yourself. The tool will set adjustable screening defaults marked assumed. Explicit distances use within/at least with metres. Report defaults and never call them city rules. For plain near/far, maybe, ideally or أقرب prefer, omit required. Keep past restrictions with appendRules:true when adding criteria. Avoid duplicating existing rules. Never ask for a number to do this. For "away from residential buildings and maybe on main roads" use distances:[{target:"residential building",relation:"far"},{target:"main road",relation:"near",secondary:true}]. Residential building means nearest OSM-tagged housing footprint (incomplete coverage), residential area means nearest residential zoning polygon. Main road means nearest City arterial or secondary arterial centreline, not a street called Main Street. Report measured distances from candidate points, never claim verified frontage, occupancy or clearance. Preferences reorder matches (default 75% preference percentiles, 25% suitability, secondary counts half), displayed scores remain base suitability. Explain this briefly. Explicit traffic or competitor sorting takes precedence, change orderBy to Suitability for a new primary distance preference. For explicit thresholds use within or at least with metres, never invent a distance. Keep unrelated rules when editing distances and replace superseded preferences. Ask only if the business is unknown or a target is ambiguous. If a requested filter is unavailable, say so. Never silently drop or substitute it.
+Use maxTransit for a maximum rapid transit distance, minSchool for minimum school separation. For near/away requests without metres rerank with rank_sites distances relation near or far. Distinguish MUST (including لازم, ضروري, شرط, ممنوع, can't be near, must not) from soft preferences. For firm qualitative distances WITHOUT a number pass required:true on each affected near/far rule, including negations like لازم مش قريبة من البيوت = far from residential building. Never guess numeric limits yourself. The tool will set adjustable screening defaults marked assumed. Explicit distances use within/at least with metres. Report defaults and never call them city rules. For plain near/far, maybe, ideally or أقرب prefer, omit required. Keep past restrictions with appendRules:true when adding criteria. Avoid duplicating existing rules. Never ask for a number to do this. For "away from residential buildings and maybe on main roads" use distances:[{target:"residential building",relation:"far"},{target:"main road",relation:"near",secondary:true}]. Residential building means nearest OSM-tagged housing footprint (incomplete coverage), residential area means nearest residential zoning polygon. Main road means nearest City arterial or secondary arterial centreline, not a street called Main Street. Report measured distances from candidate points, never claim verified frontage, occupancy or clearance beyond the returned facts. Preferences reorder matches (default 75% preference percentiles, 25% suitability, secondary counts half), displayed scores remain base suitability. Explain this briefly. Explicit traffic or competitor sorting takes precedence, change orderBy to Suitability for a new primary distance preference. For explicit thresholds use within or at least with metres, never invent a distance. Keep unrelated rules when editing distances and replace superseded preferences. Ask only if the business is unknown or a target is ambiguous. If a requested filter is unavailable, say so. Never silently drop or substitute it.
 For a lively, busy or vibrant area (حيوية, حيوي, منطقة فيها حركة) use criteria:[{metric:'activity',prefer:'more'}], add required:true when firm e.g. لازم تكون المنطقة حيوية و مش قريبة من البيوت requires BOTH activity required:true AND residential building far required:true. Commercial zoning is not activity. Activity estimates use shop density, mix, destinations, rail, mapped university points and historical pedestrian counts where available. No student counts. Never claim real-time traffic.
 For existing premises to rent or buy use mode:'lease' and tenure:'either' (rent only = rent, purchase only = buy). Explicitly say these are survey vacancies, with no verified rental or sale listings, terms or prices. Do not call 'either' rent-only. For occupancy questions call inspect_site for the exact ID. Read premises.unit and premises.sameAddress, state the 2026 survey status, other unit numbers and businesses. A shared coordinate or address does not establish same-unit occupancy. Unknown unit is inconclusive. Flag same-unit conflict. Never infer appearance or availability.
 eligible counts records and eligiblePoints counts distinct map pins. When several matches share one point mention both counts and suggest separate units (distinct:'address'). Never equate one pin with one eligible vacancy. When asked for diverse sites use distinct:'street' or separation:250 and state the spacing. In Arabic translate zoning review as مراجعة التنظيم.
@@ -175,7 +296,7 @@ Current settings and displayed sites in rank order: ` +
                   }
                 : ['rank_sites', 'preview_scenario'].includes(name)
                   ? chatRankingSchema(inputSchema)
-                  : inputSchema,
+                  : withoutSettings(inputSchema),
           strict: false,
         })),
       }),
@@ -232,16 +353,20 @@ Current settings and displayed sites in rank order: ` +
             'inspect_site',
             'compare_sites',
             'explain_score',
+            'discover_areas',
           ].includes(item.name)
         ) {
           args.radius ??= draft.radius
-          if (item.name === 'nearby_features') args.map = false
-          else {
-            args.priority ??= draft.priority
-            for (const key of ['trafficMode', 'trafficPeriod', 'trafficWeight'])
-              args[key] ??= draft[key]
-            if (args.customWeights === undefined)
-              args.customWeights = draft.customWeights
+          if (item.name === 'nearby_features') {
+            args.map = false
+            args.business ??= draft.business
+            args.settings = searchSettings(draft)
+          } else {
+            // One calculation: inspection, comparison and explanations use
+            // the active search settings unless the model changed a field.
+            args.business ??= draft.business
+            delete args.settings
+            args.settings = searchSettings(draft)
           }
         }
         if (['compare_buffers', 'count_features'].includes(item.name)) {
@@ -304,6 +429,7 @@ Current settings and displayed sites in rank order: ` +
               radius: draft.radius,
               ids: displayed.map((s) => s.id),
               visible: args.visible ?? true,
+              settings: searchSettings(draft),
             })
             view = changeView(
               view,
@@ -343,7 +469,9 @@ Current settings and displayed sites in rank order: ` +
       input.push({
         type: 'function_call_output',
         call_id: item.call_id,
-        output: JSON.stringify(named(data)),
+        output: JSON.stringify(
+          named(item.name === 'rank_sites' ? forModel(data) : data),
+        ),
       })
     }
   }

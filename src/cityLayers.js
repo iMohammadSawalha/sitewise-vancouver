@@ -97,6 +97,7 @@ function buffer(site, radius) {
 }
 function selections(data, sites, active, chosen) {
   const {
+    areas,
     bounds,
     radius,
     showAllBuffers,
@@ -131,6 +132,25 @@ function selections(data, sites, active, chosen) {
       ),
     )
   }
+  // Opportunity areas: dashed amber squares with a faint fill, so they
+  // never read as the pins that mark premises.
+  for (const a of areas ?? [])
+    if (a.polygon)
+      out.push(
+        feature(
+          a.polygon,
+          '#b45309',
+          joined(
+            t('Opportunity area {n}', { n: a.position }),
+            a.area,
+            t('{score} / 100', { score: a.score }),
+            t(
+              'An area to investigate, scored like the premises. Not a listing or a zoning approval.',
+            ),
+          ),
+          { dashed: true, fill: '#f59e0b', opacity: 0.14 },
+        ),
+      )
   if (radius)
     for (const site of active
       ? [active]
@@ -350,6 +370,7 @@ export function useCityLayers(map, data, sites, active, chosen, lang, choose) {
     placeData,
     flowData,
     rivals,
+    areas,
     context,
     visible,
     picked,
@@ -378,7 +399,10 @@ export function useCityLayers(map, data, sites, active, chosen, lang, choose) {
     if (!map) return
     const features = selections(data, sites, active, chosen)
     map.getSource('selection').setData(collection(features))
-    map.getContainer().dataset.selection = features.length
+    // Opportunity areas are counted apart from the premises selection.
+    const drawn = (areas ?? []).filter((a) => a.polygon).length
+    map.getContainer().dataset.selection = features.length - drawn
+    map.getContainer().dataset.areas = drawn
     return () => popup.current?.remove()
   }, [
     map,
@@ -395,6 +419,7 @@ export function useCityLayers(map, data, sites, active, chosen, lang, choose) {
     picked,
     hit,
     bounds,
+    areas,
     lang,
   ])
   useEffect(() => {

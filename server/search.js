@@ -1,6 +1,6 @@
 import { requiredDistance } from '../shared/requirements.js'
 import { z } from 'zod'
-import { defaults, schema } from './analysis.js'
+import { defaults, schema, premisesDefaults } from './analysis.js'
 
 export const initialSearch = defaults
 export const rankingSchema = Object.fromEntries(
@@ -76,6 +76,24 @@ export function updateSearch(current, args) {
       if (change[field]) {
         change[field] = [...(base[field] ?? []), ...change[field]]
       }
+  // Premises settings and weight edits are patches: a follow-up that changes
+  // one trait or one weight keeps the others.
+  if (change.premises)
+    change.premises = {
+      ...premisesDefaults,
+      ...base.premises,
+      ...change.premises,
+    }
+  // An empty list restores the profile, as null does.
+  if (Array.isArray(change.weights) && !change.weights.length)
+    change.weights = null
+  if (change.weights)
+    change.weights = [
+      ...(base.weights ?? []).filter(
+        (w) => !change.weights.some((c) => c.measure === w.measure),
+      ),
+      ...change.weights,
+    ]
   if (change.tenure && !change.mode) change.mode = 'lease'
   if (change.mode && change.mode !== 'lease') change.tenure = null
   if (change.offset === undefined && Object.keys(change).length)
@@ -86,9 +104,15 @@ export function updateSearch(current, args) {
   if (change.priority && change.customWeights === undefined)
     next.customWeights = null
   if (next.customWeights) next.priority = 'Balanced'
-  if (!change.mode && (change.floor != null || change.height != null))
+  // A size alone means new construction. With existing premises the floor
+  // area stays as an unverified requirement because unit sizes are unknown.
+  if (
+    !change.mode &&
+    (change.floor != null || change.height != null) &&
+    base.mode !== 'lease'
+  )
     next.mode = 'build'
   if (next.mode !== 'lease') next.tenure = null
-  if (next.mode !== 'build') next.floor = next.height = null
+  if (next.mode === 'lease') next.height = null
   return next
 }

@@ -34,6 +34,18 @@ import { Workflows } from './Workflow'
 import { answerActions } from './answerActions'
 import { useSiteShape } from './siteShape'
 import { SiteName, PlaceLabel } from './siteName'
+import {
+  Facts,
+  unverifiedText,
+  tradeoffLines,
+  evidenceLabel,
+  stabilityText,
+  premisesTypeText,
+  occupancyText,
+  zoningText,
+  orderingText,
+  areaLimitText,
+} from './Premises'
 
 // A small two-ink Vancouver skyline for the empty conversation.
 function Vancouver() {
@@ -412,13 +424,48 @@ export function Choices({
             <small>
               <bdi>{s.area}</bdi> ·{' '}
               {s.mode === 'lease'
-                ? bi('Existing space', 'محل قائم')
-                : bi('Land', 'أرض')}
+                ? s.status === 'Vacant UC'
+                  ? t('Under construction')
+                  : bi('Existing space', 'محل قائم')
+                : s.traits?.occupancy === 'potentiallyVacant'
+                  ? t('Potentially vacant land')
+                  : bi('Land', 'أرض')}
+              {s.traits?.type === 'shoppingCentre'
+                ? ' · ' + t('Shopping centre')
+                : s.traits?.type === 'street'
+                  ? ' · ' + t('Street-facing')
+                  : ''}
+              {s.requirements === 'unknown'
+                ? ' · ' + t('Unconfirmed needs')
+                : s.unverified?.length > 0 && ' · ' + t('Inferred needs')}
             </small>
           </div>
           <ChevronRight size={17} />
         </button>
       ))}
+      {orderingText(analysis) && (
+        <p className="atlas-order-note">{orderingText(analysis)}</p>
+      )}
+      {(all || results.length <= 3) &&
+        (analysis.areas?.results?.length > 0 ||
+          analysis.areas?.suppressed?.length > 0) && (
+          <details className="atlas-areas">
+            <summary>{t('Areas worth a look')}</summary>
+            <p>
+              {t(
+                'Outlined on the map with dashed squares. These are 250 m areas that score well for this business, not available premises.',
+              )}
+            </p>
+            {areaLimitText(analysis.areas) && (
+              <p className="area-limits">{areaLimitText(analysis.areas)}</p>
+            )}
+            {analysis.areas.results.map((a) => (
+              <p key={a.id}>
+                <bdi>{a.area}</bdi> · {t('{score} / 100', { score: a.score })}
+              </p>
+            ))}
+          </details>
+        )}
       <div className="atlas-paging">
         {results.length > 3 && (
           <button onClick={() => setAll(!all)}>
@@ -465,6 +512,7 @@ export function Brief({
   rank,
   sites,
   select,
+  meta,
 }) {
   const boundary = useSiteShape(s)
   const radius = formatRadius(s.radius ?? config.radius)
@@ -513,6 +561,22 @@ export function Brief({
         'يوجد ' + num(s.shops) + ' محلًا على الخريطة ضمن ' + radius + '.',
       ),
     )
+  // Requirements the data cannot confirm come first: the person asked.
+  for (const u of s.unverified ?? [])
+    checks.push(t('Not confirmed: {item}', { item: unverifiedText(u) }))
+  if (s.rule?.status === 'Needs review')
+    checks.push(
+      t('Zoning for this use is not reviewed here: {level}.', {
+        level: zoningText(s.zoning),
+      }),
+    )
+  const frontage = s.premises?.frontage?.value
+  if (frontage === 'interiorPossible')
+    checks.push(
+      t('It may be an interior or set-back unit. Check the entrance.'),
+    )
+  for (const [kind, line] of tradeoffLines(s, meta))
+    if (kind === 'weakness') checks.push(line)
   if (conflict)
     checks.push(
       bi(
@@ -584,8 +648,27 @@ export function Brief({
       </h1>
       <p className="atlas-caption">
         {existing
-          ? bi('Existing space', 'محل قائم')
-          : bi('Land for potential redevelopment', 'أرض محتملة لإعادة التطوير')}
+          ? s.status === 'Vacant UC'
+            ? t('Space under construction')
+            : bi('Existing space', 'محل قائم')
+          : s.traits?.occupancy === 'potentiallyVacant'
+            ? t('Potentially vacant land, not confirmed')
+            : bi(
+                'Land for potential redevelopment',
+                'أرض محتملة لإعادة التطوير',
+              )}
+        {s.traits?.type &&
+          s.traits.type !== 'shoppingCentre' &&
+          s.traits.type !== 'unknown' &&
+          ' · ' + premisesTypeText(s.traits)}
+        {s.premises?.mall &&
+          ' · ' +
+            t('In {name}', {
+              name:
+                s.premises.mall.name === 'Unnamed shopping centre'
+                  ? t('a shopping centre')
+                  : s.premises.mall.name,
+            })}
         {boundary &&
           ' · ' +
             (boundary.kind === 'building'
@@ -615,6 +698,28 @@ export function Brief({
               ))}
             </section>
           ),
+      )}
+      {/* Evidence stays one tap away so the summary stays short. */}
+      {s.premises?.facts?.length > 0 && (
+        <details className="brief-evidence">
+          <summary>{t('What is known and unknown')}</summary>
+          <p>
+            {[
+              s.evidence && evidenceLabel(s.evidence),
+              t('{n}% of weight measured', { n: s.coverage }),
+              stabilityText(s),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+          <p>
+            {[premisesTypeText(s.traits), occupancyText(s.traits)]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+          {s.zoning && <p>{zoningText(s.zoning)}</p>}
+          <Facts facts={s.premises.facts} />
+        </details>
       )}
       {/* Actions on this place stay pinned to the panel bottom. */}
       <div className="brief-links">

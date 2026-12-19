@@ -2,6 +2,7 @@ import { shopIds, shopDistance, serviceDistances } from './catchments.js'
 import { gunzipSync } from 'node:zlib'
 import { existsSync, readFileSync } from 'node:fs'
 import { profileFor, stores, premises } from './analysis.js'
+import { competitorsFor } from './measures.js'
 
 const load = (name) =>
   JSON.parse(
@@ -11,7 +12,7 @@ const services = [
   ...load('schools').map((f) => ({ ...f, kind: 'school' })),
   ...load('stations').map((f) => ({ ...f, kind: 'station' })),
 ]
-let index
+let index, extra
 const context = new URL('../data/context/', import.meta.url)
 const split =
   !existsSync(new URL('../data/nearby.json.gz', import.meta.url)) &&
@@ -28,7 +29,14 @@ function loadIndex(siteId) {
       readFileSync(new URL('../data/nearby.json.gz', import.meta.url)),
     ),
   )
-  return index
+  if (index.sites[siteId]) return index
+  // Candidates added after the QGIS export keep their context separately.
+  extra ??= JSON.parse(
+    gunzipSync(
+      readFileSync(new URL('../data/nearby-extra.json.gz', import.meta.url)),
+    ),
+  )
+  return extra
 }
 
 export function nearbyBuildings(siteId) {
@@ -47,7 +55,13 @@ export function nearbyServices(siteId, radius, key) {
   )
 }
 
-export function surroundings(site, business, map = false, radius = 500) {
+export function surroundings(
+  site,
+  business,
+  map = false,
+  radius = 500,
+  config = {},
+) {
   const index = loadIndex(site.id)
   const ids = index.sites[site.id]
   if (!ids) throw Error('Missing spatial context')
@@ -59,19 +73,35 @@ export function surroundings(site, business, map = false, radius = 500) {
   const buildings = read('buildings'),
     streets = read('streets'),
     parcels = read('parcels')
-  const pattern = new RegExp(profileFor(business).pattern, 'i')
+  const set = competitorsFor(profileFor(business, config).competitors)
+  const rivals = set.survey
   const places = shopIds(site, radius).map((id) => {
     const [, name, category, lon, lat, address] = stores.get(id)
     return {
       name,
       category,
-      kind: pattern.test(name) ? 'rival' : 'shop',
+      kind: rivals.has(id) ? 'rival' : 'shop',
       address,
       lat,
       lon,
       metres: shopDistance(site.id, id),
     }
   })
+  // Competitors mapped only in OpenStreetMap count as rivals too.
+  for (const p of set.points) {
+    if (p.source !== 'osm') continue
+    const metres = Math.hypot(p.x - site.x, p.y - site.y)
+    if (metres <= radius)
+      places.push({
+        name: p.name,
+        category: p.category,
+        kind: 'rival',
+        source: 'osm',
+        lat: p.lat,
+        lon: p.lon,
+        metres: Math.round(metres),
+      })
+  }
   const distances = serviceDistances(site.id)
   for (const [i, f] of services.entries()) {
     const [lon, lat] = f.geometry.coordinates

@@ -15,6 +15,7 @@ data/**
 gis/**
 !gis/Sitewise.qgz
 !gis/Vancouver.gpkg
+!gis/Candidates.gpkg
 **/.env*
 **/.DS_Store
 !scripts/site-context.js

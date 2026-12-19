@@ -25,6 +25,10 @@ out = Path('public/buildings')
 # Match the survey point to geometry before tiling so that a building split by
 # a tile seam can still be highlighted in full. Never snap to a neighbour.
 leases = [s for s in json.loads(Path('data/sites.json').read_text()) if s['mode']=='lease']
+if Path('data/candidates.json.gz').exists():
+    import gzip
+    leases += [s for s in json.loads(gzip.decompress(Path('data/candidates.json.gz').read_bytes()))['sites']
+               if s['mode'] == 'lease']
 points = shapely.STRtree(shapely.points([(s['lon'], s['lat']) for s in leases]))
 matches = {}
 

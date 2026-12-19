@@ -12,6 +12,10 @@ export function useCompetitors(analysis, enabled, received) {
     business: analysis?.config.business,
     radius: analysis?.config.radius,
   })
+  // Edited competitor or archetype assumptions change who counts as a rival.
+  const { competitors, archetype } = analysis?.config ?? {}
+  if (competitors || archetype)
+    params.set('settings', JSON.stringify({ competitors, archetype }))
   ids.forEach((id) => params.append('id', id))
   const key = enabled && ids.length ? params.toString() : ''
   const valid =
@@ -55,7 +59,11 @@ function popup(items, results) {
     title.textContent = item.name
     title.dir = 'auto'
     const address = document.createElement('p')
-    address.textContent = iso(item.address) + ' · ' + t('Possible competitor')
+    // OpenStreetMap points have no civic address.
+    address.textContent =
+      (item.address ? iso(item.address) : t('Mapped in OpenStreetMap')) +
+      ' · ' +
+      t('Possible competitor')
     box.append(title, address)
     for (const d of item.distances) {
       const line = document.createElement('div')
@@ -188,7 +196,7 @@ export function Competitors({ api, layer, analysis, onHide, onLocate }) {
         place,
         label: [
           place.name,
-          place.address,
+          place.address ?? t('Mapped in OpenStreetMap'),
           ...place.distances.map(distance),
         ].join(' · '),
         existing: true,
@@ -257,7 +265,7 @@ export function Competitors({ api, layer, analysis, onHide, onLocate }) {
                 <bdi>{p.name}</bdi>
               </b>
               <small>
-                <bdi>{p.address}</bdi>
+                <bdi>{p.address ?? t('Mapped in OpenStreetMap')}</bdi>
               </small>
               <small>{p.distances.map(distance).join('  /  ')}</small>
             </button>

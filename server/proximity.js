@@ -6,12 +6,8 @@ import {
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { z } from 'zod'
-import {
-  nearestShop,
-  sitePoint,
-  servicePoint,
-  shopPoint,
-} from './catchments.js'
+import { competitorsFor } from './measures.js'
+import { sitePoint, servicePoint, shopPoint } from './catchments.js'
 
 const joinedTargets = ['residential building', 'residential area', 'main road']
 const joins = JSON.parse(
@@ -133,11 +129,16 @@ function targets(rule, stores, profile) {
         geometry: p.geometry ?? { type: 'Point', coordinates: [p.x, p.y] },
       }))
   }
-  if (target === 'storefront' || target === 'competitor') {
-    const pattern = new RegExp(profile.pattern, 'i')
+  if (target === 'competitor') {
+    // Survey and OSM competitors from the business definition.
+    features = competitorsFor(profile.competitors).points.map((p) => ({
+      id: p.id,
+      title: p.name,
+      geometry: { type: 'Point', coordinates: [p.x, p.y] },
+    }))
+  } else if (target === 'storefront') {
     features = []
     for (const [id, title, , lon, lat] of stores.values()) {
-      if (target === 'competitor' && !pattern.test(title)) continue
       features.push({
         id,
         title,
@@ -301,10 +302,15 @@ export function measurement(rule, stores, profile, countRadius) {
     )
   // Use the same projected points as the map and distance ranking.
   if (!counting && rule.target === 'competitor') {
-    const ids = features.map((f) => f.id)
+    const set = competitorsFor(profile.competitors)
     return (site) => {
-      const { id, metres } = nearestShop(site.id, ids)
-      return { name: stores.get(id)[1], metres }
+      const [x, y] = sitePoint(site.id) ?? [site.x, site.y]
+      let best = null
+      for (const p of set.points) {
+        const d = Math.hypot(p.x - x, p.y - y)
+        if (!best || d < best.metres) best = { name: p.name, metres: d }
+      }
+      return best
     }
   }
   const projected = rule.target !== 'street'

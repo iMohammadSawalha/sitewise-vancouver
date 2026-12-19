@@ -72,6 +72,16 @@ export function stages({ analysis: a, rows }) {
       .join(' · '),
   )
   add('zoning', bi('Zoning review', 'التنظيم'), t(c.zoning))
+  const wanted = Object.entries(c.premises ?? {}).filter(
+    ([k, v]) =>
+      !['any', 'include', 'keep'].includes(v) && !(k === 'unknown' && !v),
+  )
+  add(
+    'premises',
+    bi('Premises requirements', 'متطلبات المحل'),
+    wanted.map(([k, v]) => k + ' = ' + v).join(' · '),
+    wanted.length > 0,
+  )
   add(
     'height',
     bi('District height', 'ارتفاع المنطقة'),
@@ -81,7 +91,10 @@ export function stages({ analysis: a, rows }) {
   add(
     'floor',
     bi('Floor capacity', 'المساحة الطابقية'),
-    'lot × FSR ≥ ' + c.floor + ' m²',
+    'lot × FSR ≥ ' +
+      c.floor +
+      ' m² · ' +
+      bi('unit sizes unverified', 'مساحات الوحدات غير مؤكدة'),
     c.floor != null,
   )
   add(
@@ -146,6 +159,14 @@ export function stages({ analysis: a, rows }) {
       bi('Too close to a retained site', 'قريب من موقع سابق'),
       '≥ ' + c.separation + ' m',
     ],
+    [
+      'diversity',
+      bi(
+        'Neighbourhood already holds a third of the shortlist',
+        'الحي فيه ثلث القائمة بالفعل',
+      ),
+      'diversity = ' + c.diversity,
+    ],
     ['previous', bi('Earlier page', 'صفحة سابقة'), 'offset = ' + c.offset],
     ['shown', bi('Shown on this page', 'معروض هنا'), 'limit = ' + c.limit],
     [
@@ -203,10 +224,10 @@ export function methods({ counts: n, analysis: a, pattern }) {
       fmt(n['storefronts-inventory']) +
         ' → ' +
         fmt(n.lease) +
-        " · general_business_category = 'Vacant'",
+        " · general_business_category IN ('Vacant', 'Vacant UC')",
       bi(
-        'Survey points only. Vacant UC is excluded. Availability and interior dimensions are unverified.',
-        'محلات شاغرة حسب المسح، باستثناء ما هو تحت الإنشاء. التوفر والأبعاد غير مؤكدة.',
+        'Survey points only, including units under construction. Each point is tested against OpenStreetMap and 2015 City building outlines, OSM shopping-centre polygons and street centrelines in candidates.py. Frontage is inferred. Availability, floor, entrance and interior size are unverified.',
+        'نقاط المسح فقط، ومنها الوحدات قيد الإنشاء. تُفحص كل نقطة مع مخططات المباني ومراكز التسوق ومحاور الشوارع في candidates.py. الواجهة مستنتجة، والتوفر والطابق والمدخل والمساحة الداخلية غير مؤكدة.',
       ),
     ])
   if (c.mode !== 'lease')
@@ -217,8 +238,8 @@ export function methods({ counts: n, analysis: a, pattern }) {
         fmt(n.build) +
         ' · native:extractbyexpression → native:extractbylocation → native:fixgeometries',
       bi(
-        'Intersect C-1, C-2, C-2A or C-2C1. Require site ID, civic number, street, area ≥ 1 m² and ≥ 99% overlap with one supported zone. QgsGeometry.pointOnSurface() supplies the analysis point. Lot × FSR is a capacity estimate before setbacks.',
-        'اختيار القطع ذات الرقم والعنوان ومساحة لا تقل عن 1 م² وتداخل 99% مع منطقة واحدة من C-1 أو C-2 أو C-2A أو C-2C1. تؤخذ نقطة داخل القطعة. المساحة × FSR تقدير قبل الارتدادات.',
+        'Reviewed parcels intersect C-1, C-2, C-2A or C-2C1 as in QGIS. candidates.py adds parcels in other commercial or historic-area districts and parcels holding a surveyed storefront, with the same address, area and ≥ 99% single-district tests. Their zoning is not reviewed. QgsGeometry.pointOnSurface() supplies the analysis point. Lot × FSR is a capacity estimate before setbacks, for reviewed districts only.',
+        'القطع المراجعة تتقاطع مع C-1 أو C-2 أو C-2A أو C-2C1 كما في QGIS. يضيف candidates.py قطعًا في مناطق تجارية أو تاريخية أخرى وقطعًا فيها محل في المسح، بنفس شروط العنوان والمساحة والتداخل 99%. تنظيمها غير مراجع. المساحة × FSR تقدير قبل الارتدادات للمناطق المراجعة فقط.',
       ),
     ])
   steps.push(
@@ -237,10 +258,34 @@ export function methods({ counts: n, analysis: a, pattern }) {
     ],
     [
       'storefronts_2026 · ' + fmt(n.active),
-      r + ' · distance ≤ radius · /' + pattern + '/i',
+      r + ' · distance ≤ radius · whole words /' + pattern + '/i',
       bi(
-        'Active inventory excludes Vacant and Vacant UC. Name matches indicate possible rivals. Nearest rival distance is independent of the buffer.',
-        'استبعاد المحلات الشاغرة وتحت الإنشاء وتحديد المنافسين المحتملين بالاسم. قياس أقرب منافس مستقل عن النطاق.',
+        'Active inventory excludes Vacant and Vacant UC. Possible rivals match whole words, brands and survey categories, plus OpenStreetMap tags. An OSM place within 40 m of a similarly named survey record counts once. Pressure sums 1 − distance / radius. Nearest rival distance is independent of the buffer.',
+        'استبعاد المحلات الشاغرة وتحت الإنشاء. المنافسون المحتملون بكلمات كاملة وعلامات تجارية وفئات المسح مع وسوم OpenStreetMap. المكان في المصدرين ضمن 40 م يُعد مرة واحدة. الضغط مجموع 1 − المسافة / نصف القطر. أقرب منافس مستقل عن النطاق.',
+      ),
+    ],
+    [
+      'measures · percentiles',
+      Object.keys(a.profile?.weights ?? {}).join(' · '),
+      bi(
+        'Each weighted measure is turned into a midrank percentile, (rank − ½) ÷ n, among the eligible sites, oriented so 100 is best. Premises evidence earns 100 for yes and 0 for no; zoning confidence earns its screening level and is ' +
+          (a.ordering?.zoningWeight ?? 0) +
+          '% of the weight. The score is the weighted mean. A missing observation, including unknown frontage or absence from a mapped shopping centre, earns ' +
+          (a.missingCredit ?? 25) +
+          ' and lowers coverage. ' +
+          (a.ordering?.confirmedFirst
+            ? 'Sites whose requirements are met or inferred come first, then sites with an unknown requirement. Within each group results'
+            : 'Results') +
+          ' are ordered by the unrounded score, then coverage, then ID.',
+        'يتحول كل مقياس موزون إلى رتبة مئوية، (الرتبة − ½) ÷ n، بين المواقع المؤهلة بحيث 100 هو الأفضل. أدلة المحل تأخذ 100 للنعم و0 للا، وموثوقية التصنيف تأخذ مستواها ووزنها ' +
+          (a.ordering?.zoningWeight ?? 0) +
+          '%. الدرجة هي المتوسط الموزون. القياس المفقود، ومنه الواجهة غير المعروفة أو الغياب عن مراكز التسوق المرسومة، يأخذ ' +
+          (a.missingCredit ?? 25) +
+          ' ويخفض التغطية. ' +
+          (a.ordering?.confirmedFirst
+            ? 'تأتي المواقع التي تحقق شروطها أو يُستنتج تحقيقها أولًا، ثم المواقع ذات الشرط غير المعروف. داخل كل مجموعة '
+            : '') +
+          'الترتيب حسب الدرجة غير المقربة ثم التغطية ثم المعرف.',
       ),
     ],
     [

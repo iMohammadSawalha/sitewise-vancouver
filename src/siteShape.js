@@ -10,13 +10,15 @@ export function useSiteShape(site) {
   useEffect(() => {
     if (!id) return
     let live = true
+    // Parcels beyond the reviewed study set are in lots-extra.
+    const lot = (data) =>
+      data.features.find((f) => f.properties.id === id)?.geometry
     loadLayer(build ? 'lots' : 'site-shapes')
-      .then((data) => {
+      .then(async (data) => {
         const shape = build
           ? {
               kind: 'lot',
-              geometry: data.features.find((f) => f.properties.id === id)
-                ?.geometry,
+              geometry: lot(data) ?? lot(await loadLayer('lots-extra')),
             }
           : data[id]
         if (live) setMatch({ id, ...shape })

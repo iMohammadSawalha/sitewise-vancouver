@@ -12,6 +12,282 @@ const plural = (zero, one, two, few, many, other) => ({
 })
 
 export const ar = {
+  'Order by score only': 'رتّب حسب الدرجة فقط',
+  'Confirmed requirements first': 'الشروط المؤكدة أولًا',
+  'Leave zoning out of the score': 'استبعد التصنيف من الدرجة',
+  'Potentially vacant land': 'أرض قد تكون فارغة',
+  'Inferred needs': 'شروط مستنتجة',
+  'Outlined on the map with dashed squares. These are 250 m areas that score well for this business, not available premises.':
+    'محددة على الخريطة بمربعات متقطعة. هذه مناطق بعرض 250 م تناسب هذا النشاط، وليست محلات متاحة.',
+  'Zoning for this use is not reviewed here: {level}.':
+    'تصنيف الأرض لهذا النشاط غير مراجع هنا: {level}.',
+  'Potentially vacant land, not confirmed': 'أرض قد تكون فارغة، غير مؤكدة',
+  'The survey names an incoming business: {name}':
+    'المسح يذكر نشاطًا قادمًا: {name}',
+  'Not inside a mapped shopping centre. An unmapped centre is possible':
+    'ليس داخل مركز تسوق مرسوم. قد يوجد مركز غير مرسوم',
+  'Potentially vacant land: no mapped building and no survey record. Not confirmed':
+    'أرض قد تكون فارغة: لا مبنى مرسوم ولا سجل في المسح. غير مؤكد',
+  'A mapped construction site covers {n}% of the parcel':
+    'موقع بناء مرسوم يغطي {n}% من القطعة',
+  'Built, without an active storefront in the survey':
+    'مبنية، بلا محل نشط في المسح',
+  'Only a small mapped structure. Whether the land is free is unknown':
+    'يوجد مبنى صغير مرسوم فقط. لا نعرف إن كانت الأرض فارغة',
+  'Distance to a main road unknown': 'المسافة إلى شارع رئيسي غير معروفة',
+  'Building outlines cover {n}% of the parcel, {any}% counting buildings shared with neighbours':
+    'مخططات المباني تغطي {n}% من القطعة، و{any}% مع المباني المشتركة مع الجيران',
+  'Sites that meet your requirements come first. {n} sites where the data cannot check a requirement follow.':
+    'المواقع التي تحقق شروطك تأتي أولًا. بعدها {n} موقعًا لا تستطيع البيانات فحص أحد شروطها.',
+  'Ordered by score only. {n} sites have a requirement the data cannot check.':
+    'الترتيب حسب الدرجة فقط. {n} موقعًا فيه شرط لا تستطيع البيانات فحصه.',
+  'Zoning confidence is {n}% of the score. A reviewed outright use counts most. A screening level, not an approval.':
+    'موثوقية التصنيف {n}% من الدرجة، والاستخدام المسموح مباشرة في منطقة مراجعة يحصل على أعلى قيمة. هذا فرز أولي وليس موافقة.',
+  'No areas suggested: {list} cannot be checked for a 250 m area.':
+    'لا توجد مناطق مقترحة: لا يمكن فحص {list} لمنطقة بعرض 250 م.',
+  'Not checked for areas: {list}.': 'لم يُفحص للمناطق: {list}.',
+  'Kind of space': 'نوع المكان',
+  'This profile already favours street-facing space and shopping centres. Prefer doubles that weight.':
+    'هذا النشاط يفضّل أصلًا الواجهات على الشارع ومراكز التسوق. خيار التفضيل يضاعف هذا الوزن.',
+  'This profile already favours shopping centres. Prefer doubles that weight.':
+    'هذا النشاط يفضّل أصلًا مراكز التسوق. خيار التفضيل يضاعف هذا الوزن.',
+  'This profile already favours street-facing space. Prefer doubles that weight.':
+    'هذا النشاط يفضّل أصلًا الواجهات على الشارع. خيار التفضيل يضاعف هذا الوزن.',
+  'Whether it is free': 'هل المكان فارغ',
+  'Units with an incoming business': 'وحدات لها نشاط قادم',
+  'Street frontage and shopping-centre containment come from building outlines and street distances, so they are inferred, not verified. A site outside every mapped shopping centre counts as unknown, because centres can be unmapped. Potentially vacant land means no mapped building and no survey record, never confirmed bare land. Requiring land keeps parcels only; units under construction keep units only. Unit size, floor and availability are never inferred.':
+    'الواجهة على الشارع والوجود داخل مركز تسوق مستنتجان من مخططات المباني ومسافات الشوارع، وليسا مؤكدين. الموقع خارج كل مراكز التسوق المرسومة يُعد غير معروف لأن بعض المراكز غير مرسومة. الأرض التي قد تكون فارغة تعني عدم وجود مبنى مرسوم ولا سجل في المسح، ولا تعني أبدًا أرضًا فارغة مؤكدة. اشتراط الأرض يُبقي القطع فقط، واشتراط الوحدات قيد الإنشاء يُبقي الوحدات فقط. لا نستنتج أبدًا مساحة الوحدة أو الطابق أو التوفر.',
+  'List sites that meet every requirement before sites the data cannot check':
+    'اعرض المواقع التي تحقق كل الشروط قبل المواقع التي لا تستطيع البيانات فحصها',
+  'Zoning confidence {n}/100 in the score. A screening level, not an approval.':
+    'موثوقية التصنيف {n}/100 في الدرجة. فرز أولي وليس موافقة.',
+  'Street-facing, inferred': 'على الشارع، مستنتج',
+  'Interior or set back, inferred': 'داخلي أو بعيد عن الشارع، مستنتج',
+  'In a mapped shopping centre': 'داخل مركز تسوق مرسوم',
+  'In a building, frontage unknown': 'داخل مبنى، الواجهة غير معروفة',
+  'Set back from its street': 'بعيد عن شارعه',
+  'Kind of space unknown': 'نوع المكان غير معروف',
+  'Vacant in the 2026 survey': 'شاغر في مسح 2026',
+  'Under construction in the 2026 survey': 'قيد الإنشاء في مسح 2026',
+  'Incoming business named in the survey': 'المسح يذكر نشاطًا قادمًا',
+  'Potentially vacant land, unconfirmed': 'أرض قد تكون فارغة، غير مؤكدة',
+  'Active storefronts on the parcel': 'محلات نشطة على القطعة',
+  'Vacant storefronts on the parcel': 'محلات شاغرة على القطعة',
+  'Mapped construction site': 'موقع بناء مرسوم',
+  'Built, no active storefront': 'مبنية، بلا محل نشط',
+  'Occupancy unknown': 'الإشغال غير معروف',
+  'Reviewed schedule: outright use': 'جدول مراجع: استخدام مسموح مباشرة',
+  'Reviewed schedule: conditional use': 'جدول مراجع: استخدام مشروط',
+  'Reviewed district, use not in the reviewed list':
+    'منطقة مراجعة، والنشاط غير موجود في القائمة المراجعة',
+  'Existing storefront, district not reviewed': 'محل قائم، المنطقة غير مراجعة',
+  'Commercial or historic district, not reviewed':
+    'منطقة تجارية أو تاريخية غير مراجعة',
+  'Other land use, not reviewed': 'استخدام أرض آخر غير مراجع',
+  'zoning filter': 'فلتر التصنيف',
+  'zoning district rule': 'شرط منطقة التصنيف',
+  'address rule': 'شرط العنوان',
+  'site rule': 'شرط الموقع',
+  'lot size rule': 'شرط مساحة القطعة',
+  'floor capacity rule': 'شرط المساحة الطابقية',
+  'height limit rule': 'شرط حد الارتفاع',
+  'score rule': 'شرط الدرجة',
+  'street-facing requirement': 'شرط الواجهة على الشارع',
+  'shopping centre requirement': 'شرط مركز التسوق',
+  'main street requirement': 'شرط الشارع الرئيسي',
+  'potentially vacant land': 'الأرض التي قد تكون فارغة',
+  'units under construction': 'الوحدات قيد الإنشاء',
+  'floor area': 'المساحة الطابقية',
+  'building height': 'ارتفاع المبنى',
+  'Reviewed district': 'منطقة مراجعة',
+  'Storefront on the parcel, district not reviewed':
+    'محل على القطعة، المنطقة غير مراجعة',
+  'Leave out': 'استبعد',
+  'Include, marked': 'أدرج مع علامة',
+  'not in a mapped centre, an unmapped one is possible':
+    'ليس في مركز مرسوم، وقد يوجد مركز غير مرسوم',
+  'Candidate parcels': 'القطع المرشحة',
+  '{n} eligible sites keep a requirement the data cannot confirm.':
+    '{n} موقعًا مؤهلًا فيه شرط لا تستطيع البيانات تأكيده.',
+  'Spread across neighbourhoods. Some higher-scoring sites in the same area were skipped.':
+    'النتائج موزّعة على الأحياء، لذلك تُركت بعض المواقع الأعلى درجة في نفس الحي.',
+  'Strict score order': 'ترتيب حسب الدرجة فقط',
+  'One per building': 'نتيجة لكل مبنى',
+  'Opportunity area {n}': 'منطقة فرصة {n}',
+  '{n} premises in the cell': '{n} محلات أو قطع في الخلية',
+  'An area to investigate, scored like the premises. Not a listing or a zoning approval.':
+    'منطقة تستحق البحث، مقيّمة بنفس طريقة المحلات. ليست عرضًا متاحًا ولا موافقة تنظيمية.',
+  'OpenStreetMap {tag}': 'OpenStreetMap {tag}',
+  '{n} m² outline': 'مخطط بمساحة {n} م²',
+  'Under construction': 'قيد الإنشاء',
+  'Unconfirmed needs': 'شروط غير مؤكدة',
+  'Areas worth a look': 'مناطق تستحق النظر',
+  'Outlined on the map. These are 250 m areas that score well for this business, not available premises.':
+    'محددة على الخريطة. هذه مناطق بعرض 250 م تناسب هذا النشاط، وليست محلات متاحة.',
+  'Not confirmed: {item}': 'غير مؤكد: {item}',
+  'It may be an interior or set-back unit. Check the entrance.':
+    'قد تكون الوحدة داخلية أو بعيدة عن الشارع. تأكّد من المدخل.',
+  'Space under construction': 'محل قيد الإنشاء',
+  'In {name}': 'داخل {name}',
+  'a shopping centre': 'مركز تسوق',
+  'What is known and unknown': 'ما نعرفه وما لا نعرفه',
+  '{n}% of weight measured': '{n}% من الوزن مقاس',
+  'Vacant in the {year} storefront survey': 'شاغر في مسح المحلات لعام {year}',
+  'Under construction in the {year} storefront survey · incoming {name}':
+    'قيد الإنشاء في مسح المحلات لعام {year} · النشاط القادم {name}',
+  'Under construction in the {year} storefront survey':
+    'قيد الإنشاء في مسح المحلات لعام {year}',
+  'Whether it can be rented or bought is not known':
+    'لا نعرف إن كان متاحًا للإيجار أو الشراء',
+  'Unit {unit} recorded': 'رقم الوحدة المسجل {unit}',
+  'No unit number recorded': 'لا يوجد رقم وحدة مسجل',
+  'Inside a {sqm} m² building outline': 'داخل مخطط مبنى مساحته {sqm} م²',
+  'The building holds {active} active and {vacant} other vacant survey records':
+    'في المبنى {active} سجلات لمحلات نشطة و{vacant} سجلات شاغرة أخرى',
+  'No mapped building outline contains the survey point':
+    'لا يوجد مخطط مبنى يحتوي نقطة المسح',
+  'Inside the {name} shopping centre outline': 'داخل مخطط مركز التسوق {name}',
+  'Probably faces the street, inferred from the outline':
+    'غالبًا على الشارع، استنتاجًا من مخطط المبنى',
+  'May be an interior or set-back unit, inferred from the outline':
+    'قد تكون وحدة داخلية أو بعيدة عن الشارع، استنتاجًا من مخطط المبنى',
+  'Street frontage evidence conflicts': 'أدلة الواجهة على الشارع متعارضة',
+  'Street frontage unknown': 'الواجهة على الشارع غير معروفة',
+  '{street} is {metres} m from the survey point':
+    '{street} على بُعد {metres} م من نقطة المسح',
+  'Floor level unknown': 'الطابق غير معروف',
+  'Unit floor area unknown': 'مساحة الوحدة غير معروفة',
+  'In the {name} business improvement area': 'ضمن منطقة تحسين الأعمال {name}',
+  'Parcel of {sqm} m²': 'قطعة أرض مساحتها {sqm} م²',
+  '{active} active storefronts recorded on the parcel':
+    '{active} محلات نشطة مسجلة على القطعة',
+  'No active storefront recorded on the parcel':
+    'لا يوجد محل نشط مسجل على القطعة',
+  'Building outlines cover {n}% of the parcel': 'المباني تغطي {n}% من القطعة',
+  'Ownership and willingness to sell unknown':
+    'الملكية والاستعداد للبيع غير معروفين',
+  'Corner parcel on {street}': 'قطعة على زاوية {street}',
+  'Fronts {street}': 'تطل على {street}',
+  '{street} is {metres} m from the parcel edge':
+    '{street} على بُعد {metres} م من حد القطعة',
+  'Zoned {zone} · {classification}': 'التنظيم {zone} · {classification}',
+  'Main road {street} is {metres} m away':
+    'الشارع الرئيسي {street} على بُعد {metres} م',
+  'Measured traffic': 'الحركة المقاسة',
+  'Stays in the shortlist in {n}% of weight variations':
+    'يبقى في القائمة في {n}% من تغييرات الأوزان',
+  'not measured': 'غير مقاس',
+  'n/a': 'لا ينطبق',
+  missing: 'مفقود',
+  '{n} points': '{n} نقطة',
+  'Each measure is a percentile among the eligible sites in this search, 100 being the best. A missing measurement earns {n} and lowers the measured share.':
+    'كل مقياس رتبة مئوية بين المواقع المؤهلة في هذا البحث، و100 هو الأفضل. القياس المفقود يأخذ {n} ويخفض نسبة الوزن المقاس.',
+  'Stronger than most sites on {list}': 'أقوى من أغلب المواقع في: {list}',
+  'Weaker on {list}': 'أضعف في: {list}',
+  'Not measured here: {list}': 'غير مقاس هنا: {list}',
+  'No built-in profile. Assumptions start from the {name} profile and competitors match words in the business name. Edit them in Filters. Zoning needs review.':
+    'لا يوجد ملف جاهز لهذا النشاط. الافتراضات تبدأ من ملف {name}، والمنافسون يُحدَّدون من كلمات اسم النشاط. عدّلها من الفلاتر. يلزم التحقق من السماح بهذا النشاط.',
+  '{n} opportunity areas outlined': '{n} مناطق فرص محددة على الخريطة',
+  '{evaluated} of {cells} grid cells of {size} m have commercial land, storefront records or candidate parcels. Scored with the same measures at the cell centre. Not premises or zoning approvals.':
+    '{evaluated} من {cells} خلية بعرض {size} م فيها أرض تجارية أو سجلات محلات أو قطع مرشحة. قُيّمت بنفس المقاييس عند مركز الخلية. ليست محلات ولا موافقات تنظيمية.',
+  'Business assumptions': 'افتراضات النشاط',
+  'Assumed customers: {who}': 'الزبائن المفترضون: {who}',
+  'Closest profile: {name}': 'أقرب ملف: {name}',
+  'Four legacy weights from chat are active. Editing a measure replaces them.':
+    'الأوزان الأربعة القديمة من المحادثة مفعّلة. تعديل أي مقياس يستبدلها.',
+  'Start from the profile for': 'ابدأ من ملف',
+  'Add a measure': 'أضف مقياسًا',
+  'Choose…': 'اختر…',
+  'Weights are relative and shown as shares. Zero removes a measure. Each measure is a percentile among the eligible sites, so a site is compared with the others in this search.':
+    'الأوزان نسبية وتظهر كنسب. الصفر يحذف المقياس. كل مقياس رتبة مئوية بين المواقع المؤهلة، فالموقع يُقارن بغيره في هذا البحث.',
+  'Competitor names contain': 'أسماء المنافسين تحتوي',
+  'But not': 'لكن ليس',
+  'Whole words, separated by commas. End a word with * to match inside longer names. OpenStreetMap categories still count, and a place in both sources counts once.':
+    'كلمات كاملة مفصولة بفواصل. أضف * في آخر الكلمة لتطابق داخل أسماء أطول. فئات OpenStreetMap تبقى محسوبة، والمكان الموجود في المصدرين يُحسب مرة واحدة.',
+  Premises: 'المحل',
+  'Street-facing': 'على الشارع',
+  'In a shopping centre': 'داخل مركز تسوق',
+  'On a main street': 'على شارع رئيسي',
+  'Parcel without storefronts': 'قطعة بدون محلات',
+  'Units under construction': 'وحدات قيد الإنشاء',
+  'When evidence is unknown': 'عندما تكون الأدلة غير معروفة',
+  'Street frontage and shopping-centre containment come from building outlines and street distances, so they are inferred, not verified. Unit size, floor and availability are never inferred.':
+    'الواجهة على الشارع والوجود داخل مركز تسوق مستنتجان من مخططات المباني والمسافة إلى الشارع، وليسا مؤكدين. لا نستنتج مساحة الوحدة أو الطابق أو التوفر أبدًا.',
+  'Spread across neighbourhoods': 'التوزيع على الأحياء',
+  'Opportunity areas to suggest (0–20)': 'مناطق الفرص المقترحة (0–20)',
+  'Spreading keeps at most a third of the shortlist in one neighbourhood. Each result keeps its raw rank. Opportunity areas are 250 m cells scored the same way, to investigate beyond listed premises.':
+    'التوزيع يُبقي ثلث القائمة كحد أقصى في حي واحد، وكل نتيجة تحتفظ بترتيبها الأصلي. مناطق الفرص خلايا بعرض 250 م مقيّمة بنفس الطريقة للبحث خارج المحلات المسجلة.',
+  'Unverified requirements': 'شروط غير مؤكدة',
+  'What is known about these premises': 'ما نعرفه عن هذا المحل',
+  'Possible rivals combine storefront names and OpenStreetMap categories.':
+    'المنافسون المحتملون من أسماء المحلات وفئات OpenStreetMap.',
+  'Keep {lease} survey vacancies, including units under construction. Of {parcels} parcels, keep addressed parcels with ≥99% in one district when the district is commercial or historic, or the parcel holds a surveyed storefront. Use Point on Surface. candidates.py records every exclusion and tests each vacancy against building, shopping-centre and street geometry.':
+    'نحتفظ بـ{lease} وحدة شاغرة من المسح، ومنها الوحدات قيد الإنشاء. من {parcels} قطعة أرض نبقي القطع التي لها عنوان وتقع بنسبة ≥99% في منطقة واحدة تجارية أو تاريخية، أو فيها محل من المسح، ثم نستخدم Point on Surface. يسجّل candidates.py كل استبعاد ويفحص كل وحدة شاغرة مع المباني ومراكز التسوق والشوارع.',
+  'Apply the requested use, premises, height, floor space and distance filters first. Requirements the data cannot confirm stay, marked unverified. Each business profile weights its own measures. Every measure becomes a percentile among the eligible sites, 100 being best, and a missing value earns a low credit instead of a perfect one. Order by the unrounded score, keep one result per building or parcel and at most a third per neighbourhood unless turned off. Weight variations report how stable each result is.':
+    'نطبّق أولًا فلاتر الاستخدام والمحل والارتفاع ومساحة الطوابق والمسافة المطلوبة. الشروط التي لا تؤكدها البيانات تبقى مع علامة غير مؤكد. لكل نشاط مقاييسه وأوزانه. يتحول كل مقياس إلى رتبة مئوية بين المواقع المؤهلة و100 هو الأفضل، والقيمة المفقودة تأخذ درجة منخفضة لا كاملة. نرتّب حسب الدرجة غير المقربة، ونبقي نتيجة لكل مبنى أو قطعة وثلثًا كحد أقصى لكل حي ما لم يُلغَ ذلك. تغييرات الأوزان تبيّن مدى ثبات كل نتيجة.',
+  Verified: 'مؤكد',
+  Measured: 'مقاس',
+  Inferred: 'مستنتج',
+  Conflicting: 'متعارض',
+  'Shopping centre': 'مركز تسوق',
+  'Main street': 'شارع رئيسي',
+  'Empty parcel': 'قطعة فارغة',
+  Height: 'الارتفاع',
+  'Floor area': 'مساحة الطوابق',
+  'evidence unknown': 'الدليل غير معروف',
+  'inferred, not verified': 'مستنتج وغير مؤكد',
+  'district limits not reviewed': 'حدود المنطقة غير مراجعة',
+  'unit size unknown': 'مساحة الوحدة غير معروفة',
+  'Strong evidence': 'أدلة قوية',
+  'Moderate evidence': 'أدلة متوسطة',
+  'Limited evidence': 'أدلة محدودة',
+  'Building or parcel': 'المبنى أو القطعة',
+  'Map point': 'نقطة على الخريطة',
+  'Off, strict score order': 'إيقاف، ترتيب حسب الدرجة',
+  Always: 'دائمًا',
+  Require: 'شرط',
+  Avoid: 'تجنّب',
+  'Only these': 'هذه فقط',
+  'Keep, marked unverified': 'أبقِه مع علامة غير مؤكد',
+  'Shopping centres': 'مراكز التسوق',
+  'Unnamed shopping centre': 'مركز تسوق بدون اسم',
+  'Food and drink': 'طعام وشراب',
+  'Leisure venue': 'مكان ترفيه',
+  'Lessons and classes': 'دروس وصفوف',
+  'Creative studio': 'استوديو إبداعي',
+  'Health clinic': 'عيادة صحية',
+  Fitness: 'لياقة',
+  'Retail shop': 'متجر',
+  'General business': 'نشاط عام',
+  'assumed from the business name': 'مفترضون من اسم النشاط',
+  'commuters, office workers and residents': 'المتنقلون وموظفو المكاتب والسكان',
+  'households doing weekly shopping': 'الأسر في تسوقها الأسبوعي',
+  'students and young adults, evenings': 'الطلاب والشباب، مساءً',
+  'shoppers comparing stores': 'متسوقون يقارنون المتاجر',
+  'residents on daily errands': 'سكان في مشاويرهم اليومية',
+  'diners, workers and visitors': 'رواد المطاعم والموظفون والزوار',
+  'students and teenagers': 'الطلاب والمراهقون',
+  'households ordering takeout and delivery': 'أسر تطلب سفري وتوصيل',
+  'families and visitors near parks': 'العائلات والزوار قرب الحدائق',
+  'nearby residents': 'السكان القريبون',
+  'readers and students': 'القراء والطلاب',
+  'gift buyers and event customers': 'مشترو الهدايا وزبائن المناسبات',
+  'riders and commuters': 'راكبو الدراجات والمتنقلون',
+  'shoppers and visitors': 'المتسوقون والزوار',
+  'pet owners in nearby homes': 'أصحاب الحيوانات الأليفة في البيوت القريبة',
+  'destination shoppers': 'متسوقون يقصدون المكان',
+  'visitors and shoppers': 'الزوار والمتسوقون',
+  'students and budget shoppers': 'الطلاب ومتسوقون بميزانية محدودة',
+  'regular local clients': 'زبائن محليون دائمون',
+  'members who live or work nearby': 'مشتركون يسكنون أو يعملون قريبًا',
+  'members who live nearby': 'مشتركون يسكنون قريبًا',
+  'nearby households': 'الأسر القريبة',
+  'patients referred by clinics and sports facilities':
+    'مرضى محالون من عيادات ومرافق رياضية',
+  'clients booking sessions': 'زبائن يحجزون جلسات',
+  'renters without laundry at home': 'مستأجرون بلا غسالة في البيت',
+  'groups and families, evenings': 'مجموعات وعائلات، مساءً',
+  'adults in the evening': 'البالغون في المساء',
   'How I checked': 'كيف تحقّقت',
   'Show shortlist': 'عرض المواقع المرشّحة',
   'Ask about this place': 'اسأل عن هذا المكان',
@@ -130,7 +406,6 @@ export const ar = {
   'Activity estimate': 'تقدير الحيوية',
   'Ranking uses {n}% preferences and {base}% suitability. Scores show personalized match.':
     'الدرجة المعروضة هي درجة المطابقة حسب تفضيلاتك بنسبة {n}% والملاءمة الأساسية بنسبة {base}%.',
-  'Custom rules & grouping': 'شروط مخصصة وتجميع النتائج',
   'One result per': 'نتيجة واحدة لكل',
   'Preference share (%)': 'وزن التفضيلات (%)',
   'The remaining weight goes to suitability. With no preferences, the full suitability score applies.':
@@ -148,8 +423,6 @@ export const ar = {
   Lower: 'الأقل',
   'Relative weight': 'الوزن النسبي',
   'Add rule': 'إضافة شرط',
-  'General profile with equal weights. Rivals match the business name only. Zoning needs review.':
-    'تقييم عام بأوزان متساوية. يُحدّد المنافسون بمطابقة اسم النشاط فقط. يلزم التحقق من السماح بهذا النشاط.',
   'Previous sites': 'المواقع السابقة',
   'Next sites': 'المواقع التالية',
   'Custom rules': 'شروط مخصصة',
@@ -675,11 +948,11 @@ export const ar = {
     'اترك أي حقل فارغًا لتتجاوز هذا الفحص. الحدود تفترض مبنى تجاريًا فقط. قد تكون القطع مشغولة. راجع الارتدادات بشكل منفصل.',
   Prioritize: 'الأولوية',
   'Zoning screen': 'فحص تقسيم المناطق',
-  'Reviewed districts include C-1, C-2, C-2A and C-2C1. Outright use still requires site checks. Construction only covers these districts.':
-    'المناطق المراجَعة هي C-1 وC-2 وC-2A وC-2C1. حتى الاستخدام المسموح مباشرة يحتاج فحصًا للموقع. البناء الجديد يشمل هذه المناطق فقط.',
+  'Reviewed districts include C-1, C-2, C-2A and C-2C1. Outright use still requires site checks. Parcels in other districts are screened by land use only and need review.':
+    'المناطق المراجَعة هي C-1 وC-2 وC-2A وC-2C1. حتى الاستخدام المسموح مباشرة يحتاج فحصًا للموقع. قطع الأراضي في المناطق الأخرى تُفرز حسب استخدام الأرض فقط وتحتاج مراجعة.',
   'Order results by': 'رتّب النتائج حسب',
-  'Maximize the straight-line distance to the nearest possible rival in the Vancouver survey, even beyond the buffer. Suitability breaks ties.':
-    'نبعد قدر الإمكان (بخط مستقيم) عن أقرب منافس محتمل في مسح فانكوفر، حتى لو كان خارج النطاق. وعند التساوي نرتّب حسب الملاءمة.',
+  'Maximize the straight-line distance to the nearest possible rival in the City survey or OpenStreetMap, even beyond the buffer. Suitability breaks ties.':
+    'نبعد قدر الإمكان (بخط مستقيم) عن أقرب منافس محتمل في مسح المدينة أو OpenStreetMap، حتى لو كان خارج النطاق. وعند التساوي نرتّب حسب الملاءمة.',
   'Traffic & scoring': 'الحركة والتقييم',
   'Traffic type': 'نوع الحركة',
   'Peak period': 'فترة الذروة',
@@ -750,8 +1023,6 @@ export const ar = {
   '{station} station is {transit} m away. The nearest school is {school} at {schoolMetres} m.':
     'محطة {station} تبعد {transit} م. وأقرب مدرسة هي {school} على بعد {schoolMetres} م.',
   'Nearest possible rival': 'أقرب منافس محتمل',
-  'Possible rivals are estimated from storefront names.':
-    'المنافسون المحتملون مقدّرون من أسماء المحلات.',
   'Examples include {names}.': 'من الأمثلة: {names}.',
   'No name matches in the survey.': 'لا أسماء مطابقة في المسح.',
   'Legacy study index · {n} m away': 'فهرس الدراسات القديمة · على بعد {n} م',
@@ -824,15 +1095,13 @@ export const ar = {
   'MCP tools': 'أدوات MCP',
   Rules: 'القواعد',
   Data: 'البيانات',
-  'Built with QGIS {version}. Download both files into the same folder, then open Sitewise.qgz. Add an exported GeoJSON to see your rankings over the source layers.':
-    'مبني باستخدام QGIS {version}. نزّل الملفين في نفس المجلد ثم افتح Sitewise.qgz. أضف ملف GeoJSON مُصدّر لترى ترتيبك فوق الطبقات الأصلية.',
+  'Built with QGIS {version}. Save Sitewise.qgz and Vancouver.gpkg together, then open Sitewise.qgz. Drag Candidates.gpkg into QGIS for the expanded parcels, shopping centres, grid and premises evidence. Add your exported GeoJSON to see the rankings.':
+    'مبني باستخدام QGIS {version}. احفظ Sitewise.qgz وVancouver.gpkg في مجلد واحد ثم افتح Sitewise.qgz. اسحب Candidates.gpkg إلى QGIS لعرض قطع الأراضي الإضافية ومراكز التسوق والشبكة وبيانات المحلات. أضف ملف GeoJSON الذي صدّرته لعرض الترتيب.',
   'QGIS project': 'مشروع QGIS',
   'Prepare the layers': 'تجهيز الطبقات',
   'Reproject WGS 84 data to NAD83 / UTM zone 10N (EPSG:26910) in metres. Fix polygon geometries and create spatial indexes.':
     'إعادة إسقاط بيانات WGS 84 إلى NAD83 / UTM zone 10N (EPSG:26910) بالأمتار. إصلاح أشكال المضلعات وإنشاء فهارس مكانية (spatial indexes).',
   'Find potential sites': 'إيجاد المواقع المحتملة',
-  'Keep {lease} surveyed vacancies, excluding under-construction units. Intersect {parcels} parcels with four commercial districts. Keep addressed parcels with ≥99% in one district, then use Point on Surface.':
-    'نحتفظ بـ{lease} وحدة شاغرة من المسح، باستثناء الوحدات قيد الإنشاء. نقاطع (Intersect) {parcels} قطعة أرض مع أربع مناطق تجارية. نبقي القطع التي لها عنوان وتقع بنسبة ≥99% في منطقة واحدة، ثم نستخدم Point on Surface.',
   'Measure access and demand': 'قياس سهولة الوصول والطلب',
   'Join by location to neighbourhoods and zoning. Intersect census polygons with the selected buffer. QGIS precomputes the default 500 m. Other radii use the same 128-sided geometry and projected layers on the server. Sum population × overlap area ÷ polygon area. Count active stores and measure nearest station and school distance.':
     'ربط حسب الموقع (Join by location) بالأحياء وتقسيم المناطق. تقاطع مضلعات التعداد مع النطاق (buffer) المختار. QGIS يحسب مسبقًا النطاق الافتراضي 500 م، وباقي الأنصاف تستخدم نفس الشكل ذي 128 ضلعًا والطبقات المُسقطة على الخادم. نجمع السكان × مساحة التداخل ÷ مساحة المضلع. ونعدّ المحلات العاملة ونقيس المسافة لأقرب محطة ومدرسة.',
@@ -846,8 +1115,6 @@ export const ar = {
   'Join City turning movement workbooks to unambiguous street intersections, project to EPSG:26910 and join neighbourhoods. In traffic_peaks filter to one period before mapping. Each hour is the latest available survey for that junction and period. The nearest measured junction inside the buffer supplies the score. Divide its count by the city’s 95th percentile for that mode and period, cap at 100% and blend by the requested weight. Map colours show observed intensity. Gaps mean unknown coverage.':
     'نربط ملفات عدّ حركة الالتفاف من المدينة بتقاطعات شوارع واضحة، ونُسقطها إلى EPSG:26910 ونربطها بالأحياء. في traffic_peaks نفلتر على فترة واحدة قبل العرض. كل ساعة هي أحدث مسح متاح لهذا التقاطع وهذه الفترة. أقرب تقاطع مرصود داخل النطاق هو الذي يعطي الدرجة: نقسم عدده على المئين 95 للمدينة لنفس النوع والفترة، بحد أقصى 100%، ثم نمزجه بالوزن المطلوب. ألوان الخريطة تُظهر الشدة المرصودة، والفراغات تعني تغطية غير معروفة.',
   'Filter, score and spread': 'الفلترة والتقييم والتوزيع',
-  'Start with all sites. Apply only the requested use, height, floor space and distance filters. Scale residents to 10,000, use the square root of shops divided by 200, reduce rail access to zero at 1,800 m, and divide 100 by (1 + rivals / 5). Clamp each to 0–100. Normalize custom weights or triple a chosen priority in the business profile. Show distinct points in score order or sort by decreasing distance to the nearest competitor across the survey. Apply minimum spacing only when requested.':
-    'نبدأ بكل المواقع، ونطبّق فقط فلاتر الاستخدام والارتفاع ومساحة الطوابق والمسافة المطلوبة. نقيس السكان على أساس 10,000، ونستخدم الجذر التربيعي لعدد المحلات مقسومًا على 200، وننزّل درجة القرب من القطار إلى صفر عند 1,800 م، ونقسم 100 على (1 + المنافسين / 5). نحصر كل قيمة بين 0 و100. نوحّد الأوزان المخصصة أو نضاعف الأولوية المختارة ثلاث مرات في ملف النشاط. نعرض نقاطًا مميزة حسب الدرجة أو نرتّب حسب البعد عن أقرب منافس في المسح كله. ونطبّق أقل تباعد فقط عند طلبه.',
   'Scores are a teaching model. They do not predict revenue, walking time, pedestrian counts, rent or permit approval.':
     'الدرجات نموذج تعليمي. لا تتنبأ بالإيرادات أو وقت المشي أو أعداد المشاة أو الإيجار أو الموافقة على التصاريح.',
   'The site connects an MCP client to the same server available over stdio. PyQGIS runs during preparation. The tools query its outputs during a chat. The analysis details panel shows actual calls.':
@@ -932,6 +1199,7 @@ export const ar = {
   'Explore all nearby features': 'استكشف كل العناصر القريبة',
   'Selected site': 'الموقع المحدد',
   'Ranked site': 'موقع مرتّب',
+  'Opportunity area, not premises': 'منطقة فرص، وليست محلًا',
   'Edit analysis buffer': 'عدّل نطاق التحليل',
   buffers: 'نطاقات',
   'radius · #{n}': 'نصف القطر · رقم {n}',
@@ -1184,6 +1452,7 @@ export const ar = {
 
   // Competitors and overlays
   '(outside buffer)': '(خارج النطاق)',
+  'Mapped in OpenStreetMap': 'مسجّل في OpenStreetMap',
   'Possible competitor': 'منافس محتمل',
   'Competitors unavailable': 'بيانات المنافسين غير متاحة',
   'Locating competitors…': 'جارٍ تحديد المنافسين…',

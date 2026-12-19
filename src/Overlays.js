@@ -11,11 +11,33 @@ import { layers } from '../shared/map.js'
 import { t, useLanguage, placeTitle, placeDetail } from './i18n.js'
 
 const data = {}
+// Candidate parcels: the reviewed QGIS study set plus the expanded parcels
+// from candidates.py, so both maps outline every parcel a search can return.
+function loadLots() {
+  return Promise.all([
+    loadLayer('lots-reviewed'),
+    loadLayer('lots-extra'),
+  ]).then(([reviewed, extra]) => ({
+    type: 'FeatureCollection',
+    features: [
+      ...reviewed.features.map((f) => ({
+        ...f,
+        properties: { ...f.properties, tier: 'reviewed' },
+      })),
+      ...extra.features,
+    ],
+  }))
+}
 export function loadLayer(name) {
+  if (name === 'lots')
+    return (data.lots ??= loadLots().catch((error) => {
+      delete data.lots
+      throw error
+    }))
   return (data[name] ??= fetch(
     isPointLayer(name)
       ? '/api/points?layer=' + encodeURIComponent(name)
-      : '/data/' + name + '.json',
+      : '/data/' + (name === 'lots-reviewed' ? 'lots' : name) + '.json',
   )
     .then((r) => {
       if (!r.ok) throw Error('Layer unavailable')
@@ -41,6 +63,9 @@ export function overlayStyle(name, color, f) {
     fillColor = ['C-1', 'C-2', 'C-2A', 'C-2C1'].includes(p.zoning_district)
       ? color
       : '#adb0b8'
+  // Parcels outside the reviewed schedules keep the outline colour with a
+  // grey fill, so zoning review status shows at a glance.
+  if (name === 'lots' && p.tier && p.tier !== 'reviewed') fillColor = '#adb0b8'
   return {
     color,
     fillColor,
@@ -55,7 +80,22 @@ export function overlayStyle(name, color, f) {
     opacity: 0.7,
   }
 }
+const tierName = {
+  reviewed: 'Reviewed district',
+  storefront: 'Storefront on the parcel, district not reviewed',
+  district: 'Commercial or historic district, not reviewed',
+}
 export function overlayLabel(name, p) {
+  if (name === 'lots')
+    return [p.address, p.zone, p.tier && t(tierName[p.tier] ?? p.tier)]
+      .filter(Boolean)
+      .join(' · ')
+  if (name === 'shoppingCentres')
+    return [
+      p.name === 'Unnamed shopping centre' ? t(p.name) : p.name,
+      t('OpenStreetMap {tag}', { tag: p.tag }),
+      t('{n} m² outline', { n: fmt(p.sqm) }),
+    ].join(' · ')
   return name === 'population'
     ? t('{n} residents/km²', { n: fmt(Math.round(p.PopPerSqKm2021)) })
     : Object.entries(p)
@@ -154,6 +194,7 @@ const order = [
   'areas',
   'parks',
   'lots',
+  'shoppingCentres',
   'buildings',
   'homes',
   'streets',

@@ -5,6 +5,16 @@ import { TrafficProfile, TrafficComparison } from './Traffic'
 import { modes, periods, trafficActive } from '../shared/traffic'
 import { formatRadius } from './units.js'
 import { Nearby } from './Context'
+import {
+  ScoreBreakdown,
+  Facts,
+  unverifiedText,
+  measureName,
+  archetypeName,
+  premisesTypeText,
+  occupancyText,
+  zoningText,
+} from './Premises'
 import { SiteName } from './siteName'
 import { opener, returnFocus } from './focus'
 import { t, iso, metres, serverText, isArabic, toolText } from './i18n.js'
@@ -81,10 +91,327 @@ export function Score({ value, match }) {
     </span>
   )
 }
-export function Filters({ meta, initial, apply }) {
+const distinctOptions = {
+  premises: 'Building or parcel',
+  point: 'Map point',
+  address: 'Address',
+  street: 'Street',
+  neighbourhood: 'Neighbourhood',
+}
+const diversityOptions = {
+  auto: 'Automatic',
+  off: 'Off, strict score order',
+  neighbourhood: 'Always',
+}
+const choiceLabels = {
+  any: 'No preference',
+  prefer: 'Prefer',
+  require: 'Require',
+  avoid: 'Avoid',
+  include: 'Include',
+  exclude: 'Exclude',
+  only: 'Only these',
+  keep: 'Keep, marked unverified',
+}
+const incomingLabels = {
+  exclude: 'Leave out',
+  include: 'Include, marked',
+}
+// The profile weights for this business, with the search's edits applied.
+function baseWeights(c, meta, profile) {
+  if (profile?.name === c.business && profile.base) return profile.base
+  return meta.catalog.find((b) => b.name === c.business)?.weights ?? {}
+}
+export function effectiveWeights(c, meta, profile) {
+  const w = { ...baseWeights(c, meta, profile) }
+  for (const { measure, weight } of c.weights ?? [])
+    if (weight > 0) w[measure] = weight
+    else delete w[measure]
+  return Object.entries(w)
+}
+function Assumptions({ c, set, meta, profile }) {
+  const weights = effectiveWeights(c, meta, profile)
+  const total = weights.reduce((sum, [, w]) => sum + (w > 0 ? w : 0), 0)
+  const used = new Set(weights.map(([k]) => k))
+  const comp = profile?.name === c.business ? profile.competitors : null
+  const words =
+    c.competitors?.terms ??
+    (comp
+      ? [
+          ...(comp.terms ?? []),
+          ...(comp.brands ?? []),
+          ...(comp.stems ?? []).map((w) => w + '*'),
+        ]
+      : null)
+  const excluded = c.competitors?.exclude ?? comp?.exclude ?? []
+  const setWeight = (measure, weight) =>
+    set({
+      ...c,
+      customWeights: null,
+      priority: 'Balanced',
+      weights: [
+        ...Object.keys(baseWeights(c, meta, profile))
+          .filter((k) => !used.has(k))
+          .map((k) => ({ measure: k, weight: 0 })),
+        ...weights
+          .filter(([k]) => k !== measure)
+          .map(([k, w]) => ({ measure: k, weight: w })),
+        { measure, weight },
+      ],
+    })
+  const list = (text) =>
+    text
+      .split(/[,،\n]/)
+      .map((w) => w.trim())
+      .filter(Boolean)
+  return (
+    <section className="assumptions">
+      <div className="line">
+        <h3>{t('Business assumptions')}</h3>
+        {(c.weights || c.competitors || c.customWeights || c.archetype) && (
+          <button
+            className="weight-action"
+            type="button"
+            onClick={() =>
+              set({
+                ...c,
+                weights: null,
+                competitors: null,
+                customWeights: null,
+                archetype: null,
+              })
+            }
+          >
+            {t('Use profile')}
+          </button>
+        )}
+      </div>
+      {profile?.name === c.business && profile.customers && (
+        <p>
+          {t('Assumed customers: {who}', { who: t(profile.customers) })}
+          {profile.archetype &&
+            ' · ' +
+              t('Closest profile: {name}', {
+                name: archetypeName(profile.archetype),
+              })}
+        </p>
+      )}
+      {c.customWeights && (
+        <p>
+          {t(
+            'Four legacy weights from chat are active. Editing a measure replaces them.',
+          )}
+        </p>
+      )}
+      {!meta.catalog.some((b) => b.name === c.business) && (
+        <label>
+          {t('Start from the profile for')}
+          <select
+            value={c.archetype ?? profile?.archetype ?? 'general'}
+            onChange={(e) =>
+              set({ ...c, archetype: e.target.value, weights: null })
+            }
+          >
+            {meta.archetypes.map((a) => (
+              <option key={a} value={a}>
+                {archetypeName(a)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <div className="weights">
+        {weights.map(([k, w]) => (
+          <label key={k} className="weight-row">
+            <span>
+              {measureName(meta, k)}
+              <small>
+                {total > 0 ? ' · ' + Math.round((100 * w) / total) + '%' : ''}
+              </small>
+            </span>
+            <input
+              type="number"
+              min={0}
+              max={100}
+              step="any"
+              value={w}
+              onChange={(e) =>
+                setWeight(k, e.target.value === '' ? 0 : Number(e.target.value))
+              }
+            />
+          </label>
+        ))}
+      </div>
+      <label>
+        {t('Add a measure')}
+        <select
+          value=""
+          onChange={(e) => e.target.value && setWeight(e.target.value, 10)}
+        >
+          <option value="">{t('Choose…')}</option>
+          {Object.keys(meta.measures)
+            .filter((k) => !used.has(k))
+            .map((k) => (
+              <option key={k} value={k}>
+                {measureName(meta, k)}
+              </option>
+            ))}
+        </select>
+      </label>
+      <p>
+        {t(
+          'Weights are relative and shown as shares. Zero removes a measure. Each measure is a percentile among the eligible sites, so a site is compared with the others in this search.',
+        )}
+      </p>
+      {words && (
+        <>
+          <label>
+            {t('Competitor names contain')}
+            <textarea
+              rows={2}
+              dir="auto"
+              value={words.join(', ')}
+              onChange={(e) =>
+                set({
+                  ...c,
+                  competitors: {
+                    ...c.competitors,
+                    terms: list(e.target.value),
+                    exclude: excluded,
+                  },
+                })
+              }
+            />
+          </label>
+          <label>
+            {t('But not')}
+            <input
+              dir="auto"
+              value={excluded.join(', ')}
+              onChange={(e) =>
+                set({
+                  ...c,
+                  competitors: {
+                    ...c.competitors,
+                    terms: words,
+                    exclude: list(e.target.value),
+                  },
+                })
+              }
+            />
+          </label>
+          <p>
+            {t(
+              'Whole words, separated by commas. End a word with * to match inside longer names. OpenStreetMap categories still count, and a place in both sources counts once.',
+            )}
+          </p>
+        </>
+      )}
+    </section>
+  )
+}
+function PremisesControls({ c, set, meta, profile }) {
+  const p = { ...meta.premisesDefaults, ...c.premises }
+  const lease = c.mode !== 'build',
+    build = c.mode !== 'lease'
+  const choice = (key, title, options, labels = choiceLabels) => (
+    <label>
+      {title}
+      <select
+        value={p[key]}
+        onChange={(e) =>
+          set({ ...c, premises: { ...c.premises, [key]: e.target.value } })
+        }
+      >
+        {options.map((o) => (
+          <option key={o} value={o}>
+            {t(labels[o])}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+  const open = Object.entries(c.premises ?? {}).some(
+    ([k, v]) => v !== meta.premisesDefaults[k],
+  )
+  // What the business profile already favours, so "prefer" reads as a
+  // strengthening rather than a no-op.
+  const fit = profile?.name === c.business ? profile.premisesFit : null
+  return (
+    <details className="advanced" open={open}>
+      <summary>{t('Premises')}</summary>
+      <h4>{t('Kind of space')}</h4>
+      <div className="two">
+        {choice('streetFront', t('Street-facing'), [
+          'any',
+          'prefer',
+          'require',
+          'avoid',
+        ])}
+        {choice('shoppingCentre', t('In a shopping centre'), [
+          'any',
+          'prefer',
+          'require',
+          'avoid',
+        ])}
+        {choice('mainStreet', t('On a main street'), [
+          'any',
+          'prefer',
+          'require',
+          'avoid',
+        ])}
+      </div>
+      {fit && (fit.streetFront > 0 || fit.shoppingCentre > 0) && (
+        <p>
+          {fit.shoppingCentre > 0 && fit.streetFront > 0
+            ? t(
+                'This profile already favours street-facing space and shopping centres. Prefer doubles that weight.',
+              )
+            : fit.shoppingCentre > 0
+              ? t(
+                  'This profile already favours shopping centres. Prefer doubles that weight.',
+                )
+              : t(
+                  'This profile already favours street-facing space. Prefer doubles that weight.',
+                )}
+        </p>
+      )}
+      <h4>{t('Whether it is free')}</h4>
+      <div className="two">
+        {build &&
+          choice('emptyParcel', t('Potentially vacant land'), [
+            'any',
+            'prefer',
+            'require',
+          ])}
+        {lease &&
+          choice('underConstruction', t('Units under construction'), [
+            'include',
+            'exclude',
+            'only',
+          ])}
+        {lease &&
+          choice(
+            'incoming',
+            t('Units with an incoming business'),
+            ['exclude', 'include'],
+            incomingLabels,
+          )}
+        {choice('unknown', t('When evidence is unknown'), ['keep', 'exclude'])}
+      </div>
+      <p>
+        {t(
+          'Street frontage and shopping-centre containment come from building outlines and street distances, so they are inferred, not verified. A site outside every mapped shopping centre counts as unknown, because centres can be unmapped. Potentially vacant land means no mapped building and no survey record, never confirmed bare land. Requiring land keeps parcels only; units under construction keep units only. Unit size, floor and availability are never inferred.',
+        )}
+      </p>
+    </details>
+  )
+}
+export function Filters({ meta, initial, apply, profile: searched }) {
   const [c, set] = useState(initial)
-  const profile = meta.catalog.find((b) => b.name === c.business)
-  const invalidWeights = c.customWeights?.every((w) => !w)
+  const invalidWeights =
+    c.customWeights?.every((w) => !w) ||
+    (c.weights && !effectiveWeights(c, meta, searched).some(([, w]) => w > 0))
   const select = (key, title, opts) => (
     <label>
       {title}
@@ -169,7 +496,9 @@ export function Filters({ meta, initial, apply }) {
             initial.minResidents ||
             initial.minShops ||
             initial.maxRivals != null ||
-            initial.customWeights
+            initial.customWeights ||
+            initial.weights ||
+            initial.competitors
           )
         }
       >
@@ -179,65 +508,19 @@ export function Filters({ meta, initial, apply }) {
           {number('minShops', t('Min. storefronts'))}
           {number('maxRivals', t('Max. possible rivals'), undefined, 0, true)}
         </div>
-        <div className="line">
-          <h3>{t('Factor weights')}</h3>
-          <button
-            className="weight-action"
-            type="button"
-            onClick={() =>
-              set({
-                ...c,
-                priority: 'Balanced',
-                customWeights: c.customWeights
-                  ? null
-                  : [...(profile?.weights ?? [25, 25, 25, 25])],
-              })
-            }
-          >
-            {c.customWeights ? t('Use profile') : t('Customize')}
-          </button>
-        </div>
-        {c.customWeights && (
-          <div className="two">
-            {meta.factors.map((name, i) => (
-              <label key={name}>
-                {t(name)}
-                <input
-                  type="number"
-                  required
-                  min={0}
-                  max={100}
-                  step="any"
-                  value={c.customWeights[i]}
-                  onChange={(e) =>
-                    set({
-                      ...c,
-                      customWeights: c.customWeights.map((n, j) =>
-                        i === j
-                          ? e.target.value === ''
-                            ? ''
-                            : Number(e.target.value)
-                          : n,
-                      ),
-                    })
-                  }
-                />
-              </label>
-            ))}
-          </div>
-        )}
-        <p>
-          {invalidWeights
-            ? t('Give at least one factor a positive weight.')
-            : c.customWeights
-              ? t(
-                  'Weights are normalized to 100%. Choosing a priority restores profile weights.',
-                )
-              : t(
-                  'The business profile sets the weights. Customize them to control how the sites rank.',
-                )}
-        </p>
+        <Assumptions c={c} set={set} meta={meta} profile={searched} />
       </details>
+      <PremisesControls c={c} set={set} meta={meta} profile={searched} />
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={c.confirmedFirst !== false}
+          onChange={(e) => set({ ...c, confirmedFirst: e.target.checked })}
+        />
+        {t(
+          'List sites that meet every requirement before sites the data cannot check',
+        )}
+      </label>
       {select('area', t('Neighbourhood'), ['All Vancouver', ...meta.areas])}
       {c.mode === 'build' && (
         <>
@@ -262,7 +545,7 @@ export function Filters({ meta, initial, apply }) {
       </div>
       <p>
         {t(
-          'Reviewed districts include C-1, C-2, C-2A and C-2C1. Outright use still requires site checks. Construction only covers these districts.',
+          'Reviewed districts include C-1, C-2, C-2A and C-2C1. Outright use still requires site checks. Parcels in other districts are screened by land use only and need review.',
         )}
       </p>
       {select('orderBy', t('Order results by'), [
@@ -273,7 +556,7 @@ export function Filters({ meta, initial, apply }) {
       {c.orderBy === 'Farthest from competitors' && (
         <p>
           {t(
-            'Maximize the straight-line distance to the nearest possible rival in the Vancouver survey, even beyond the buffer. Suitability breaks ties.',
+            'Maximize the straight-line distance to the nearest possible rival in the City survey or OpenStreetMap, even beyond the buffer. Suitability breaks ties.',
           )}
         </p>
       )}
@@ -299,11 +582,48 @@ export function Filters({ meta, initial, apply }) {
         {number('minSchool', t('Min. from a school (m)'), 5000)}
       </div>
       {number('separation', t('Minimum spacing between results (m)'), 5000)}
+      <div className="two">
+        <label>
+          {t('One result per')}
+          <select
+            value={c.distinct ?? 'premises'}
+            onChange={(e) => set({ ...c, distinct: e.target.value })}
+          >
+            {Object.entries(distinctOptions).map(([v, label]) => (
+              <option key={v} value={v}>
+                {t(label)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t('Spread across neighbourhoods')}
+          <select
+            value={c.diversity ?? 'auto'}
+            onChange={(e) => set({ ...c, diversity: e.target.value })}
+          >
+            {Object.entries(diversityOptions).map(([v, label]) => (
+              <option key={v} value={v}>
+                {t(label)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {number('opportunityAreas', t('Opportunity areas to suggest (0–20)'), 20)}
+      <p>
+        {t(
+          'Spreading keeps at most a third of the shortlist in one neighbourhood. Each result keeps its raw rank. Opportunity areas are 250 m cells scored the same way, to investigate beyond listed premises.',
+        )}
+      </p>
       <p>
         {t(
           'Zero turns a preference off. These are straight-line distances you choose, independent of city regulations.',
         )}
       </p>
+      {invalidWeights && (
+        <p role="alert">{t('Give at least one factor a positive weight.')}</p>
+      )}
       <div className="line actions">
         <button
           type="button"
@@ -512,6 +832,25 @@ export function Details({
       {tab === 'Overview' && (
         <>
           <Survey record={s.premises ?? context?.premises} />
+          {s.traits?.type && (
+            <p className="premises-kind">
+              {[premisesTypeText(s.traits), occupancyText(s.traits)]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          )}
+          {s.unverified?.length > 0 && (
+            <p className="unverified">
+              {t('Unverified requirements')}:{' '}
+              {s.unverified.map(unverifiedText).join(' · ')}
+            </p>
+          )}
+          {s.premises?.facts?.length > 0 && (
+            <details className="premises-facts" open={analyst}>
+              <summary>{t('What is known about these premises')}</summary>
+              <Facts facts={s.premises.facts} />
+            </details>
+          )}
           <ActivityEvidence s={s} />
           {s.matchScore != null && (
             <p>
@@ -569,23 +908,7 @@ export function Details({
           </button>
           <TrafficProfile site={s} show={showTraffic} />
           <h3>{t('Suitability breakdown')}</h3>
-          {(s.components.length > 4
-            ? [...meta.factors, s.flow.mode + ' · ' + s.flow.period]
-            : meta.factors
-          ).map((name, i) => (
-            <div className="factor" key={name}>
-              <div className="line">
-                <span>
-                  {i < 4 ? t(name) : t(s.flow.mode) + ' · ' + t(s.flow.period)}
-                  {analyst ? ' · ' + t('{n}% weight', { n: s.weights[i] }) : ''}
-                </span>
-                <b>{s.components[i]}</b>
-              </div>
-              <div>
-                <i style={{ width: s.components[i] + '%' }} />
-              </div>
-            </div>
-          ))}
+          <ScoreBreakdown s={s} meta={meta} analyst={analyst} />
           <p>
             {t(
               '{station} station is {transit} m away. The nearest school is {school} at {schoolMetres} m.',
@@ -604,7 +927,9 @@ export function Details({
                 {metres(s.nearestRivalMetres)}.{' '}
               </>
             )}
-            {t('Possible rivals are estimated from storefront names.')}{' '}
+            {t(
+              'Possible rivals combine storefront names and OpenStreetMap categories.',
+            )}{' '}
             {s.examples.length
               ? t('Examples include {names}.', {
                   names: s.examples.map(iso).join(isArabic() ? '، ' : ', '),
@@ -652,7 +977,16 @@ export function Details({
                 )}
               </p>
             )}
-            {s.mode === 'build' && (
+            {s.zoning && (
+              <p>
+                {zoningText(s.zoning)} ·{' '}
+                {t(
+                  'Zoning confidence {n}/100 in the score. A screening level, not an approval.',
+                  { n: s.zoning.credit },
+                )}
+              </p>
+            )}
+            {s.mode === 'build' && r.section && (
               <>
                 <p>
                   {t('{lot} m² parcel · §{section} commercial scenario', {
@@ -808,6 +1142,11 @@ export function download(analysis) {
           activity,
           measures,
           flow,
+          factors,
+          tradeoffs,
+          stability,
+          unverified,
+          traits,
           ...s
         },
         i,
@@ -817,6 +1156,24 @@ export function download(analysis) {
         properties: {
           ...s,
           survey_unit: premises?.unit ?? null,
+          premises_kind: premises?.kind ?? null,
+          frontage: premises?.frontage?.value ?? null,
+          shopping_centre: premises?.mall?.name ?? null,
+          building_id: premises?.building?.id ?? null,
+          facts: JSON.stringify(premises?.facts ?? []),
+          traits: JSON.stringify(traits ?? {}),
+          unverified: JSON.stringify(unverified ?? []),
+          stability: stability?.stable ?? null,
+          rank_low: stability?.low ?? null,
+          rank_high: stability?.high ?? null,
+          factors: JSON.stringify(factors ?? []),
+          ...Object.fromEntries(
+            (factors ?? []).flatMap((f) => [
+              ['pct_' + f.id, f.percentile],
+              ['w_' + f.id, f.weight],
+            ]),
+          ),
+          raw_rank: s.rank,
           availability: premises?.availability ?? null,
           address_records: JSON.stringify(premises?.sameAddress ?? []),
           activity: activity?.value ?? null,
@@ -952,7 +1309,7 @@ export function Guide({ meta, initialTab = 'QGIS workflow' }) {
         <>
           <p>
             {t(
-              'Built with QGIS {version}. Download both files into the same folder, then open Sitewise.qgz. Add an exported GeoJSON to see your rankings over the source layers.',
+              'Built with QGIS {version}. Save Sitewise.qgz and Vancouver.gpkg together, then open Sitewise.qgz. Drag Candidates.gpkg into QGIS for the expanded parcels, shopping centres, grid and premises evidence. Add your exported GeoJSON to see the rankings.',
               { version: cnt.qgis },
             )}
           </p>
@@ -963,7 +1320,11 @@ export function Guide({ meta, initialTab = 'QGIS workflow' }) {
             </a>
             <a className="outline" href="/gis/Vancouver.gpkg" download>
               <Download size={16} />
-              GeoPackage
+              Vancouver.gpkg
+            </a>
+            <a className="outline" href="/gis/Candidates.gpkg" download>
+              <Download size={16} />
+              Candidates.gpkg
             </a>
           </div>
           {[
@@ -973,7 +1334,7 @@ export function Guide({ meta, initialTab = 'QGIS workflow' }) {
             ],
             [
               'Find potential sites',
-              'Keep {lease} surveyed vacancies, excluding under-construction units. Intersect {parcels} parcels with four commercial districts. Keep addressed parcels with ≥99% in one district, then use Point on Surface.',
+              'Keep {lease} survey vacancies, including units under construction. Of {parcels} parcels, keep addressed parcels with ≥99% in one district when the district is commercial or historic, or the parcel holds a surveyed storefront. Use Point on Surface. candidates.py records every exclusion and tests each vacancy against building, shopping-centre and street geometry.',
             ],
             [
               'Measure access and demand',
@@ -993,7 +1354,7 @@ export function Guide({ meta, initialTab = 'QGIS workflow' }) {
             ],
             [
               'Filter, score and spread',
-              'Start with all sites. Apply only the requested use, height, floor space and distance filters. Scale residents to 10,000, use the square root of shops divided by 200, reduce rail access to zero at 1,800 m, and divide 100 by (1 + rivals / 5). Clamp each to 0–100. Normalize custom weights or triple a chosen priority in the business profile. Show distinct points in score order or sort by decreasing distance to the nearest competitor across the survey. Apply minimum spacing only when requested.',
+              'Apply the requested use, premises, height, floor space and distance filters first. Requirements the data cannot confirm stay, marked unverified. Each business profile weights its own measures. Every measure becomes a percentile among the eligible sites, 100 being best, and a missing value earns a low credit instead of a perfect one. Order by the unrounded score, keep one result per building or parcel and at most a third per neighbourhood unless turned off. Weight variations report how stable each result is.',
             ],
           ].map(([title, text], i) => (
             <div className="step" key={title}>
@@ -1095,6 +1456,10 @@ export function Guide({ meta, initialTab = 'QGIS workflow' }) {
                   'build',
                   'active',
                   'qgis',
+                  'qgisLease',
+                  'qgisBuild',
+                  'cells',
+                  'shoppingCentres',
                   'property-parcel-polygons',
                 ].includes(key),
             )

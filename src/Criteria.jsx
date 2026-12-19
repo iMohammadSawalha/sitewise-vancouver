@@ -22,12 +22,6 @@ const labels = {
   address: 'Address',
   id: 'Site ID',
 }
-const groups = {
-  point: 'Location',
-  address: 'Address',
-  street: 'Street',
-  neighbourhood: 'Neighbourhood',
-}
 export const featureName = (target) =>
   contextLayers[target] ? t(contextLayers[target][0]) : kindLabel(target)
 export function Measure({ item }) {
@@ -62,28 +56,12 @@ export function Criteria({ config: c, set, meta }) {
         : rules.filter((_, j) => j !== i),
     })
   return (
-    <details
-      className="advanced"
-      open={!!(rules.length || (c.distinct && c.distinct !== 'point'))}
-    >
+    <details className="advanced" open={!!rules.length}>
       <summary>
-        {t('Custom rules & grouping')}
+        {t('Custom rules')}
         {rules.length ? ' · ' + rules.length : ''}
       </summary>
       <div className="two">
-        <label>
-          {t('One result per')}
-          <select
-            value={c.distinct ?? 'point'}
-            onChange={(e) => set({ ...c, distinct: e.target.value })}
-          >
-            {Object.entries(groups).map(([key, label]) => (
-              <option key={key} value={key}>
-                {t(label)}
-              </option>
-            ))}
-          </select>
-        </label>
         <label>
           {t('Preference share (%)')}
           <input

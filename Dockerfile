@@ -2,7 +2,7 @@ FROM node:26-bookworm-slim AS snapshot
 WORKDIR /app
 COPY data ./data
 COPY scripts/site-context.js ./site-context.mjs
-RUN node site-context.mjs && rm data/nearby.json.gz
+RUN node site-context.mjs && rm data/nearby.json.gz data/nearby-extra.json.gz
 
 FROM node:26-bookworm-slim AS build
 WORKDIR /app

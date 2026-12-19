@@ -13,7 +13,8 @@ export const layers = {
   areas: ['Local boundaries', '#596376'],
   streets: ['Public streets', '#55719d'],
   parks: ['Parks', '#269654'],
-  lots: ['Study parcels', '#2773ed'],
+  lots: ['Candidate parcels', '#2773ed'],
+  shoppingCentres: ['Shopping centres', '#c2410c'],
   buildings: ['2015 footprints · 200 m', '#926334'],
   homes: ['Nearest mapped homes', '#c04664'],
   ...contextLayers,
@@ -21,7 +22,11 @@ export const layers = {
 }
 export const maxPlaceQueries = 24
 export const bufferLayers = ['schools', 'stations', 'businesses', 'parks']
-export const defaultView = { layers: ['radius'], within: [], target: 'results' }
+export const defaultView = {
+  layers: ['radius'],
+  within: [],
+  target: 'results',
+}
 
 export const fullLayers = {
   competitor: 'competitors',

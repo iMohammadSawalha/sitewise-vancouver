@@ -40,7 +40,7 @@ Open [Sitewise](http://127.0.0.1:5173). For development, use `npm run dev` in pl
 - **Compare** shows metrics and exports the shortlist as GeoJSON. Bookmarks persist on this device. Changing filters keeps the conversation. Ask GPT-6 Luna to compare two ranks, inspect nearby places or refine the search.
 - **GIS analyst** adds the MCP log, scoring weights, UTM coordinates and QGIS workflow. Choose it from the menu beside the language switch. Use the same menu to return to **Business owner** with your selection intact. This browser remembers the last workspace after a reload. A link with `?workspace=owner` or `?workspace=analyst` opens that workspace. On phones use the Map and Assistant buttons to switch views.
 - Several parcels or storefront units can share one civic address. Sitewise then adds a qualifier to tell them apart in rows, headings, bookmarks, Compare, chat and History. A pair that is clearly apart is named by direction, such as **5301 Joyce St · North parcel** and **South parcel**. Other groups use **Parcel {id}** or **Storefront ref. {id}**. A saved or compared place keeps the qualifier from its original shortlist.
-- Open [Sitewise.qgz](gis/Sitewise.qgz) with [Vancouver.gpkg](gis/Vancouver.gpkg) beside it. Both are available from the in-app project guide.
+- Open [Sitewise.qgz](gis/Sitewise.qgz) with [Vancouver.gpkg](gis/Vancouver.gpkg) beside it. Drag [Candidates.gpkg](gis/Candidates.gpkg) into QGIS to add the expanded layers. All three files are available from the in-app project guide.
 
 ## Move around the map
 
@@ -59,10 +59,10 @@ When you send a question, the agent receives the selected label and coordinates,
 
 ## Combine map layers and search rules
 
-- Open **Layers** to search 29 standard overlays and 549 additional point categories. Try cycle paths, industrial zoning, main roads and bus stops together. Use **Search this map area** to restrict candidate points to a snapshot of the visible rectangle. Panning afterwards leaves that restriction in place until you clear it.
-- Try “Find sites for a 300 m² gym away from homes, near cycle paths, with at least three bus stops within 400 m. One result per street.” Inspect each candidate’s measurements. Under **Filters → Custom rules & grouping**, change the limits or weights and rerun the search.
+- Open **Layers** to search 30 standard overlays, including mapped shopping centres, and 549 additional point categories. Try cycle paths, industrial zoning, main roads and bus stops together. Use **Search this map area** to restrict candidate points to a snapshot of the visible rectangle. Panning afterwards leaves that restriction in place until you clear it.
+- Try “Find sites for a 300 m² gym away from homes, near cycle paths, with at least three bus stops within 400 m. One result per street.” Inspect each candidate’s measurements. Under **Filters → Custom rules**, change the limits and rerun the search. **Filters → One result per** sets the grouping and **Filters → Assumptions** the weights.
 - Ask “Compare 250 m and 800 m buffers for the top two and measure the distance between them.” Reopen the measurements from the answer without reranking. Ask “What would be left if I required 10 stops?” for a preview.
-- The 30 built-in business profiles use reviewed assumptions. Other business names get equal base weights and literal name matching for possible competitors. Their use is marked **Needs review** even in a district with known height and floor space limits.
+- The 30 built-in business profiles weight a few measurements each from a registry of 25, including the kind of space each business favours and a zoning confidence level that is a quarter of the default score. **Filters → Premises** separates the kind of space (street-facing, in a mapped shopping centre, on a main street) from whether it is free (potentially vacant land, units under construction, units with an incoming business). Unknown evidence stays unknown and is never scored as a match. Any other business, named in chat or in **Filters**, starts from the closest of eight archetypes, takes competitor words from its name and is marked **Needs review** for zoning even in a district with known height and floor space limits. **Filters → Assumptions** shows and edits the archetype, every weight and the competitor words. See [How the site search works](docs/SEARCH.md).
 - A search can combine 24 distance rules, 24 other criteria and up to 24 map selections. The app pages through up to 30 candidate sites at a time and up to 500 features per ranked place selection. A full point layer can display more than 500 features. Filter a large category by name, neighbourhood or distance for easier inspection.
 
 ## Explore a block in 3D or Street View
@@ -103,8 +103,10 @@ Copy [.env.example](.env.example) to `.env` in the project root and set `OPENAI_
 
 - For a firm request without a number, chat can apply an editable assumption. The defaults are 250 m away from competitors or other features, 75 m away from housing, within 500 m for proximity, or within 1 km for a university or college. These are teaching choices, not municipal rules. Change individual distances or switch between filters and preferences in **Filters**. A flexible request uses ranking alone.
 - A firm request for a lively area starts at 50/100. **Custom rules** lets you edit the minimum or just prefer higher activity. The proxy combines active shops (30 points), category mix (15), food and leisure destinations (15), rail proximity (10), mapped universities (5) and historical pedestrian crossings (25). See **QGIS methods** for the formula. Student enrolment and live customer counts are unknown.
-- **Separate units** groups by full address. **One per pin** groups by coordinates. **One per street** and minimum spacing can spread nearby suggestions. Multiple addresses may share a survey point, so distances may not describe the precise entrance.
-- Run `python3 scripts/units.py` after preparing the survey snapshot. It verifies the ordering against the QGIS export and builds the same-address index. Existing premises include surveyed vacancies for either purchase or rental enquiries. There is no verified listing feed.
+- **One result per** building or parcel is the default: units in one building, and a vacant unit together with the parcel that contains it, appear once. Map point, address, street and neighbourhood are alternatives. **Spread across neighbourhoods** keeps at most a third of each page in one neighbourhood; every card keeps its raw rank, and **Off, strict score order** turns it off. Minimum spacing can spread suggestions further. Multiple addresses may share a survey point, so distances may not describe the precise entrance.
+- Existing premises are the 910 vacant and 99 vacant-under-construction records of the 2026 survey, for either purchase or rental enquiries. There is no verified listing feed. Construction candidates are 5,475 parcels: 2,823 in the four reviewed districts, 1,044 in other districts with a surveyed storefront and 1,608 in other commercial or historic-area districts. The source ledger in **Project guide → Data** accounts for every survey record and parcel.
+- Each candidate lists what is verified, measured, inferred or unknown: the containing building and shopping centre, whether it likely faces its addressed street, main-street distance and, for parcels, frontage, corner position, building cover and surveyed occupancy. Availability, floor, unit area and ownership are always unknown. **Filters → Premises** can require, prefer or avoid a street front, a shopping centre or a main street, and decides whether unknown evidence is kept as unconfirmed or excluded.
+- Run `python3 scripts/units.py` and then `data/raw/osm-env/bin/python scripts/candidates.py` after preparing the survey snapshot. The first verifies the ordering against the QGIS export and builds the same-address index. The second builds the candidate universe, premises evidence and opportunity grid described in [How the site search works](docs/SEARCH.md).
 
 ### Attach a workflow
 
@@ -149,6 +151,9 @@ The [QGIS launcher](scripts/qgis.sh) defaults to /Applications/QGIS-LTR.app/Cont
 | data/places.json.gz | EPSG:26910 place coordinates, full park rings, areas, article coverage and web points |
 | data/osm-places.json.gz and data/languages.json | Frozen OSM subset and optional Wikipedia language counts for the QGIS rebuild |
 | data/nearby.json.gz | Deduplicated geometries and per-site indexes for inspection |
+| data/candidates.json.gz | Source ledger, expanded candidates, premises evidence and the 250 m opportunity grid from `scripts/candidates.py` |
+| data/nearby-extra.json.gz | Local context for the candidates added by `scripts/candidates.py` |
+| gis/Candidates.gpkg | Expanded parcels, shopping centres, opportunity grid and premises evidence for QGIS, in EPSG:26910 |
 | public/data | Web layers in longitude and latitude, counts and storefront lookup |
 | public/buildings | Zoom 14 building tiles with height, base and source method for the 3D view |
 | public/base | Local vector tile extract, source endpoint and attribution |
@@ -177,7 +182,7 @@ Use the City GeoJSON downloads from `scripts/download.sh`, the Vancouver PBF and
 
 The [builder](scripts/buildings3d.py) selects OpenStreetMap building polygons and parts by a point inside each geometry falling within Vancouver. It prefers numeric heights in metres and estimates missing heights from storey counts at 3 m per level. A spatial index removes 2015 City outlines with an interior point inside a retained OSM polygon. Other outlines use a neutral 6 m placeholder. Historical shapes and parts can overlap or be missing. The 3D view has no effect on site scores or zoning checks.
 
-The builder also writes `public/data/site-shapes.json` before tiling. Run `data/raw/osm-env/bin/python scripts/buildings3d.py --index-only` to refresh just this index. A spatial join tests which polygons cover each survey point. Tagged buildings take priority over historical outlines, then the highest roof and smallest footprint break ties. Of 910 points, 793 match buildings, 116 match only parcels and one stays a point. The 2,823 construction candidates use the existing parcel layer in `public/data/lots.json`.
+The builder also writes `public/data/site-shapes.json` before tiling. Run `data/raw/osm-env/bin/python scripts/buildings3d.py --index-only` to refresh just this index. A spatial join tests which polygons cover each survey point. Tagged buildings take priority over historical outlines, then the highest roof and smallest footprint break ties. Of 1,009 survey premises, 878 match buildings, 130 match only parcels and one stays a point. Construction candidates use the parcel layers in `public/data/lots.json` and, for the expanded set, `public/data/lots-extra.json`.
 
 The derived storefront index and building tiles in `public/buildings` use © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via BBBike and City of Vancouver building footprints and boundaries. The tile database is available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
 
@@ -188,6 +193,8 @@ npm test
 bash scripts/qgis.sh scripts/check_project.py
 # With the website running and Playwright Chromium installed
 npm run test:ui
+# Before and after search benchmark, see docs/BENCHMARK.md
+node scripts/benchmark.js . docs/benchmark/after.json
 ```
 
 ## Sources and limits
@@ -198,7 +205,7 @@ Adapted from Statistics Canada, 2021 Census of Population, [population and dwell
 
 Basemap data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL, via [OpenFreeMap](https://openfreemap.org/) and © [OpenMapTiles](https://openmaptiles.org/). The MVT files are provided as a separate local extract in public/base. Street-level cartography enlarges zoom 13 tiles. The contextual analysis uses City and census data independently.
 
-The place catalogue uses © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/) via the [BBBike Vancouver extract](https://download.bbbike.org/osm/bbbike/Vancouver/) of 12 December 2026. The derived OSM subset is included in `data/osm-places.json.gz` under the same licence. Entries reflect mapped tags and can be missing, stale or duplicated. The City storefront survey remains the source of competitor matches. The “famous” order counts linked Wikipedia language editions via [MediaWiki language links](https://www.mediawiki.org/wiki/API:Langlinks) for matched articles only. Missing coverage stays unknown.
+The place catalogue uses © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/) via the [BBBike Vancouver extract](https://download.bbbike.org/osm/bbbike/Vancouver/) of 12 December 2026. The derived OSM subset is included in `data/osm-places.json.gz` under the same licence. Entries reflect mapped tags and can be missing, stale or duplicated. Possible competitors combine the City storefront survey with OSM points; a place in both sources is counted once. The “famous” order counts linked Wikipedia language editions via [MediaWiki language links](https://www.mediawiki.org/wiki/API:Langlinks) for matched articles only. Missing coverage stays unknown.
 
 The system screens potential sites. Actual rent, live traffic, footfall at a specific doorway, current vacancy, building condition, available floor area and permit decisions are unknown. Results use explicitly stated proxies. See the [class walkthrough](docs/CLASS.md) for district references and limitations.
 
@@ -213,9 +220,11 @@ In `rank_sites`, numeric limits exclude sites before ranking. Qualitative near/f
 After refreshing the City GeoJSON, QGIS web exports and regional PBF, run these steps in order using the place catalogue environment.
 
 ```sh
+data/raw/osm-env/bin/python scripts/candidates.py
 data/raw/osm-env/bin/python scripts/site_distances.py
 data/raw/osm-env/bin/python scripts/context_layers.py
 data/raw/osm-env/bin/python scripts/footprint_index.py
+data/raw/osm-env/bin/python scripts/buildings3d.py --index-only
 ```
 
 The [context builder](scripts/context_layers.py) filters City streets and zones, extracts regional ways intersecting Vancouver and computes nearest joins. The [footprint builder](scripts/footprint_index.py) groups 154,124 historical City outlines and a separate set of explicitly tagged residential polygons into compressed 500 m blocks. The block index covers the full polygon extents. Proximity tests use the projected geometry. Nearby searches may intersect housing outside city limits, while citywide and neighbourhood housing totals use representative points inside Vancouver. A footprint can contain several units. The OSM-derived lines, home footprints and joins use © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL](https://opendatacommons.org/licenses/odbl/1-0/), from the same BBBike snapshot as the place catalogue.

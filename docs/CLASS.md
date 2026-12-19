@@ -4,11 +4,11 @@
 
 ## 1. Start from the map
 
-Start a fresh chat with the pencil icon and type “Coffee shop”. The first search scores 3,733 records across Vancouver. These include 910 storefronts marked vacant in the spring 2026 survey and 2,823 potential redevelopment parcels. The result list shows the highest scores at six distinct map points. Check the MCP log to see that no distance, zoning or dimension filters were applied.
+Start a fresh chat with the pencil icon and type “Coffee shop”. The first search scores 6,484 candidates across Vancouver. They are 1,009 storefronts marked vacant or vacant under construction in the spring 2026 survey, and 5,475 parcels that could be redeveloped. The result list shows the six highest scores, one per building or parcel and at most two per neighbourhood. Each card keeps its raw rank. Check the MCP log to see that no distance, zoning or dimension filters were applied. **Project guide → Data** shows the source ledger: why each of the 99,662 parcels and 9,610 survey records is or is not a candidate. See [How the site search works](SEARCH.md).
 
-Then ask “Only leases in reviewed districts, with at least 2 km between results.” The four zoning schedules cover 299 of the 910 storefronts. This spacing is a diversification preference chosen for the demonstration.
+Then ask “Only leases in reviewed districts, with at least 2 km between results.” The four zoning schedules cover 325 of the 1,009 survey premises. This spacing is a diversification preference chosen for the demonstration.
 
-Choose **5303 Joyce St**, site **S3888** in this snapshot. Open **Nearby**, click the parcel, a street and a building. The nearest mapped Joyce Street segment is classified as a secondary arterial. The 305 m² parcel and a historical 224 m² footprint are different measurements. Neither tells us how much shop space is available. Select **Rivals** to see possible competitors. Multiple storefronts can share a point because the City assigns them to parcel centres.
+Choose **5303 Joyce St**, site **S3888** in this snapshot. Open **Nearby**, click the parcel, a street and a building. The nearest mapped Joyce Street segment is classified as a secondary arterial. The 305 m² parcel and a historical 224 m² footprint are different measurements. Neither tells us how much shop space is available. Select **Rivals** to see possible competitors. Multiple storefronts can share a point because the City assigns them to parcel centres. Expand **What is known and unknown**: the survey verifies the vacancy and the door address, the building containment and street distance are measured, “likely street-facing” is inferred, and availability, floor and unit area are unknown.
 
 ## 2. Show the QGIS work
 
@@ -27,16 +27,23 @@ For an independent check, run **Intersection** between the single selected buffe
 
 ## 3. Explain the score
 
-For the coffee profile, the four weights are 25%, 35%, 25% and 15%. Each normalized component is clamped to 0–100. The code rounds after summing weighted components.
+Open the site details and read **Suitability breakdown**. In analyst mode it also lists each raw value and its points, and **View workflow → Score breakdown** shows the same numbers for the whole shortlist. The coffee profile weights nine measurements. Each one is converted to a midrank percentile among the 1,009 eligible existing premises: 0 is the weakest observation and 100 the strongest, after reversing distances and competition where less is better. The score is the weighted mean of these percentiles at full precision.
 
-| Factor | Joyce Street observation | Calculation |
-|---|---|---|
-| Residents | 9,949 estimated | 100 × 9,949 / 10,000 |
-| Storefront activity | 152 active storefront records | 100 × √(152 / 200) |
-| Rapid transit | 279.87 m to Joyce–Collingwood | 100 × (1 − 279.87 / 1,800) |
-| Lower competition | 6 possible rivals | 100 / (1 + 6 / 5) |
+| Measurement | 5303 Joyce St (S3888) | Percentile | Weight | Points |
+|---|---|---|---|---|
+| Residents in 500 m | 9,949 | 74.4 | 12 | 8.93 |
+| Offices and workplaces | 9 | 39.3 | 15 | 5.90 |
+| Active storefronts | 152 | 44.3 | 10 | 4.43 |
+| Distance to rapid transit | 279.87 m | 85.3 | 12 | 10.24 |
+| Bus stops | 25 | 67.0 | 5 | 3.35 |
+| Measured pedestrians | 207 | 50.4 | 10 | 5.04 |
+| Distance to a college or university | 2,751.6 m | 9.7 | 6 | 0.58 |
+| Competitor pressure | 1.89 | 84.3 | 20 | 16.87 |
+| Street-facing storefront | likely | 58.7 | 10 | 5.87 |
 
-The result is **83/100**. Choosing one priority triples that weight and normalizes all weights again. The thresholds and weights are teaching assumptions. Shop name patterns can miss businesses and can count unrelated places. Retail activity is a proxy for demand. Traffic has zero weight in this example. See section 7 for the optional measured traffic factor.
+The total is **61.2**, rank 249 of 1,009 leases. Competitor pressure adds `1 − distance / 500` for each possible competitor inside the buffer, so a café next door counts more than one at the edge. A measurement with no observation would earn 25, never full credit, and lower the coverage shown on the card. The line “Stays in the shortlist in N% of weight variations” comes from repeating the ranking 200 times with randomly perturbed weights.
+
+Edit any weight, add a measurement or change the competitor words under **Filters → Assumptions**. The profile weights and competitor words are teaching assumptions. Name rules can miss businesses and can count unrelated places. Retail activity is a proxy for demand.
 
 Ask “Compare #1 and #2”, then “Prioritize low competition”. Show how the result changes. In analyst mode export GeoJSON and drag it into QGIS. The export stores rank, score, criteria, use status and source. Join its id to the site field to compare results with the project layers.
 
@@ -44,19 +51,19 @@ Ask “Compare #1 and #2”, then “Prioritize low competition”. Show how the
 
 Ask “Make the buffer 2 km” and open **MCP log**. The `rank_sites` call changes `radius` to 2000. The separate `separation` setting still controls the spacing between shortlisted pins. Changing the radius reranks the candidates, so compare the same site ID across runs to isolate the effect of scale.
 
-In this snapshot, for **S3888** the estimated population changes from **9,949** at 500 m to **84,498** at 2 km. Active storefronts change from **152** to **481**. Use `inspect_site` with the same ID, business and each radius to reproduce the comparison. The population, activity and competition components depend on the radius. The distance to the nearest station stays constant. The original normalization thresholds are held fixed, so larger buffers can push more sites to the 100-point cap for population or shops. A buffer near the edge of the study area can miss residents and stores beyond the data coverage.
+In this snapshot, for **S3888** the estimated population changes from **9,949** at 500 m to **84,498** at 2 km. Active storefronts change from **152** to **481**. Use `inspect_site` with the same ID, business and each radius to reproduce the comparison. The population, activity and competition measurements depend on the radius. The distance to the nearest station stays constant. Percentiles are recomputed among all eligible sites at the new radius, so a site's score changes only relative to the others. A buffer near the edge of the study area can miss residents and stores beyond the data coverage.
 
 The [QGIS export](../scripts/catchments.py) preserves full projected coordinates and stores each census area's population per square metre. The [runtime calculation](../server/catchments.js) clips the rings to a buffer with 32 segments per quadrant, subtracts holes and sums density times overlap area. It counts active storefront points by metric distance, then checks the business name pattern for possible rivals. The QGIS project retains its original 500 m layer. To reproduce a different radius in QGIS, select the site in the relevant points layer, run **Buffer** with the chosen distance and 32 segments, then use **Intersection** with population_2021. Compute original polygon areas before intersecting. The [reference cases](../tests/qgis-buffers.json) use PyQGIS intersections at three additional radii.
 
 ### Compare a count with a nearest-neighbour distance
 
-Start a new search with “Coffee shop, 2 km buffer, prioritize low competition, give me two candidates.” Ask “Show competitors on the map.” In this snapshot 3284 and 3295 E Broadway each intersect the same six possible competitors. In QGIS, buffer the two candidate points by 2,000 m in EPSG:26910, select the matching coffee storefronts and run **Join attributes by location** with a separate row per match. The twelve site–storefront pairs contain six distinct survey IDs. Click Starbucks on the map to see the two distances of 586 m and 600 m.
+3284 and 3295 E Broadway (P005097291 and P008597022) face each other across the street. Call `map_competitors` with both IDs, the coffee shop business and a 2,000 m radius, or select both and ask “Show competitors on the map.” The two buffers intersect 15 distinct possible competitors, 15 around the first site and 14 around the second. Some come from the City survey, some only from OpenStreetMap, and a place found in both sources is counted once. In QGIS, buffer the two candidate points by 2,000 m in EPSG:26910, select the matching coffee storefronts and run **Join attributes by location** with a separate row per match. Click the surveyed Starbucks on the map to see the two distances of 586 m and 600 m.
 
-Then ask “Put me as far as possible from competitors.” The engine measures the distance from each eligible site to its closest matching storefront across Vancouver, then sorts those distances from largest to smallest. This uses the projected survey points even beyond the buffer. In this snapshot 4221 Arbutus St leads at 1,469 m, with 22 possible rivals inside 2 km. A low count and a large nearest-neighbour distance answer different questions. Name matching can miss or misclassify competitors, and missing data beyond the city boundary can inflate distances.
+Then ask “Coffee shop, 2 km buffer, put me as far as possible from competitors.” The engine measures the distance from each eligible site to its closest matching competitor across Vancouver, then sorts those distances from largest to smallest. In this snapshot 2285 E 61st Ave leads at 1,262 m from Bubble Waffle Cafe, with 8 possible competitors inside 2 km. A low count and a large nearest-neighbour distance answer different questions. Name matching can miss or misclassify competitors, and missing data beyond the city boundary can inflate distances.
 
 ## 4. Demonstrate regulatory screening
 
-Start a fresh chat and type “I want to build a supermarket in Vancouver.” Show how the tool ranks all 2,823 parcels without testing dimensions. Then add “20 m high and 200 m² total floor area.” In this snapshot the baseline height check removes 504 parcels and the floor space ratio check removes five more. Open the MCP log to inspect the counts. Try 24 m to demonstrate an empty baseline shortlist. Exceptions can change real approvals.
+Start a fresh chat and type “I want to build a supermarket in Vancouver.” Show how the tool ranks all 5,475 parcels without testing dimensions. Then add “20 m high and 200 m² total floor area.” In this snapshot the baseline height check removes 504 reviewed parcels and the floor space ratio check removes five more. The 2,652 parcels outside the four reviewed schedules stay in the list, each marked with an unconfirmed height and floor requirement. Open the MCP log to inspect the counts. Try 24 m: every reviewed parcel now fails, and only unreviewed parcels remain. Add “reviewed districts only” to see the empty baseline shortlist, or set **Unknown evidence → Exclude** under **Filters → Premises**. Exceptions can change real approvals.
 
 The [rule matrix](../server/analysis.js) maps 30 profiles to 13 assumed uses across four October 2026 schedules. Each profile needs confirmation of its actual operations. For example, gaming café assumes an arcade, while a food-led café assumes Restaurant Class 1. Each schedule's §2.1 table distinguishes outright and conditional uses. Review §2.2 and the other provisions before relying on any classification.
 
@@ -79,16 +86,17 @@ The website uses an MCP client connected to the [tool server](../server/tools.js
 
 | Tool | Demonstration |
 |---|---|
-| list_layers | Returns source counts, coverage, business profiles and CRS. |
+| list_layers | Returns source counts, the candidate ledger, the measurement registry, the layer inventory, business profiles and CRS. |
 | zoning_rules | Returns use status, numerical baselines, manual checks and bylaw links. |
 | show_workflow | Draws a proposed workflow in chat. Inspect the numbered dependencies in `from` and compare branches, units and overlay weights with the source. Only earlier steps may feed a node. This tool runs no spatial operations. |
-| rank_sites | Recomputes buffer metrics, screens sites, applies weights and pages through up to 30 sites at a time. Six is the default. Group by point, address, street or neighbourhood. |
+| rank_sites | Screens sites with the hard rules, scores percentiles of the weighted measurements and pages through up to 30 sites at a time. Six is the default. Group by building or parcel, point, address, street or neighbourhood, and spread across neighbourhoods. |
 | inspect_site | Retrieves measured attributes and a score breakdown for one site. |
 | nearby_features | Returns sampled context for chat or full geometry for the map. |
 | set_map_view | Adds, hides or replaces overlays, frames a neighbourhood or ranked candidate, and counts distinct features in selected buffers. |
 | map_competitors | Shows or hides the shortlist’s competitor layer. Returns distinct storefronts, candidate distances and the nearest outside match for empty buffers. |
-| compare_sites | Compares two to 30 sites at the same radius with the same weights. |
-| explain_score | Returns the business profile, normalization functions and assumptions. |
+| compare_sites | Compares two to 30 sites with the same settings and reports whether each was shown, eligible or excluded. |
+| discover_areas | Scores 250 m grid cells with the same measurements and suggests areas to investigate beyond listed premises. |
+| explain_score | Returns the business profile or archetype, weights and their origin, competitor words, normalization and assumptions. |
 | search_layers | Discover layer keys and feature categories by keyword. Try “bus stop”. |
 | find_features | Resolve a named park, shop or site address to mapped coordinates and identifiers. |
 | count_features | Count nearby features for each site using a separate radius per category. |
@@ -164,7 +172,7 @@ The [extractor](../scripts/extract_places.py) clips representative points to Van
 1. Ask “Show pedestrian counts at Rupert Street and East Broadway.” Open **Activity** and inspect the `flow` argument and the matching intersection returned by `set_map_view`. Its street filter matches words in both street names. The map colours scale with counts up to the citywide 95th percentile for that mode and period. The screen-space halos help locate clusters. Only the dots have measurements.
 2. In QGIS enable **traffic_peaks**. Set the layer filter to `"period" = 'Morning'`. Use **Join attributes by nearest** from redevelopment sites to the filtered layer, with one neighbour and a 2,000 m maximum distance. Look up 3284 and 3295 E Broadway. Both use Rupert St and E Broadway, about 56 and 57 metres away. Counting those readings twice would overstate exposure.
 3. The [2022 City workbook](https://maps.vancouver.ca/server/rest/services/VanMapViewer/Traffic_and_Transportation/MapServer/217/10104/attachments/11284) reports 167 crossings and 4,388 vehicles from 07:55–08:55, then 168 crossings and 5,016 vehicles from 16:10–17:10. The [afternoon observation](https://maps.vancouver.ca/server/rest/services/VanMapViewer/Traffic_and_Transportation/MapServer/21/8234/attachments/9407) comes from September 2020. These samples cannot establish a same-day trend.
-4. Ask “Find two coffee shop sites with a 500 m buffer and give morning pedestrian traffic 40% of suitability.” Inspect `rank_sites`. The nearest observed junction in the radius supplies the count. The traffic component is `min(100, 100 × count / P95)`. With a 40% traffic weight the four base factors share 60% in their existing proportions. **Highest traffic** orders by raw count with suitability as the tie-breaker. The analysis details distinguish missing counts from results below a minimum. Export GeoJSON to check the junction, distance, percentile benchmark, counts, times and sources.
+4. Ask “Find two coffee shop sites with a 500 m buffer and give morning pedestrian traffic 40% of suitability.” Inspect `rank_sites`. The nearest observed junction in the radius supplies the count. The traffic component is the count's percentile among eligible sites. With a 40% traffic weight the other measurements share 60% in their existing proportions, and the profile's own pedestrian measurement is replaced. **Highest traffic** orders by raw count with suitability as the tie-breaker. The analysis details distinguish missing counts from results below a minimum. Export GeoJSON to check the junction, distance, percentile benchmark, counts, times and sources.
 
 ### Preparation and limits
 

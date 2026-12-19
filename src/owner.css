@@ -910,6 +910,9 @@
   gap: 4px 18px;
   padding-bottom: 16px;
   background: var(--paper);
+  /* Covers the subpixel seam at the panel edge, where glyph tops of a line
+     scrolled beneath the actions could otherwise show. */
+  box-shadow: 0 3px 0 var(--paper);
 }
 /* The pinned actions reach the panel edge, so no text shows beneath them. */
 .atlas-scroll:has(> .atlas-brief) {

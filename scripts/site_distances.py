@@ -9,7 +9,18 @@ from pyproj import Transformer
 from shapely.geometry import shape
 
 project = Transformer.from_crs(4326, 26910, always_xy=True)
-sites = json.loads(Path('data/sites.json').read_text())
+
+def candidate_points():
+    """QGIS candidates, the expanded candidate universe and opportunity cells."""
+    rows = json.loads(Path('data/sites.json').read_text())
+    extra = Path('data/candidates.json.gz')
+    if extra.exists():
+        data = json.loads(gzip.decompress(extra.read_bytes()))
+        rows += data['sites'] + data['cells']
+    return rows
+
+
+sites = candidate_points()
 points = shapely.points([(s['x'], s['y']) for s in sites])
 rows = {s['id']: [] for s in sites}
 

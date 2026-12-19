@@ -3198,6 +3198,11 @@ th {
 .city-key span:nth-child(3):before {
   background: #d5d3cb;
 }
+.city-key span.area:before {
+  background: rgba(245, 158, 11, 0.16);
+  border: 1.5px dashed #b45309;
+  border-radius: 0;
+}
 @media (max-width: 750px) {
   .street-search,
   .street-card,
@@ -4844,4 +4849,135 @@ h1[tabindex='-1']:focus-visible {
   background: #f3f4f8;
   color: #47516a;
   font: 650 12px var(--sans);
+}
+
+/* Premises evidence: each fact with its status, verified to unknown. */
+.fact-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.fact {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.fact-status {
+  flex: none;
+  min-width: 68px;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--muted);
+}
+.fact.verified .fact-status {
+  color: var(--accent);
+}
+.fact.measured .fact-status {
+  color: #2f5f9e;
+}
+.fact.inferred .fact-status {
+  color: #9a5b00;
+}
+.fact.conflicting .fact-status {
+  color: #b42318;
+}
+.premises-facts,
+.brief-evidence,
+.atlas-areas,
+.note.opportunity {
+  margin: 12px 0;
+}
+.premises-facts summary,
+.brief-evidence summary,
+.atlas-areas summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--accent);
+}
+.brief-evidence > p,
+.atlas-areas > p {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.unverified {
+  font-size: 13px;
+  color: #9a5b00;
+}
+.score-summary {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+/* Business assumptions: one row per weighted measure. */
+.assumptions {
+  margin-top: 14px;
+  display: grid;
+  gap: 10px;
+}
+.assumptions h3 {
+  margin: 0;
+}
+.weights {
+  display: grid;
+  gap: 6px;
+}
+.weight-row {
+  display: grid;
+  grid-template-columns: 1fr 76px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.weight-row small {
+  color: var(--muted);
+}
+.assumptions > .line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.advanced h4 {
+  margin: 14px 0 0;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--muted, #5f6470);
+  text-transform: none;
+}
+.filter-form label.check {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  margin-top: 12px;
+}
+.filter-form label.check input {
+  width: auto;
+  margin: 2px 0 0;
+}
+.fit-order button,
+.fit-zoning button {
+  margin-inline-start: 4px;
+}
+.area-limits,
+.atlas-order-note {
+  font-size: 12px;
+  color: var(--muted, #5f6470);
+}
+.atlas-order-note {
+  margin: 8px 2px 0;
+}
+/* Opportunity areas: the dashed amber squares drawn on both maps. */
+.legend .area-key {
+  width: 15px;
+  height: 15px;
+  border: 2px dashed #b45309;
+  background: rgba(245, 158, 11, 0.16);
 }

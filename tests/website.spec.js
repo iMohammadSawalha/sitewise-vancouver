@@ -32,6 +32,14 @@ test.beforeEach(async ({ page, startMap, workspace }) => {
         mode: 'build',
         floor: 300,
       },
+      // Two parcels share 5301 Joyce St. Grouping by map point keeps both.
+      'Where can I build a 300 m² gym near Joyce?': {
+        business: 'Gym',
+        mode: 'build',
+        floor: 300,
+        area: 'Renfrew-Collingwood',
+        distinct: 'point',
+      },
       'it should be away from residential buildings and maybe on main roads': {
         distances: [
           { target: 'residential building', relation: 'far' },
@@ -52,10 +60,11 @@ test.beforeEach(async ({ page, startMap, workspace }) => {
           { metric: 'activity', min: 50, assumed: true, prefer: 'more' },
         ],
         distances: [
+          // OpenStreetMap cafés leave no lease 250 m from every competitor.
           {
             target: 'competitor',
             relation: 'at least',
-            metres: 250,
+            metres: 150,
             assumed: true,
           },
           {
@@ -69,11 +78,14 @@ test.beforeEach(async ({ page, startMap, workspace }) => {
       },
       'Find a coffee shop': { business: 'Coffee shop' },
       'No sites': { business: 'Coffee shop', minResidents: 10000000 },
+      // 3284 and 3295 E Broadway face each other across the street. With
+      // two eligible sites each percentile is 0 or 100, and 3295 ranks first.
       'Broadway coffee comparison': {
         business: 'Coffee shop',
         limit: 2,
         radius: 2000,
         priority: 'Low competition',
+        criteria: [{ metric: 'id', values: ['P005097291', 'P008597022'] }],
       },
       'Only new construction': { mode: 'build' },
       'Within 200 m of a park': {
@@ -86,6 +98,16 @@ test.beforeEach(async ({ page, startMap, workspace }) => {
         mode: 'lease',
         zoning: 'Reviewed only',
         separation: 2000,
+      },
+      'Lease a coffee shop in Kitsilano': {
+        business: 'Coffee shop',
+        mode: 'lease',
+        criteria: [{ metric: 'area', values: ['Kitsilano'] }],
+      },
+      'Vacant land for a coffee shop': {
+        business: 'Coffee shop',
+        mode: 'build',
+        premises: { emptyParcel: 'require' },
       },
       'Build a supermarket of 200 m² and 6 m height': {
         business: 'Supermarket',
@@ -203,7 +225,7 @@ test('business alone maps the shortlist and follow-ups keep the search context',
     p.getByRole('button', { name: /^Lease$|^New construction$/ }),
   ).toHaveCount(0)
   await ask(p, 'Find a coffee shop')
-  await expect(p.locator('.trace')).toContainText('3,733 sites')
+  await expect(p.locator('.trace')).toContainText('6,484 sites')
   await expect(p.locator('.search-summary')).toContainText('All sites')
   await expect(p.locator('.site')).toHaveCount(6)
   await expect(p.locator('.map-pin')).toHaveCount(6)
@@ -217,7 +239,7 @@ test('business alone maps the shortlist and follow-ups keep the search context',
   ])
   await expect(p.locator('.site')).toHaveCount(6)
   await expect(p.locator('.answer')).toHaveCount(2)
-  await expect(p.locator('.trace')).toContainText('2,823 parcels')
+  await expect(p.locator('.trace')).toContainText('5,475 parcels')
   await p.locator('.site .row').first().click()
   await p.getByRole('button', { name: 'Zoning', exact: true }).click()
   await expect(p.locator('.rule-box')).toContainText('No dimensions tested')
@@ -248,13 +270,16 @@ test('proximity is visible and reset restores citywide results', async ({
 }) => {
   await ask(p, 'Find a coffee shop')
   await ask(p, 'Within 200 m of a park')
-  await expect(p.locator('.site').first()).toContainText('Helmcken Park')
+  await expect(p.locator('.site').first()).toContainText('✓ within 200 m')
   await p.getByRole('button', { name: 'Filters' }).click()
   await expect(p.getByRole('dialog')).toContainText('within 200 m')
   await p.getByText('Reset filters').click()
   await p.getByText('Apply filters').click()
-  await expect(p.locator('.trace')).toHaveText('Analyzed 3,733 sites')
-  await expect(p.locator('.site').first()).not.toContainText('Helmcken Park')
+  // Spaces with a named incoming tenant stay out unless asked for.
+  await expect(p.locator('.trace')).toHaveText(
+    'Analyzed 6,484 sites · 6,476 matched',
+  )
+  await expect(p.locator('.site').first()).not.toContainText('within 200 m')
 })
 
 test('buffer controls recalculate the shortlist, legend, details and nearby features', async ({
@@ -272,7 +297,7 @@ test('buffer controls recalculate the shortlist, legend, details and nearby feat
   await expect(p.locator('.site')).toHaveCount(8, { timeout: 15000 })
   await expect(p.locator('.legend')).toContainText('2 km buffers')
   await expect(p.locator('.manual-update')).toContainText('2 km buffer')
-  await expect(p.locator('.site').first()).toContainText('58,686 residents')
+  await expect(p.locator('.site').first()).toContainText('48,543 residents')
   await p.getByRole('button', { name: 'Compare' }).click()
   await expect(p.locator('tbody tr').first()).toContainText('2 km')
   await p.keyboard.press('Escape')
@@ -296,8 +321,11 @@ test('custom radius and weights on a phone', async ({ page: p }) => {
   await p.locator('.radius-control').click()
   await p.getByLabel('Buffer radius (m)').fill('1375')
   await p.getByText('Buffer thresholds & scoring').click()
-  await p.getByText('Customize', { exact: true }).click()
-  await p.getByLabel('Storefront activity', { exact: true }).fill('0')
+  await p
+    .locator('.weight-row')
+    .filter({ hasText: 'Active storefronts' })
+    .locator('input')
+    .fill('0')
   await p.getByText('Apply filters').click()
   await expect(p.locator('.radius-control')).toHaveText('1.375 km', {
     timeout: 15000,
@@ -310,7 +338,8 @@ test('custom radius and weights on a phone', async ({ page: p }) => {
 test('past answers restore the map, trace and follow-up context without a new request', async ({
   page: p,
 }) => {
-  await ask(p, 'Find a coffee shop')
+  // A lease first, so the construction follow-up must change the top site.
+  await ask(p, 'Find a coffee shop to lease')
   const address = await p.locator('.site strong').first().innerText()
   await ask(p, 'Only new construction')
   const later = await p.locator('.site strong').first().innerText()
@@ -327,7 +356,7 @@ test('past answers restore the map, trace and follow-up context without a new re
   await p.locator('.activity > button').first().click()
   await expect(p.locator('.summary-copy')).toContainText('Search summary')
   await p.locator('.inspect-call').click()
-  await expect(p.getByRole('dialog')).toContainText('3,733')
+  await expect(p.getByRole('dialog')).toContainText('1,009')
   await p.keyboard.press('Escape')
   await p.locator('.past-view button').click()
   await expect(p.locator('.site strong').first()).toHaveText(later)
@@ -403,19 +432,27 @@ test('competitor markers, distances, visibility and history on the Broadway shor
   page: p,
 }) => {
   await ask(p, 'Broadway coffee comparison')
-  await expect(p.locator('.rival-marker')).toHaveCount(6)
-  await p.locator('.rival-marker[title="Starbucks"]').click()
-  await expect(p.locator('.competitor-popup')).toContainText(
+  await expect(p.locator('.rival-marker')).toHaveCount(15)
+  // The surveyed Starbucks. An OpenStreetMap Starbucks 140 m away stays a
+  // separate place.
+  await expect(p.locator('.rival-marker[title="Starbucks"]')).toHaveCount(2)
+  await p.locator('.rival-count').click()
+  await expect(p.locator('.rival-list button')).toHaveCount(15)
+  await p
+    .locator('.rival-list button')
+    .filter({ hasText: '2905 HEBB AV' })
+    .click()
+  await expect(p.locator('.competitor-popup').last()).toContainText(
     '586 m · 3284 E Broadway',
   )
-  await expect(p.locator('.competitor-popup')).toContainText(
+  await expect(p.locator('.competitor-popup').last()).toContainText(
     '600 m · 3295 E Broadway',
   )
   await p.locator('.rival-count').click()
-  await expect(p.locator('.rival-list button')).toHaveCount(6)
   await p
     .locator('.rival-list button')
     .filter({ hasText: 'Tim Hortons' })
+    .first()
     .click()
   await expect(p.locator('.competitor-popup').last()).toContainText(
     'Tim Hortons',
@@ -433,11 +470,12 @@ test('competitor markers, distances, visibility and history on the Broadway shor
   await expect(p.locator('.rival-marker')).toHaveCount(1)
   await controls.getByText('All', { exact: true }).click()
   await layers.click()
-  await expect(p.locator('.rival-marker')).toHaveCount(6)
+  await expect(p.locator('.rival-marker')).toHaveCount(15)
   await p.reload()
-  await expect(p.locator('.rival-marker')).toHaveCount(6)
+  await expect(p.locator('.rival-marker')).toHaveCount(15)
+  // Focusing the first site keeps the 14 competitors inside its own buffer.
   await p.locator('.top-site').click()
-  await expect(p.locator('.rival-marker')).toHaveCount(6)
+  await expect(p.locator('.rival-marker')).toHaveCount(14)
   await p.getByText('Explore all nearby features').click()
   await expect(p.locator('.context-key')).toBeVisible()
 })
@@ -468,7 +506,7 @@ test('a streamed map action restores both sites and all markers without rerankin
       {
         type: 'done',
         draft: config,
-        reply: 'Mapped six possible competitors.',
+        reply: 'Mapped 15 possible competitors.',
         trace: [entry],
       },
     ]
@@ -479,9 +517,9 @@ test('a streamed map action restores both sites and all markers without rerankin
   })
   await p.route('**/api/competitors?*', (route) => route.abort())
   await ask(p, 'Show my competitors on the map')
-  await expect(p.locator('.rival-marker')).toHaveCount(6)
+  await expect(p.locator('.rival-marker')).toHaveCount(15)
   await p.reload()
-  await expect(p.locator('.rival-marker')).toHaveCount(6)
+  await expect(p.locator('.rival-marker')).toHaveCount(15)
   await expect(p.locator('.site')).toHaveCount(2)
   await p.locator('.turn').first().locator('.view-sites').click()
   await expect(p.locator('.rival-marker')).toHaveCount(0)
@@ -524,9 +562,9 @@ test('city layers, manual changes, scoped overlays and previous views round trip
   await p.getByRole('button', { name: 'Layers', exact: true }).click()
   await ask(p, 'Broadway coffee comparison')
   expect(requests.at(-1).view.layers).toEqual(['radius', 'parks', 'zoning'])
-  await expect(p.locator('.rival-marker')).toHaveCount(6)
+  await expect(p.locator('.rival-marker')).toHaveCount(15)
   await ask(p, 'Focus on #2 and show nearby schools and stations')
-  await expect(p.locator('.frame-chip')).toContainText('3295 E Broadway')
+  await expect(p.locator('.frame-chip')).toContainText('3284 E Broadway')
   await expect(p.locator('.map-overlays')).toContainText(
     /Schools · \d+ in 2\skm/,
   )
@@ -536,7 +574,7 @@ test('city layers, manual changes, scoped overlays and previous views round trip
   )
   await expect(p.locator('.map-overlays')).not.toContainText('Parks')
   await p.reload()
-  await expect(p.locator('.frame-chip')).toContainText('3295 E Broadway')
+  await expect(p.locator('.frame-chip')).toContainText('3284 E Broadway')
   await expect(p.locator('.map-overlays')).toContainText('Stations · 2 in 2 km')
   await p.getByRole('button', { name: 'Hide Schools' }).click()
   await expect(p.locator('.map-overlays')).not.toContainText('Schools')
@@ -587,7 +625,7 @@ test('explore multiple categories, revise one selection and restore matches', as
   await p.getByLabel('Place order').selectOption('nearest')
   await p.getByText('Show on map', { exact: true }).click()
   await expect(p.locator('.place-hits button')).toHaveCount(1)
-  await expect(p.locator('.place-hits')).toContainText('Helmcken Park')
+  await expect(p.locator('.place-hits')).toContainText('Gaston Park')
   await p.getByText('Add another search').click()
   await p.getByLabel('Place type').fill('roundabout')
   await p.getByText('Show on map', { exact: true }).click()
@@ -664,7 +702,7 @@ test('a single Broadway rival survives layer switches, reload and replay from hi
     await route.fulfill({
       json: {
         draft: config,
-        reply: 'The nearest mapped competitor is Starbucks.',
+        reply: 'The nearest mapped competitor is Tim Hortons.',
         trace: [entry],
       },
     })
@@ -676,12 +714,12 @@ test('a single Broadway rival survives layer switches, reload and replay from hi
   const switches = p.getByRole('group', { name: 'Competitors on map' })
   const answer = p.locator('.turn .answer-action').last()
   await expect(marker).toHaveCount(1)
-  await expect(marker).toHaveAttribute('title', 'Starbucks')
+  await expect(marker).toHaveAttribute('title', 'Tim Hortons')
   await expect(switches).toHaveCount(0)
   await expect(p.locator('.results')).not.toContainText('Nearest only')
   await expect(p.getByText('Show competitors', { exact: true })).toHaveCount(0)
-  await expect(answer).toContainText('Show Starbucks')
-  await expect(answer).toContainText('586 m')
+  await expect(answer).toContainText('Show Tim Hortons')
+  await expect(answer).toContainText('125 m')
   const pins = p.locator('.map-pin')
   await expect(pins).toHaveCount(2)
   // Pan off center so a re-fit cannot leave the pins at the same pixel.
@@ -698,7 +736,7 @@ test('a single Broadway rival survives layer switches, reload and replay from hi
   await expect(nearest).toHaveAttribute('aria-pressed', 'true')
   await expect(p.locator('.layers')).not.toContainText('EXPAND SELECTION')
   await switches.getByText('All', { exact: true }).click()
-  await expect(marker).toHaveCount(6)
+  await expect(marker).toHaveCount(15)
   expect(await pins.first().boundingBox()).toEqual(before)
   await switches.getByText('Off', { exact: true }).click()
   await expect(marker).toHaveCount(0)
@@ -710,7 +748,7 @@ test('a single Broadway rival survives layer switches, reload and replay from hi
   await layers.click()
   await switches.getByText('All', { exact: true }).click()
   // Simulate a chat saved by the previous UI after Show competitors
-  // had already replaced the selection with all six.
+  // had already replaced the selection with all of them.
   await p.evaluate(() => {
     const key = 'sitewise-conversation-v1'
     const history = JSON.parse(localStorage.getItem(key))
@@ -719,11 +757,11 @@ test('a single Broadway rival survives layer switches, reload and replay from hi
     localStorage.setItem(key, JSON.stringify(history))
   })
   await p.reload()
-  await expect(marker).toHaveCount(6)
+  await expect(marker).toHaveCount(15)
   await answer.click()
   await expect(marker).toHaveCount(1)
   await expect(p.locator('.feature-popup')).toContainText(
-    /Starbucks.*586\sm.*600\sm/,
+    /Tim Hortons.*125\sm.*189\sm/,
   )
   await layers.click()
   await switches.getByText('Off', { exact: true }).click()
@@ -734,10 +772,10 @@ test('a single Broadway rival survives layer switches, reload and replay from hi
   await p.getByLabel('Chat history').click()
   await p
     .locator('dialog .answer-action')
-    .filter({ hasText: 'Show Starbucks' })
+    .filter({ hasText: 'Show Tim Hortons' })
     .click()
   await expect(p.locator('.show-map .feature-popup')).toContainText(
-    '2905 HEBB AV',
+    'Tim Hortons',
   )
   await expect(marker).toHaveCount(1)
   await expect(pins.first()).toBeInViewport({ ratio: 0.95 })
@@ -747,7 +785,7 @@ test('a single Broadway rival survives layer switches, reload and replay from hi
   await switches.getByText('Off', { exact: true }).click()
   await expect(marker).toHaveCount(0)
   await nearest.click()
-  await expect(marker).toHaveAttribute('title', 'Starbucks')
+  await expect(marker).toHaveAttribute('title', 'Tim Hortons')
   await layers.click()
   await expect(switches).toHaveCount(0)
   expect(requests).toBe(1)
@@ -865,7 +903,7 @@ test('candidate survey, comparison, export, scoring and map replay use the City 
   expect(json.features[0].properties.evening_vehicles).toBe(5016)
   await p.keyboard.press('Escape')
   await p.locator('.site .row').first().click()
-  await expect(p.locator('.traffic-profile')).toContainText('56 m away')
+  await expect(p.locator('.traffic-profile')).toContainText('57 m away')
   await p.locator('.traffic-profile button').click()
   await expect(p.locator('.flow-panel')).toContainText('2 km')
   await p.getByText('All results').click()
@@ -873,7 +911,7 @@ test('candidate survey, comparison, export, scoring and map replay use the City 
   await p.getByText('Traffic & scoring').click()
   await p.getByLabel('Traffic weight (%)').fill('45')
   await p.getByLabel('Peak period').selectOption('Evening')
-  await p.getByLabel('Min. per peak hour').fill('250')
+  await p.getByLabel('Min. per peak hour').fill('150')
   await p.getByText('Apply filters').click()
   await expect(p.locator('.traffic-note')).toContainText('45% of score', {
     timeout: 15000,
@@ -1021,13 +1059,17 @@ test('2D map places and site details link to the Arabic composer', async ({
   page: p,
 }) => {
   await ask(p, 'Broadway coffee comparison')
-  await p.locator('.rival-marker[title="Starbucks"]').click()
+  await p.locator('.rival-count').click()
+  await p
+    .locator('.rival-list button')
+    .filter({ hasText: '2905 HEBB AV' })
+    .click()
   await p.locator('.leaflet-popup .ask-place').click()
   await expect(p.locator('.ask-context')).toContainText('Starbucks')
   await p.locator('.site .row').nth(1).click()
   await toArabic(p)
   await p.locator('.site-actions .ask-place').click()
-  await expect(p.locator('.ask-context')).toContainText('3295 E Broadway')
+  await expect(p.locator('.ask-context')).toContainText('3284 E Broadway')
   await expect(p.locator('.composer textarea')).toBeFocused()
   await expect(p.locator('.ask-context button')).toHaveAccessibleName(
     'إلغاء اختيار المكان',
@@ -1055,9 +1097,9 @@ test('site-facing panoramas, clickable field of view and nearby buildings', asyn
   const title = p.locator('.street-title')
   const image = p.locator('iframe[title="360° street panorama"]')
   const angle = p.locator('.view-angle')
-  await expect(title).toContainText('3284 E Broadway')
-  await expect(angle).toHaveText('180° · 85° FOV')
-  await expect(image).toHaveAttribute('src', /heading=180&/)
+  await expect(title).toContainText('3295 E Broadway')
+  await expect(angle).toHaveText('0° · 85° FOV')
+  await expect(image).toHaveAttribute('src', /heading=0&/)
   await expect(p.getByText('Starting viewpoint')).toBeVisible()
   await expect(p.locator('.view-key')).toContainText('Site #1')
   const card = p.getByRole('dialog', { name: 'Street View inspection' })
@@ -1068,14 +1110,14 @@ test('site-facing panoramas, clickable field of view and nearby buildings', asyn
   await expect(image).toHaveAttribute('data-original', 'yes')
   await expect(p.locator('.street-card:modal')).toBeVisible()
   await p.getByRole('button', { name: 'Next candidate' }).click()
-  await expect(title).toContainText('3295 E Broadway')
+  await expect(title).toContainText('3284 E Broadway')
   await expect(p.locator('.view-key')).toContainText('Site #2')
   await expect(p.getByLabel('View a candidate in 360°')).toHaveValue('1')
   await p.setViewportSize({ width: 390, height: 815 })
   await expect(card).toBeVisible()
   await expect.poll(async () => (await card.boundingBox())?.width).toBe(390)
   await p.getByRole('button', { name: 'Previous candidate' }).click()
-  await expect(title).toContainText('3284 E Broadway')
+  await expect(title).toContainText('3295 E Broadway')
   await expect(p.locator('.site-stepper')).toContainText('1 / 2')
   await p.getByRole('button', { name: 'Exit full screen' }).click()
   await expect(full).toBeVisible()
@@ -1085,6 +1127,9 @@ test('site-facing panoramas, clickable field of view and nearby buildings', asyn
   await expect(p.locator('.street-card:modal')).toHaveCount(0)
   await p.setViewportSize({ width: 1280, height: 800 })
   await p.getByLabel('View a candidate in 360°').selectOption('1')
+  await expect(title).toContainText('3284 E Broadway')
+  await expect(image).toHaveAttribute('src', /heading=180&/)
+  await p.getByLabel('View a candidate in 360°').selectOption('0')
   await expect(title).toContainText('3295 E Broadway')
   await expect(image).toHaveAttribute('src', /heading=0&/)
   await p.getByText('Along street').click()
@@ -1592,14 +1637,15 @@ test('gym preferences change the shortlist and can be removed without losing the
 }) => {
   await ask(p, 'Where can I build a 300 m² gym?')
   const first = p.locator('.site').first()
+  // Sites that pass the floor-area check come before unreviewed ones.
   await expect(first).toContainText('5301 Joyce St')
   await ask(
     p,
     'it should be away from residential buildings and maybe on main roads',
   )
-  await expect(first).toContainText('4285 Main St')
-  await expect(first).toContainText('120 m to residential building')
-  await expect(first).toContainText('26 m to main road')
+  await expect(first).toContainText('5729 West Boulevard')
+  await expect(first).toContainText('135 m to residential building')
+  await expect(first).toContainText('15 m to main road')
   await p.getByRole('button', { name: 'Filters' }).click()
   const dialog = p.getByRole('dialog')
   await expect(dialog).toContainText('Prefer farther')
@@ -1635,7 +1681,7 @@ test('category layers, scoped overlays and custom rules work together', async ({
   ).toContainText('2,026')
   await input.press('Escape')
   await p.getByRole('button', { name: 'Filters' }).click()
-  await p.getByText('Custom rules & grouping').click()
+  await p.getByText('Custom rules', { exact: true }).click()
   await p.getByLabel('One result per').selectOption('street')
   await p.getByRole('button', { name: 'Add rule' }).click()
   await p.locator('.rule-editor').getByLabel('Minimum').fill('3')
@@ -2074,15 +2120,17 @@ test('cafe requirements expose assumed thresholds, units, activity and personali
 }) => {
   await ask(p, 'Active cafe')
   await expect(p.locator('.site')).toHaveCount(1)
-  await expect(p.locator('.site .score')).toHaveText('55.3')
+  // A pool of one sits at the middle of every percentile; fixed-scale
+  // evidence (frontage, zoning confidence) keeps its own credit.
+  await expect(p.locator('.site .score')).toHaveText('49.2')
 
   await expect(p.locator('.activity-evidence')).toBeVisible()
   await expect(p.locator('.site')).toContainText('Activity estimate')
   await p.getByRole('button', { name: 'Separate units' }).click()
-  await expect(p.locator('.site')).toHaveCount(6)
+  await expect(p.locator('.site')).toHaveCount(2)
   await p.locator('.fit-assumed').click()
   const dialog = p.getByRole('dialog')
-  await dialog.getByLabel('Assumed limit (m)').first().fill('400')
+  await dialog.getByLabel('Assumed limit (m)').first().fill('100')
   await dialog.getByLabel('Rule type').nth(1).selectOption('far')
   await dialog.getByText('Apply filters').click()
   await expect(p.locator('.fit-assumed')).not.toContainText('75 m')
@@ -2335,6 +2383,8 @@ test.describe('default city scene', () => {
     await ask(p, 'Find a coffee shop to lease')
     const scene = p.locator('.city-canvas')
     await expect(scene).toHaveAttribute('data-selection', '1')
+    // Opportunity areas are drawn on the default 3D map too.
+    await expect(scene).toHaveAttribute('data-areas', /^[1-9]/)
     const pin = p.locator('.city-pin').nth(1)
     await pin.evaluate(
       (el) =>
@@ -2381,9 +2431,13 @@ test.describe('default city scene', () => {
   }) => {
     await ask(p, 'Broadway coffee comparison')
     const scene = p.locator('.city-canvas')
-    await expect(scene).toHaveAttribute('data-selection', '8')
+    // 15 possible competitors and the two candidates.
+    await expect(scene).toHaveAttribute('data-selection', '17')
     await p.locator('.rival-count').click()
-    await p.locator('.rival-list').getByText('Starbucks').click()
+    await p
+      .locator('.rival-list button')
+      .filter({ hasText: '2905 HEBB AV' })
+      .click()
     await expect(p.locator('.city-feature')).toContainText('586 m')
     await p.locator('.city-actions button').nth(1).click()
     await p.locator('.competitor-layer').getByText('Nearest only').click()
@@ -2617,7 +2671,25 @@ test.describe('owner workspace navigation', () => {
     await p.keyboard.press('Escape')
     await expect(p.locator('.city-canvas')).toBeVisible()
     await expect(p.locator('.atlas-brief h1')).toHaveText(address)
-    await p.locator('.city-pin').nth(1).click()
+    // The shortlist spans several neighbourhoods, so pick another pin that
+    // the camera framing the first place still shows.
+    const shown = await p.locator('.city-pin').evaluateAll((pins) => {
+      const box = document.querySelector('.city-canvas').getBoundingClientRect()
+      return pins.findIndex((el, i) => {
+        const r = el.getBoundingClientRect()
+        return (
+          i > 0 &&
+          el.getAttribute('aria-pressed') !== 'true' &&
+          r.left > box.left &&
+          r.right < box.right &&
+          r.top > box.top &&
+          r.bottom < box.bottom
+        )
+      })
+    })
+    if (shown < 0) await p.getByRole('button', { name: 'Next place' }).click()
+    else await p.locator('.city-pin').nth(shown).click()
+    await expect(p.locator('.atlas-brief h1')).not.toHaveText(address)
     await p.locator('.brief-links').getByText('View site in 360°').click()
     await p.keyboard.press('Escape')
     await expect(p.locator('.city-canvas')).toBeVisible()
@@ -2672,8 +2744,8 @@ test.describe('owner workspace flat map', () => {
     await p.locator('.atlas-result').first().click()
     const brief = p.locator('.atlas-brief')
     await expect(brief).toContainText('Your priorities')
-    await expect(brief).toContainText('120 m to residential building')
-    await expect(brief).toContainText('26 m to main road')
+    await expect(brief).toContainText('135 m to residential building')
+    await expect(brief).toContainText('15 m to main road')
     await expect(brief).not.toContainText('NaN')
   })
   test('2D pins match the round 3D markers and their selected ring', async ({
@@ -2697,7 +2769,7 @@ test.describe('owner workspace flat map', () => {
   test('parcels sharing an address are named apart in rows, titles and chat', async ({
     page: p,
   }) => {
-    await ask(p, 'Where can I build a 300 m² gym?')
+    await ask(p, 'Where can I build a 300 m² gym near Joyce?')
     await p.getByText(/Show all \d+ places/).click()
     const names = await p.locator('.atlas-result strong').allInnerTexts()
     expect(new Set(names).size).toBe(names.length)
@@ -2737,7 +2809,7 @@ test.describe('round three regressions', () => {
   test('a saved twin keeps its qualifier in saved rows, bookmarks, compare and history', async ({
     page: p,
   }) => {
-    await ask(p, 'Where can I build a 300 m² gym?')
+    await ask(p, 'Where can I build a 300 m² gym near Joyce?')
     await p.getByText(/Show all \d+ places/).click()
     await p.locator('.atlas-result').filter({ hasText: 'North parcel' }).click()
     const save = p.locator('.atlas-brief button.bookmark')
@@ -2913,7 +2985,7 @@ test.describe('round three regressions', () => {
     await p.setViewportSize({ width: 1280, height: 720 })
     await toArabic(p)
     const input = p.getByLabel('اسأل Sitewise')
-    await input.fill('Where can I build a 300 m² gym?')
+    await input.fill('Where can I build a 300 m² gym near Joyce?')
     await input.press('Enter')
     await expect(p.locator('.pending')).toHaveCount(0)
     await p.locator('.atlas-result').nth(1).click()
@@ -2927,15 +2999,21 @@ test.describe('round three regressions', () => {
         const edge = el.getBoundingClientRect().bottom
         const bar = el.querySelector('.brief-links').getBoundingClientRect()
         for (const node of el.querySelectorAll('.atlas-brief :is(p, li, h2)')) {
+          // A closed disclosure still reports the size of its hidden lines.
+          if (node.closest('details:not([open])')) continue
           const r = node.getBoundingClientRect()
-          if (r.height && r.bottom > bar.bottom + 1 && r.top < edge - 1)
+          // The part of the line between the actions and the panel edge.
+          const shown = Math.min(r.bottom, edge) - Math.max(r.top, bar.bottom)
+          if (r.height && shown > 1)
             found.push(top + ': ' + node.textContent.slice(0, 30))
         }
       }
       return found
     })
     expect(leaks).toEqual([])
-    await expect(p.locator('.atlas-brief h1')).toContainText('القطعة الشمالية')
+    await expect(p.locator('.atlas-brief h1')).toContainText(
+      /القطعة (الشمالية|الجنوبية)/,
+    )
   })
 })
 test.describe('round three 3D regressions', () => {
@@ -3120,7 +3198,7 @@ test.describe('round four regressions', () => {
     await p.setViewportSize({ width: 320, height: 640 })
     await toArabic(p)
     const input = p.getByLabel('اسأل Sitewise')
-    await input.fill(gym)
+    await input.fill('Where can I build a 300 m² gym near Joyce?')
     await input.press('Enter')
     await expect(p.locator('.pending')).toHaveCount(0)
     await p.locator('.atlas-menu-toggle').click()
@@ -3379,7 +3457,7 @@ test.describe('round five regressions', () => {
     page: p,
   }) => {
     await p.setViewportSize({ width: 1280, height: 720 })
-    await ask(p, gym)
+    await ask(p, 'Where can I build a 300 m² gym near Joyce?')
     await p.getByText(/Show all \d+ places/).click()
     await toArabic(p)
     const row = p
@@ -3443,10 +3521,12 @@ test.describe('round five regressions', () => {
   }) => {
     await p.setViewportSize({ width: 320, height: 640 })
     await toArabic(p)
-    await askIn(p, gym)
+    await askIn(p, 'Where can I build a 300 m² gym near Joyce?')
     await p
       .locator('.atlas-result')
-      .filter({ hasText: 'القطعة' })
+      // “South parcel” fits on one line at desktop width. “North parcel”
+      // is slightly wider and wraps there too.
+      .filter({ hasText: 'القطعة الجنوبية' })
       .first()
       .click()
     const twin = p.locator('.atlas-brief h1 .site-twin')
@@ -3515,7 +3595,7 @@ test.describe('round five Street View', () => {
   test('the analyst composer chip keeps the Arabic address order', async ({
     page: p,
   }) => {
-    await ask(p, 'Where can I build a 300 m² gym?')
+    await ask(p, 'Where can I build a 300 m² gym near Joyce?')
     await toArabic(p)
     const site = p.locator('.site').filter({ hasText: 'القطعة الشمالية' })
     await site.click()
@@ -3615,4 +3695,130 @@ test.describe('round five touch targets', () => {
     await p.touchscreen.tap(box.x - 4, box.y + box.height / 2)
     await expect(close).toHaveCount(0)
   })
+})
+
+test.describe('premises evidence, ordering and areas', () => {
+  test.use({ workspace: 'analyst', startMap: '2d' })
+  test('requirements-first ordering and zoning confidence can be changed in both languages', async ({
+    page: p,
+  }) => {
+    await ask(p, 'Where can I build a 300 m² gym?')
+    const first = p.locator('.site').first()
+    await expect(first).toContainText('5301 Joyce St')
+    await expect(first).toContainText('Reviewed schedule: conditional use')
+    const order = p.locator('.fit-order')
+    await expect(order).toContainText(
+      'Sites that meet your requirements come first',
+    )
+    const zoning = p.locator('.fit-zoning')
+    await expect(zoning).toContainText('Zoning confidence is 25% of the score')
+    await expect(zoning).toContainText('not an approval')
+    await order.getByRole('button', { name: 'Order by score only' }).click()
+    await expect(order).toContainText('Ordered by score only')
+    await expect(first).toContainText('Unconfirmed needs')
+    await zoning
+      .getByRole('button', { name: 'Leave zoning out of the score' })
+      .click()
+    await expect(p.locator('.fit-zoning')).toHaveCount(0)
+    await toArabic(p)
+    await expect(order).toContainText('الشروط المؤكدة أولًا')
+    await order.getByRole('button').click()
+    await expect(first).toContainText('5301 Joyce St')
+    expect(await p.evaluate(() => document.body.innerText)).not.toContain('{n}')
+  })
+
+  test('potentially vacant land keeps parcels only and never claims bare land', async ({
+    page: p,
+  }) => {
+    await ask(p, 'Vacant land for a coffee shop')
+    await expect(p.locator('.site').first()).toContainText('Parcel')
+    await expect(p.locator('.site', { hasText: 'Storefront' })).toHaveCount(0)
+    await p.getByRole('button', { name: 'Filters' }).click()
+    const dialog = p.getByRole('dialog')
+    await expect(
+      dialog.getByRole('combobox', { name: 'Potentially vacant land' }),
+    ).toHaveValue('require')
+    await expect(dialog.getByLabel('Units under construction')).toHaveCount(0)
+    await expect(
+      dialog.getByRole('combobox', { name: 'Street-facing' }),
+    ).toBeVisible()
+    await expect(dialog).toContainText('never confirmed bare land')
+    await p.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await toArabic(p)
+    await p.getByRole('button', { name: /الفلاتر/ }).click()
+    await expect(
+      dialog.getByRole('combobox', { name: 'أرض قد تكون فارغة' }),
+    ).toHaveValue('require')
+    await p.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await p.locator('.site').first().click()
+    await expect(
+      p.getByText('أرض قد تكون فارغة، غير مؤكدة').first(),
+    ).toBeVisible()
+  })
+
+  test('lease filters leave incoming businesses out by default', async ({
+    page: p,
+  }) => {
+    await ask(p, 'Find a coffee shop to lease')
+    await p.getByRole('button', { name: 'Filters' }).click()
+    const dialog = p.getByRole('dialog')
+    await expect(
+      dialog.getByLabel('Units with an incoming business'),
+    ).toHaveValue('exclude')
+    await expect(dialog.getByLabel('Potentially vacant land')).toHaveCount(0)
+  })
+
+  test('opportunity areas stay inside the requested area and draw as grid squares', async ({
+    page: p,
+  }) => {
+    await ask(p, 'Lease a coffee shop in Kitsilano')
+    const areas = p.getByText(/opportunity areas outlined/)
+    await expect(areas).toBeVisible()
+    await areas.click()
+    const list = areas.locator('xpath=ancestor::details[1]')
+    await expect(list).toContainText('Kitsilano')
+    await expect(list).not.toContainText('Downtown')
+    // Each area is the server's 250 m grid square, dashed, not a pin.
+    await expect(p.locator('.map .canvas')).toHaveAttribute(
+      'data-areas',
+      /^[1-9]/,
+    )
+    await toArabic(p)
+    await expect(p.getByText(/منطقة|مناطق/).first()).toBeVisible()
+  })
+
+  test('candidate parcels on the map include the expanded parcels', async ({
+    page: p,
+  }) => {
+    await ask(p, 'Only new construction')
+    const extra = p.waitForResponse((r) =>
+      r.url().endsWith('/data/lots-extra.json'),
+    )
+    const reviewed = p.waitForResponse((r) =>
+      r.url().endsWith('/data/lots.json'),
+    )
+    await p.locator('.layer-button').click()
+    const input = p.getByRole('searchbox', { name: 'Search layers' })
+    await input.fill('candidate parcels')
+    await p.getByText('Candidate parcels', { exact: true }).first().click()
+    expect((await extra).ok()).toBe(true)
+    expect((await reviewed).ok()).toBe(true)
+    const layer = p.getByRole('button', {
+      name: 'Hide Candidate parcels',
+      exact: true,
+    })
+    await expect(layer).not.toContainText('…')
+    await expect(layer).not.toContainText('Unavailable')
+  })
+})
+
+test('the expanded QGIS package downloads from the project guide route', async ({
+  request,
+}) => {
+  const res = await request.get(url + '/gis/Candidates.gpkg')
+  expect(res.status()).toBe(200)
+  expect(res.headers()['content-type']).toContain('application/geopackage')
+  expect((await res.body()).subarray(0, 15).toString()).toBe('SQLite format 3')
 })

@@ -64,6 +64,7 @@ import {
 } from './panels'
 import './styles.css'
 import { Start, WorkspaceBar, OwnerTurn, Choices, Brief } from './Owner'
+import { archetypeName, areaLimitText, zoningText } from './Premises'
 import './owner.css'
 
 const read = (key, alt) => {
@@ -517,6 +518,10 @@ function App({ meta }) {
         business: focusConfig.business,
         radius: focus.radius ?? meta.defaults.radius,
       })
+      // Edited competitor words change which nearby places are rivals.
+      const { competitors, archetype } = focusConfig
+      if (competitors || archetype)
+        params.set('settings', JSON.stringify({ competitors, archetype }))
       fetch('/api/nearby?' + params)
         .then((r) => r.json())
         .then((d) => {
@@ -533,7 +538,12 @@ function App({ meta }) {
     return () => {
       live = false
     }
-  }, [focus, focusConfig?.business])
+  }, [
+    focus,
+    focusConfig?.business,
+    focusConfig?.competitors,
+    focusConfig?.archetype,
+  ])
 
   const filterCount =
     [
@@ -833,6 +843,7 @@ function App({ meta }) {
                 rank={result.findIndex((s) => s.id === focus.id) + 1}
                 sites={result}
                 select={focusSite}
+                meta={meta}
               />
             ) : !readyChat ? (
               welcome
@@ -1098,12 +1109,51 @@ function App({ meta }) {
                               edit={() => setModal('filters')}
                               disabled={busy}
                             />
-                            {analysis.customProfile && (
+                            {analysis.profile && !analysis.profile.builtIn && (
                               <p className="note">
                                 {t(
-                                  'General profile with equal weights. Rivals match the business name only. Zoning needs review.',
+                                  'No built-in profile. Assumptions start from the {name} profile and competitors match words in the business name. Edit them in Filters. Zoning needs review.',
+                                  {
+                                    name: archetypeName(
+                                      analysis.profile.archetype,
+                                    ),
+                                  },
                                 )}
                               </p>
+                            )}
+                            {(analysis.areas?.results?.length > 0 ||
+                              analysis.areas?.suppressed?.length > 0) && (
+                              <details className="note opportunity">
+                                <summary>
+                                  {t('{n} opportunity areas outlined', {
+                                    n: analysis.areas.results.length,
+                                  })}
+                                </summary>
+                                {areaLimitText(analysis.areas) && (
+                                  <p className="area-limits">
+                                    {areaLimitText(analysis.areas)}
+                                  </p>
+                                )}
+                                <p>
+                                  {t(
+                                    '{evaluated} of {cells} grid cells of {size} m have commercial land, storefront records or candidate parcels. Scored with the same measures at the cell centre. Not premises or zoning approvals.',
+                                    {
+                                      evaluated: analysis.areas.evaluated,
+                                      cells: analysis.areas.cells,
+                                      size: analysis.areas.cellMetres,
+                                    },
+                                  )}
+                                </p>
+                                {analysis.areas.results.map((a) => (
+                                  <p key={a.id}>
+                                    <bdi>{a.area}</bdi> · {a.id} ·{' '}
+                                    {t('{score} / 100', { score: a.score })} ·{' '}
+                                    {t('{n} premises in the cell', {
+                                      n: a.premisesCount ?? 0,
+                                    })}
+                                  </p>
+                                ))}
+                              </details>
                             )}
                             {analysis.orderBy === 'Distance preferences' &&
                               analysis.results.some(
@@ -1201,6 +1251,10 @@ function App({ meta }) {
                                         <>
                                           {' · '}
                                           <bdi>{s.zone}</bdi>
+                                          {' · '}
+                                          {zoningText(s.zoning)}
+                                          {s.requirements === 'unknown' &&
+                                            ' · ' + t('Unconfirmed needs')}
                                         </>
                                       ) : s.rule.status === 'Needs review' ? (
                                         ' · ' + t('Check zoning')
@@ -1534,6 +1588,7 @@ function App({ meta }) {
             <Filters
               meta={meta}
               initial={config}
+              profile={preview?.profile}
               // Applying the filters as they were changes nothing, so it
               // closes the dialog without a new turn.
               apply={(next) =>

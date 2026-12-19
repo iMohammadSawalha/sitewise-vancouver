@@ -96,16 +96,25 @@ test('limits and no-result paths', () => {
 test('MCP supports tools/list, ranking, comparison, weights, site features and rules', async (t) => {
   const m = await connect()
   t.after(() => m.client.close())
-  assert.equal(m.tools.length, 17)
+  assert.equal(m.tools.length, 18)
   assert.equal((await m.invoke('list_layers', {})).areas.length, 22)
   const business = defaults.business,
     priority = defaults.priority
   const { results } = await m.invoke('rank_sites', defaults)
   const ids = results.slice(0, 2).map((s) => s.id)
+  // Scores are percentiles within the search's eligible pool, so the
+  // comparison receives the search settings, as the chat server sends them.
+  const compared = await m.invoke('compare_sites', {
+    ids,
+    business,
+    priority,
+    settings: defaults,
+  })
   assert.deepEqual(
-    await m.invoke('compare_sites', { ids, business, priority }),
+    compared.map(({ decision, ...s }) => s),
     results.slice(0, 2),
   )
+  assert.ok(compared.every((s) => s.decision === 'shown'))
   assert.equal(
     (await m.invoke('explain_score', { business })).profile.name,
     business,
@@ -119,7 +128,9 @@ test('MCP supports tools/list, ranking, comparison, weights, site features and r
   })
   assert.equal(d.places.filter((p) => p.kind === 'rival').length, s.competition)
   assert.equal(
-    d.places.filter((p) => ['rival', 'shop'].includes(p.kind)).length,
+    d.places.filter(
+      (p) => ['rival', 'shop'].includes(p.kind) && p.source !== 'osm',
+    ).length,
     s.shops,
   )
   assert.ok(d.buildings.length && d.streets.length && d.parcels.length)
@@ -138,7 +149,7 @@ test('standalone stdio MCP handshake', async (t) => {
     }),
   )
   t.after(() => client.close())
-  assert.equal((await client.listTools()).tools.length, 17)
+  assert.equal((await client.listTools()).tools.length, 18)
 })
 test('context covers all sites including building scenarios', () => {
   for (const s of sites) {
@@ -172,7 +183,7 @@ test('Responses function call round-trip with a simulated model and real MCP', a
     const o = JSON.parse(opts.body)
     assert.equal(o.model, 'gpt-6-luna')
     assert.equal(o.store, false)
-    assert.equal(o.tools.length, 17)
+    assert.equal(o.tools.length, 18)
     if (step++ === 0)
       return Response.json({
         output: [
@@ -215,10 +226,18 @@ test('business alone searches every site through MCP and maps six distinct point
   t.after(() => m.client.close())
   const a = await m.invoke('rank_sites', { business: 'Coffee shop' })
   assert.equal(a.total, counts.lease + counts.build)
-  assert.equal(a.eligible, a.total)
+  // Every site is eligible except vacancies whose survey record already
+  // names an incoming business.
+  assert.ok(counts.incoming > 0)
+  assert.equal(a.excluded.premises, counts.incoming)
+  assert.equal(a.eligible, a.total - counts.incoming)
   assert.equal(a.config.separation, 0)
   assert.equal(new Set(a.results.map((s) => [s.lat, s.lon].join())).size, 6)
-  assert.ok(a.results.some((s) => s.rule.status === 'Needs review'))
+  // Unreviewed districts stay in the pool and reach a longer list, ranked
+  // with a lower zoning confidence instead of being dropped.
+  assert.ok(a.ordering.zoning.existingStorefront > 0)
+  const clothing = await m.invoke('rank_sites', { business: 'Clothing store' })
+  assert.ok(clothing.results.some((s) => s.rule.status === 'Needs review'))
 })
 test('new construction accepts either, both or neither dimension. Reset clears all filters', () => {
   const all = updateSearch(initialSearch, { business: 'Gym' })
@@ -255,7 +274,8 @@ test('distance limits intersect, return measured features, and reject unmapped n
     distances,
   })
   assert.ok(a.eligible > 0 && a.excluded.proximity > 0)
-  assert.equal(a.eligible + a.excluded.proximity, a.total)
+  assert.equal(a.eligible + a.excluded.proximity + a.excluded.premises, a.total)
+  assert.equal(a.excluded.premises, counts.incoming)
   for (const {
     proximity: [street, park, rival],
     nearestRivalMetres,
@@ -317,7 +337,8 @@ test('chat ranks from a business alone and preserves it on a filtered follow-up'
         const a = JSON.parse(input.at(-1).output)
         assert.equal(a.results.length, 6)
         assert.equal(a.config.business, 'Coffee shop')
-        if (!history.length) assert.equal(a.eligible, sites.length)
+        if (!history.length)
+          assert.equal(a.eligible, sites.length - counts.incoming)
         else
           assert.ok(
             a.results.every((s) => s.mode === 'build' && s.transit <= 700),
@@ -372,7 +393,8 @@ test('ranking, nearby, inspection and comparison agree for a custom buffer', asy
     limit: 8,
     minResidents: 40000,
     minShops: 100,
-    maxRivals: 10,
+    // Survey and OpenStreetMap coffee places combined: 20 within 2 km.
+    maxRivals: 20,
   })
   assert.equal(ranked.results.length, 8)
   assert.equal(
@@ -381,18 +403,32 @@ test('ranking, nearby, inspection and comparison agree for a custom buffer', asy
   )
   for (const s of ranked.results) {
     assert.equal(s.radius, 2000)
-    assert.ok(s.people >= 40000 && s.shops >= 100 && s.competition <= 10)
+    assert.ok(s.people >= 40000 && s.shops >= 100 && s.competition <= 20)
     assert.deepEqual(s.weights, [10, 20, 30, 40])
   }
+  const settings = {
+    ...input,
+    limit: 8,
+    minResidents: 40000,
+    minShops: 100,
+    maxRivals: 20,
+  }
+  const strip = ({ decision, ...rest }) => rest
   assert.deepEqual(
-    await m.invoke('compare_sites', {
-      ...input,
-      ids: ranked.results.map((s) => s.id),
-    }),
+    (
+      await m.invoke('compare_sites', {
+        ...input,
+        settings,
+        ids: ranked.results.map((s) => s.id),
+      })
+    ).map(strip),
     ranked.results,
   )
   const s = ranked.results[0]
-  assert.deepEqual(await m.invoke('inspect_site', { ...input, id: s.id }), s)
+  assert.deepEqual(
+    strip(await m.invoke('inspect_site', { ...input, settings, id: s.id })),
+    s,
+  )
   const nearby = await m.invoke('nearby_features', {
     business: input.business,
     radius: 2000,
@@ -405,7 +441,9 @@ test('ranking, nearby, inspection and comparison agree for a custom buffer', asy
     s.competition,
   )
   assert.equal(
-    nearby.places.filter((p) => ['shop', 'rival'].includes(p.kind)).length,
+    nearby.places.filter(
+      (p) => ['shop', 'rival'].includes(p.kind) && p.source !== 'osm',
+    ).length,
     s.shops,
   )
   assert.ok(nearby.places.every((p) => p.metres <= 2000))
@@ -476,46 +514,44 @@ test('radius changes preserve the search and carry through chat tool calls', asy
   assert.deepEqual(turn.draft, { ...current, radius: 2000 })
   assert.ok(calls.every((args) => args.radius === 2000))
   assert.equal(calls.length, 4)
-  assert.deepEqual(calls[3].customWeights, current.customWeights)
+  // Inspection and comparison receive the whole active search.
+  assert.deepEqual(calls[3].settings.customWeights, current.customWeights)
+  assert.equal(calls[1].settings.area, 'Kitsilano')
+  assert.equal(calls[2].settings.radius, 2000)
   assert.equal(updateSearch(turn.draft, { resetFilters: true }).radius, 500)
 })
 
-test('Broadway candidates share six storefronts and map each distance independently', async (t) => {
+test('Broadway candidates share mapped competitors and map each distance independently', async (t) => {
   const m = await connect()
   t.after(() => m.client.close())
-  const input = {
-    business: 'Coffee shop',
-    radius: 2000,
-    limit: 2,
-    priority: 'Low competition',
-  }
-  const { results } = await m.invoke('rank_sites', input)
-  assert.deepEqual(
-    results.map((s) => s.address),
-    ['3284 E Broadway', '3295 E Broadway'],
-  )
-  const ids = results.map((s) => s.id)
+  // 3284 and 3295 E Broadway face each other across the street.
+  const ids = ['P005097291', 'P008597022']
   const layer = await m.invoke('map_competitors', {
     ids,
-    business: input.business,
+    business: 'Coffee shop',
     radius: 2000,
   })
-  assert.equal(layer.places.length, 6)
-  assert.equal(layer.inside, 6)
+  assert.equal(layer.places.length, 15)
+  assert.equal(layer.inside, 15)
   assert.deepEqual(
     layer.candidates.map((s) => s.inside),
-    [6, 6],
+    [15, 14],
   )
+  // A place in the survey and in OpenStreetMap is one competitor.
+  const sources = layer.places.map((p) => p.source)
+  assert.ok(sources.includes('survey+osm') && sources.includes('osm'))
+  assert.equal(layer.places.filter((p) => /^My Frosty/.test(p.name)).length, 1)
   assert.deepEqual(
     layer.places
-      .find((p) => p.name === 'Starbucks')
+      .find((p) => p.name === 'Starbucks' && p.source === 'survey')
       .distances.map((d) => d.metres),
     [586, 600],
   )
-  for (const p of layer.places) assert.equal(p.distances.length, 2)
+  for (const p of layer.places.filter((p) => p.name !== 'Coasters Coffee'))
+    assert.equal(p.distances.length, 2)
   const small = await m.invoke('map_competitors', {
     ids,
-    business: input.business,
+    business: 'Coffee shop',
     radius: 100,
   })
   assert.equal(small.inside, 0)
@@ -534,18 +570,24 @@ test('maximizing competitor distance is distinct from weighting counts', async (
   const a = await m.invoke('rank_sites', input)
   assert.deepEqual(
     a.results.map((s) => s.nearestRivalMetres),
-    [1469, 1355],
+    [1262, 1230],
   )
-  assert.ok(a.results[0].score < a.results[1].score)
-  assert.ok(a.results[0].competition > a.results[1].competition)
+  const suitability = await m.invoke('rank_sites', {
+    ...input,
+    orderBy: 'Suitability',
+  })
+  assert.ok(
+    suitability.results[0].nearestRivalMetres < a.results[1].nearestRivalMetres,
+  )
   const small = await m.invoke('rank_sites', { ...input, radius: 100 })
   assert.deepEqual(
     small.results.map((s) => s.id),
     a.results.map((s) => s.id),
   )
+  // A business with no mapped competitor falls back to suitability.
   const empty = await m.invoke('rank_sites', {
     ...input,
-    business: 'Bowling alley',
+    business: 'Axe throwing range',
   })
   assert.equal(empty.orderBy, 'Suitability')
   assert.equal(empty.mappedRivals, 0)
@@ -583,7 +625,7 @@ test('chat uses the active shortlist and radius for competitor map actions', asy
           ],
         })
       const mapped = JSON.parse(input.at(-1).output)
-      assert.equal(mapped.totalShown, 6)
+      assert.equal(mapped.totalShown, 15)
       assert.deepEqual(
         mapped.candidates.map((c) => c.id),
         previous.map((p) => p.id),
@@ -593,7 +635,7 @@ test('chat uses the active shortlist and radius for competitor map actions', asy
           {
             type: 'message',
             content: [
-              { type: 'output_text', text: 'Six possible competitors.' },
+              { type: 'output_text', text: 'Fifteen possible competitors.' },
             ],
           },
         ],
@@ -728,7 +770,7 @@ test('same-round map and search calls bind to the new shortlist and ignore inven
   ])
   assert.equal(calls[1].result.view.target, 2)
   assert.deepEqual(calls[2].args.ids, ids)
-  assert.deepEqual(calls[1].result.scopedCounts, { schools: 20, stations: 2 })
+  assert.deepEqual(calls[1].result.scopedCounts, { schools: 22, stations: 5 })
 })
 
 test('place searches rank and limit park geometry, heights and public recognition independently', async (t) => {
@@ -937,10 +979,11 @@ test('a request for the main rival uses a single combined nearest query', async 
       assert.equal(selections.length, 2)
       const group = selections.find((s) => s.kind === 'competitor')
       assert.equal(group.displayed, 1)
-      assert.equal(group.examples[0].name, 'Starbucks')
+      // The closest is mapped only in OpenStreetMap.
+      assert.equal(group.examples[0].name, 'Tim Hortons')
       assert.deepEqual(
         group.examples[0].distances.map((d) => d.metres),
-        [586, 600],
+        [125, 189],
       )
       return Response.json({
         output: [
@@ -1036,12 +1079,15 @@ test('City peak hours are full observations and keep different dates at Rupert a
   )
   for (const s of comparison) {
     assert.equal(s.flow.value, 5016)
+    // The traffic share is reserved; the profile measures share the rest.
+    const traffic = s.factors.find((f) => f.id === 'traffic')
+    assert.equal(traffic.weight, 40)
+    assert.equal(traffic.value, 5016)
     assert.equal(s.weights[4], 40)
-    assert.equal(
-      s.weights.reduce((sum, w) => sum + w, 0),
-      100,
+    assert.ok(
+      Math.abs(s.factors.reduce((sum, f) => sum + f.weight, 0) - 100) < 0.5,
     )
-    assert.equal(s.components[4], 100)
+    assert.ok(traffic.percentile > 90)
   }
 })
 
@@ -1064,11 +1110,10 @@ test('traffic is opt-in, weighted against the base, filtered by coverage and sor
     assert.equal(s.flow.period, 'Afternoon')
     assert.equal(s.weights[4], 35)
     assert.ok(s.flow.value >= 100 && s.flow.metres <= 500)
+    // The score is the sum of each measure's points.
     assert.ok(
-      Math.abs(
-        s.score -
-          s.components.reduce((sum, c, i) => sum + (c * s.weights[i]) / 100, 0),
-      ) <= 1,
+      Math.abs(s.exactScore - s.factors.reduce((sum, f) => sum + f.points, 0)) <
+        0.05,
     )
   }
   const sorted = analyze({
@@ -1433,7 +1478,14 @@ test('audit reconciles first failures, ranking, grouping, spacing and pages with
   }
   for (const s of a.results) {
     const row = rows.find((r) => r.id === s.id)
-    assert.equal(Math.round(s.points.reduce((x, y) => x + y, 0)), s.score)
+    // Displayed points are rounded to 0.01 each, so their sum is within
+    // half a hundredth per factor of the unrounded score.
+    assert.ok(
+      Math.abs(s.factors.reduce((x, f) => x + f.points, 0) - s.exactScore) <=
+        0.005 * s.factors.length + 1e-9,
+    )
+    assert.equal(s.score, Math.round(s.exactScore))
+    assert.equal(row.score, s.exactScore)
     assert.ok(
       Math.abs(
         s.preferenceDetails.reduce((x, y) => x + y.points, 0) - row.preference,
@@ -1483,40 +1535,61 @@ test('firm requirements stay filters while flexible preferences change personali
     [250, 75, undefined],
   )
   assert.equal(c.criteria[0].min, 50)
+  // Survey and OpenStreetMap cafés together leave no lively vacancy 250 m
+  // from every café: an honest empty result, never a relaxed one.
   const a = analyze(c)
-  assert.equal(a.eligible, 11)
-  assert.equal(a.eligiblePoints, 1)
-  assert.equal(a.results.length, 1)
-  const site = a.results[0]
-  assert.equal(site.premises.sharedPoint, 11)
-  assert.ok(site.activity.value >= 50)
-  assert.equal(site.proximity[2].metres, 593)
-  assert.equal(site.matchScore, 55.25)
-  assert.equal(site.score, 71)
-  const separate = analyze({ ...c, distinct: 'address', limit: 30 })
-  assert.equal(separate.results.length, 11)
-  assert.equal(new Set(separate.results.map((x) => x.address)).size, 11)
+  assert.equal(a.eligible, 0)
+  assert.equal(a.results.length, 0)
+  assert.ok(a.excluded.proximity > 0 && a.excluded.criteria > 0)
+  // An explicit 100 m competitor limit keeps the other firm rules.
+  const near = {
+    ...c,
+    distances: [{ ...c.distances[0], metres: 100 }, ...c.distances.slice(1)],
+  }
+  const b = analyze(near)
+  assert.equal(b.eligible, 20)
+  assert.equal(b.eligiblePoints, 9)
+  for (const site of b.results) {
+    assert.ok(site.proximity[0].metres >= 100)
+    assert.ok(site.proximity[1].metres >= 75)
+    assert.ok(site.activity.value >= 50)
+  }
+  // Eleven vacancies share one survey point; separate units list them.
+  const separate = analyze({ ...near, distinct: 'address', limit: 30 })
+  assert.equal(separate.results.length, 20)
+  assert.equal(new Set(separate.results.map((x) => x.address)).size, 20)
+  assert.equal(
+    separate.results.filter((x) => x.premises.sharedPoint === 11).length,
+    11,
+  )
   const relaxed = analyze({
     ...c,
     criteria: [{ metric: 'activity', prefer: 'more' }],
     distances: [c.distances[2]],
   })
-  assert.equal(relaxed.eligible, 910)
+  // All 2026 vacancies, including units under construction, except those
+  // whose survey record names an incoming business.
+  assert.equal(relaxed.eligible, 1009 - counts.incoming)
+  assert.equal(relaxed.excluded.premises, counts.incoming)
   for (const [i, s] of relaxed.results.entries()) {
     assert.ok(!i || relaxed.results[i - 1].matchScore >= s.matchScore)
     assert.ok(
-      Math.abs(s.matchScore - (0.75 * s.preferenceScore + 0.25 * s.score)) <
-        0.01,
+      Math.abs(
+        s.matchScore - (0.75 * s.preferenceScore + 0.25 * s.exactScore),
+      ) < 0.01,
     )
   }
   assert.equal(updateSearch(c, { mode: 'build' }).tenure, null)
 })
 test('parcels sharing an address keep one qualifier in every page of results', () => {
+  // One result per map point, so both parcels at one address can appear.
   const gym = {
     ...baseDefaults,
     business: 'Gym',
     mode: 'build',
     floor: 300,
+    area: 'Renfrew-Collingwood',
+    distinct: 'point',
   }
   const full = analyze({ ...gym, limit: 20 }).results
   const joyce = full.filter((s) => s.address === '5301 Joyce St')
@@ -1539,7 +1612,14 @@ test('parcels sharing an address keep one qualifier in every page of results', (
   )
 })
 test('follow-ups name displayed sites from server records, qualifiers included', async () => {
-  const gym = { ...baseDefaults, business: 'Gym', mode: 'build', floor: 300 }
+  const gym = {
+    ...baseDefaults,
+    business: 'Gym',
+    mode: 'build',
+    floor: 300,
+    area: 'Renfrew-Collingwood',
+    distinct: 'point',
+  }
   const joyce = analyze({ ...gym, limit: 20 }).results.filter(
     (s) => s.address === '5301 Joyce St',
   )

@@ -1080,6 +1080,52 @@ export function MapView({
     zoom,
     lang,
   ])
+  // Opportunity areas: 250 m cells scored like the premises, drawn as
+  // outlines so they never read as available sites.
+  const areas = analysis?.areas?.results
+  const cell = analysis?.areas?.cellMetres ?? 250
+  useEffect(() => {
+    if (!areas?.length || focus || city) return
+    const group = L.layerGroup().addTo(api.current)
+    for (const a of areas) {
+      const box = L.latLng(a.lat, a.lon).toBounds(cell)
+      const tip = document.createElement('div')
+      tip.className = 'feature-popup'
+      const title = document.createElement('b')
+      title.textContent = t('Opportunity area {n}', { n: a.position })
+      const body = document.createElement('p')
+      body.textContent = [
+        a.area,
+        t('{score} / 100', { score: a.score }),
+        t('{n} premises in the cell', { n: a.premisesCount ?? 0 }),
+      ]
+        .filter(Boolean)
+        .join(' · ')
+      const note = document.createElement('small')
+      note.textContent = t(
+        'An area to investigate, scored like the premises. Not a listing or a zoning approval.',
+      )
+      tip.append(title, body, note)
+      // The exact grid square from the server. Older results without one
+      // fall back to a square around the cell's point.
+      const style = {
+        color: '#b45309',
+        weight: 2,
+        dashArray: '6 4',
+        fillColor: '#f59e0b',
+        fillOpacity: 0.12,
+      }
+      ;(a.polygon ? L.geoJSON(a.polygon, { style }) : L.rectangle(box, style))
+        .bindPopup(tip)
+        .addTo(group)
+    }
+    const box = api.current.getContainer()
+    box.dataset.areas = areas.length
+    return () => {
+      group.remove()
+      delete box.dataset.areas
+    }
+  }, [areas, focus, city, lang])
   useEffect(() => {
     if (
       city ||
@@ -1651,6 +1697,7 @@ export function MapView({
               placeData,
               flowData,
               rivals: overlay ? rivals : null,
+              areas: focus ? null : areas,
               bounds,
               radius: shown.includes('radius') ? radius : 0,
               showAllBuffers,
@@ -1828,6 +1875,12 @@ export function MapView({
                   ? t('buffers')
                   : t('radius · #{n}', { n: radiusIndex + 1 })}
               </button>
+            )}
+            {areas?.length > 0 && !focus && (
+              <span>
+                <b className="area-key" />
+                {t('Opportunity area, not premises')}
+              </span>
             )}
             {analyst && <span>EPSG:3857</span>}
           </div>

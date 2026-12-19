@@ -3,6 +3,7 @@ import { bi } from './auditModel'
 import { metres, t, num } from './i18n'
 import { featureName } from './Criteria'
 import { requiredDistance } from '../shared/requirements'
+import { orderingText, zoningWeightText } from './Premises'
 import './fit.css'
 
 export function premisesLabel(c) {
@@ -15,14 +16,17 @@ export function premisesLabel(c) {
         : bi('Existing premises', 'محلات قائمة')
 }
 export function Survey({ record: p, compact = false }) {
-  if (!p) return null
+  // Parcels carry evidence facts instead of a survey vacancy record.
+  if (!p?.sameAddress) return null
   const conflict = p.sameAddress.some(
     (o) => o.relation === 'same unit conflict',
   )
   const unknown = p.sameAddress.some((o) => o.relation === 'unit unknown')
   const status = conflict
     ? bi('Conflicting unit records', 'تضارب في سجلات الوحدة')
-    : bi('Vacant in 2026 survey', 'شاغر في مسح 2026')
+    : p.status === 'Vacant, under construction'
+      ? bi('Under construction in 2026 survey', 'قيد الإنشاء في مسح 2026')
+      : bi('Vacant in 2026 survey', 'شاغر في مسح 2026')
   if (compact) {
     // The list states the survey limits once; rows flag only what differs.
     const flags = [
@@ -152,7 +156,10 @@ export function SearchEvidence({
   const assumed = [...c.distances, ...(c.criteria ?? [])].filter(
     (r) => r.assumed,
   )
-  const point = c.distinct === 'point' || !c.distinct
+  const point = c.distinct === 'point'
+  const building = (c.distinct ?? 'premises') === 'premises'
+  // Spreading may skip higher raw ranks; say so instead of hiding it.
+  const spread = a.results.some((s, i) => s.rank > (c.offset ?? 0) + i + 1)
   const grouped = a.eligiblePoints != null && a.eligiblePoints < a.eligible
   const streets = new Set(
     a.results.map((s) => s.address.replace(/^(?:.*? – )?\d+\s+/, '')),
@@ -185,6 +192,61 @@ export function SearchEvidence({
           ))}
         </button>
       )}
+      {a.unverified > 0 && !orderingText(a) && (
+        <div>
+          {t('{n} eligible sites keep a requirement the data cannot confirm.', {
+            n: num(a.unverified),
+          })}
+        </div>
+      )}
+      {orderingText(a) && (
+        <div className="fit-order">
+          {orderingText(a)}{' '}
+          <button
+            disabled={disabled}
+            onClick={() =>
+              patch({ confirmedFirst: !a.ordering.confirmedFirst })
+            }
+          >
+            {a.ordering.confirmedFirst
+              ? t('Order by score only')
+              : t('Confirmed requirements first')}
+          </button>
+        </div>
+      )}
+      {zoningWeightText(a) && (
+        <div className="fit-zoning">
+          {zoningWeightText(a)}{' '}
+          <button
+            disabled={disabled}
+            onClick={() =>
+              patch({
+                weights: [
+                  ...(c.weights ?? []).filter(
+                    (w) => w.measure !== 'zoningConfidence',
+                  ),
+                  { measure: 'zoningConfidence', weight: 0 },
+                ],
+              })
+            }
+          >
+            {t('Leave zoning out of the score')}
+          </button>
+        </div>
+      )}
+      {spread && c.diversity !== 'off' && (
+        <div>
+          {t(
+            'Spread across neighbourhoods. Some higher-scoring sites in the same area were skipped.',
+          )}{' '}
+          <button
+            disabled={disabled}
+            onClick={() => patch({ diversity: 'off' })}
+          >
+            {t('Strict score order')}
+          </button>
+        </div>
+      )}
       {grouped && (
         <div>
           {num(a.eligible)} {bi('eligible records', 'سجل مطابق')} ·{' '}
@@ -196,7 +258,7 @@ export function SearchEvidence({
         </div>
       )}
       <div className="spread-choices">
-        {grouped && point && !c.separation && (
+        {grouped && (point || building) && !c.separation && (
           <button
             disabled={disabled}
             onClick={() => patch({ distinct: 'address', separation: 0 })}
@@ -204,12 +266,20 @@ export function SearchEvidence({
             {bi('Separate units', 'فصل الوحدات')}
           </button>
         )}
-        {!point && (
+        {!point && !building && (
           <button
             disabled={disabled}
             onClick={() => patch({ distinct: 'point' })}
           >
             {bi('One per pin', 'نتيجة لكل نقطة')}
+          </button>
+        )}
+        {!building && (
+          <button
+            disabled={disabled}
+            onClick={() => patch({ distinct: 'premises' })}
+          >
+            {t('One per building')}
           </button>
         )}
         {clustered && c.distinct !== 'street' && (
@@ -277,7 +347,11 @@ export function RuleEditor({ c, set }) {
               onChange={(e) => {
                 const relation = e.target.value
                 if (['near', 'far'].includes(relation))
-                  update({ ...base, relation, ...(secondary && { secondary }) })
+                  update({
+                    ...base,
+                    relation,
+                    ...(secondary && { secondary }),
+                  })
                 else if (hard) update({ ...base, relation, metres: m, assumed })
                 else
                   update(

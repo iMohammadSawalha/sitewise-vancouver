@@ -47,15 +47,48 @@ function source() {
     const rings = polygons.flatMap(([density, rings]) =>
       rings.map((pts, i) => prepareRing(pts, i ? -density : density)),
     )
+    // Candidates added after the QGIS export (candidates.py) use their own
+    // projected coordinates. QGIS candidates keep full-precision points.
+    for (const [id, point] of extra) sites[id] ??= point
     data = {
       rings,
       sites,
       shops,
       services,
       shopPoints: new Map(shops.map(([id, x, y]) => [id, [x, y]])),
+      shopGrid: grid(shops),
     }
   }
   return data
+}
+const extra = new Map()
+export function registerSites(rows) {
+  for (const s of rows) {
+    extra.set(s.id, [s.x, s.y])
+    if (data) data.sites[s.id] ??= [s.x, s.y]
+  }
+}
+// A 250 m bucket index keeps buffer queries proportional to the points nearby.
+const cell = 250
+function grid(points) {
+  const buckets = new Map()
+  for (const p of points) {
+    const key = Math.floor(p[1] / cell) + ',' + Math.floor(p[2] / cell)
+    if (!buckets.has(key)) buckets.set(key, [])
+    buckets.get(key).push(p)
+  }
+  return buckets
+}
+function* bucketsNear(buckets, x, y, radius) {
+  const x0 = Math.floor((x - radius) / cell),
+    x1 = Math.floor((x + radius) / cell)
+  const y0 = Math.floor((y - radius) / cell),
+    y1 = Math.floor((y + radius) / cell)
+  for (let i = x0; i <= x1; i++)
+    for (let j = y0; j <= y1; j++) {
+      const b = buckets.get(i + ',' + j)
+      if (b) yield b
+    }
 }
 
 function clippedArea(ring, x, y, r, offset) {
@@ -115,17 +148,18 @@ export function populationAt(id, radius) {
   return values.get(id)
 }
 
-export function shopIds(site, radius) {
-  if (radius === 500) return site.nearby
-  const { sites, shops } = source(),
-    [x, y] = sites[site.id]
+export function shopIds(site, radius, sorted = true) {
+  if (radius === 500 && site.nearby) return site.nearby
+  const { sites, shopGrid } = source(),
+    [x, y] = sites[site.id] ?? [site.x, site.y]
   const matches = []
-  for (const point of shops) {
-    const dx = point[1] - x,
-      dy = point[2] - y
-    if (dx * dx + dy * dy <= radius * radius) matches.push(point[0])
-  }
-  return matches
+  for (const bucket of bucketsNear(shopGrid, x, y, radius))
+    for (const point of bucket) {
+      const dx = point[1] - x,
+        dy = point[2] - y
+      if (dx * dx + dy * dy <= radius * radius) matches.push(point[0])
+    }
+  return sorted ? matches.sort((a, b) => a - b) : matches
 }
 
 // Compare squared distances in the project's metre CRS before rounding for display.

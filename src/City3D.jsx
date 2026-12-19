@@ -817,6 +817,11 @@ export default function City3D({
                   <span>{t('Mapped')}</span>
                   <span>{t('By floors')}</span>
                   <span>{t('Unknown')}</span>
+                  {data.areas?.length > 0 && (
+                    <span className="area">
+                      {t('Opportunity area, not premises')}
+                    </span>
+                  )}
                 </div>
               </>
             ))}

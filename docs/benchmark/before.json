@@ -1,0 +1,8325 @@
+{
+ "commit": "f060823",
+ "uncommittedChanges": false,
+ "protocol": {
+  "limit": 6,
+  "radius": 500,
+  "businesses": [
+   "Coffee shop",
+   "Supermarket",
+   "Gaming café",
+   "Clothing store",
+   "Bakery café",
+   "Restaurant",
+   "Bubble tea shop",
+   "Pizza shop",
+   "Ice cream shop",
+   "Convenience store",
+   "Bookstore",
+   "Florist",
+   "Bike shop",
+   "Shoe store",
+   "Jewellery store",
+   "Pet supply store",
+   "Electronics store",
+   "Gift shop",
+   "Thrift store",
+   "Hair salon",
+   "Barber shop",
+   "Nail salon",
+   "Gym",
+   "Yoga studio",
+   "Dental clinic",
+   "Physiotherapy clinic",
+   "Photo studio",
+   "Laundromat",
+   "Bowling alley",
+   "Pool hall",
+   "Pottery studio",
+   "Board game lounge",
+   "Piano school"
+  ],
+  "modes": [
+   "all",
+   "lease",
+   "build"
+  ]
+ },
+ "totalMs": 2075,
+ "summary": [
+  {
+   "mode": "all",
+   "searches": 33,
+   "results": 198,
+   "uniqueSites": 61,
+   "topWinner": {
+    "id": "S2391",
+    "address": "772 Granville St",
+    "wins": 13
+   },
+   "identicalOrderedShortlists": [
+    [
+     "Gaming café",
+     "Physiotherapy clinic",
+     "Photo studio",
+     "Bowling alley",
+     "Pottery studio",
+     "Board game lounge",
+     "Piano school"
+    ],
+    [
+     "Bubble tea shop",
+     "Shoe store",
+     "Jewellery store"
+    ]
+   ],
+   "meanPairwiseOverlap": 0.162,
+   "duplicateAddresses": 1,
+   "duplicatePoints": 0,
+   "duplicateBuildings": 0,
+   "neighbourhoods": 5,
+   "topNeighbourhood": [
+    "Downtown",
+    163
+   ],
+   "reviewNeeded": 195,
+   "missingObservations": 0,
+   "medianMs": 31,
+   "maxMs": 123
+  },
+  {
+   "mode": "lease",
+   "searches": 33,
+   "results": 198,
+   "uniqueSites": 60,
+   "topWinner": {
+    "id": "S2391",
+    "address": "772 Granville St",
+    "wins": 13
+   },
+   "identicalOrderedShortlists": [
+    [
+     "Gaming café",
+     "Physiotherapy clinic",
+     "Photo studio",
+     "Bowling alley",
+     "Pottery studio",
+     "Board game lounge",
+     "Piano school"
+    ],
+    [
+     "Bubble tea shop",
+     "Shoe store",
+     "Jewellery store"
+    ]
+   ],
+   "meanPairwiseOverlap": 0.163,
+   "duplicateAddresses": 0,
+   "duplicatePoints": 0,
+   "duplicateBuildings": 0,
+   "neighbourhoods": 5,
+   "topNeighbourhood": [
+    "Downtown",
+    164
+   ],
+   "reviewNeeded": 197,
+   "missingObservations": 0,
+   "medianMs": 8,
+   "maxMs": 12
+  },
+  {
+   "mode": "build",
+   "searches": 33,
+   "results": 198,
+   "uniqueSites": 22,
+   "topWinner": {
+    "id": "P014081687",
+    "address": "5301 Joyce St",
+    "wins": 29
+   },
+   "identicalOrderedShortlists": [
+    [
+     "Coffee shop",
+     "Shoe store",
+     "Jewellery store",
+     "Gift shop",
+     "Thrift store"
+    ],
+    [
+     "Supermarket",
+     "Bakery café",
+     "Restaurant",
+     "Ice cream shop",
+     "Convenience store",
+     "Nail salon",
+     "Dental clinic",
+     "Pottery studio",
+     "Board game lounge",
+     "Piano school"
+    ],
+    [
+     "Gaming café",
+     "Gym",
+     "Photo studio",
+     "Bowling alley",
+     "Pool hall"
+    ],
+    [
+     "Bookstore",
+     "Bike shop"
+    ],
+    [
+     "Barber shop",
+     "Physiotherapy clinic"
+    ]
+   ],
+   "meanPairwiseOverlap": 0.456,
+   "duplicateAddresses": 48,
+   "duplicatePoints": 0,
+   "duplicateBuildings": 0,
+   "neighbourhoods": 3,
+   "topNeighbourhood": [
+    "Renfrew-Collingwood",
+    172
+   ],
+   "reviewNeeded": 18,
+   "missingObservations": 0,
+   "medianMs": 17,
+   "maxMs": 25
+  }
+ ],
+ "sameShortlist": [
+  {
+   "mode": "all",
+   "businesses": [
+    "Gaming café",
+    "Physiotherapy clinic",
+    "Photo studio",
+    "Bowling alley",
+    "Pottery studio",
+    "Board game lounge",
+    "Piano school"
+   ],
+   "shortlists": [
+    [
+     "S2391",
+     "S2405",
+     "S8474",
+     "S8489",
+     "S8793",
+     "S9020"
+    ],
+    [
+     "S2391",
+     "S2405",
+     "S8474",
+     "S8489",
+     "S8793",
+     "S9020"
+    ],
+    [
+     "S2391",
+     "S2405",
+     "S8474",
+     "S8489",
+     "S8793",
+     "S9020"
+    ],
+    [
+     "S2391",
+     "S2405",
+     "S8474",
+     "S8489",
+     "S8793",
+     "S9020"
+    ],
+    [
+     "S2391",
+     "S2405",
+     "S8474",
+     "S8489",
+     "S8793",
+     "S9020"
+    ],
+    [
+     "S2391",
+     "S2405",
+     "S8474",
+     "S8489",
+     "S8793",
+     "S9020"
+    ],
+    [
+     "S2391",
+     "S2405",
+     "S8474",
+     "S8489",
+     "S8793",
+     "S9020"
+    ]
+   ]
+  },
+  {
+   "mode": "lease",
+   "businesses": [
+    "Gaming café",
+    "Physiotherapy clinic",
+    "Photo studio",
+    "Bowling alley",
+    "Pottery studio",
+    "Board game lounge",
+    "Piano school"
+   ],
+   "shortlists": [
+    [
+     "S2391",
+     "S2405",
+     "S8474",
+     "S8489",
+     "S8793",
+     "S9020"
+    ],
+    [
+     "S2391",
+     "S2405",
+     "S8474",
+     "S8489",
+     "S8793",
+     "S9020"
+    ],
+    [
+     "S2391",
+     "S2405",
+     "S8474",
+     "S8489",
+     "S8793",
+     "S9020"
+    ],
+    [
+     "S2391",
+     "S2405",
+     "S8474",
+     "S8489",
+     "S8793",
+     "S9020"
+    ],
+    [
+     "S2391",
+     "S2405",
+     "S8474",
+     "S8489",
+     "S8793",
+     "S9020"
+    ],
+    [
+     "S2391",
+     "S2405",
+     "S8474",
+     "S8489",
+     "S8793",
+     "S9020"
+    ],
+    [
+     "S2391",
+     "S2405",
+     "S8474",
+     "S8489",
+     "S8793",
+     "S9020"
+    ]
+   ]
+  },
+  {
+   "mode": "build",
+   "businesses": [
+    "Gaming café",
+    "Physiotherapy clinic",
+    "Photo studio",
+    "Bowling alley",
+    "Pottery studio",
+    "Board game lounge",
+    "Piano school"
+   ],
+   "shortlists": [
+    [
+     "P014081687",
+     "P014081709",
+     "P002679108",
+     "P007232357",
+     "P007373112",
+     "P011148926"
+    ],
+    [
+     "P014081687",
+     "P014081709",
+     "P013601016",
+     "P013601024",
+     "P005625157",
+     "P007335598"
+    ],
+    [
+     "P014081687",
+     "P014081709",
+     "P002679108",
+     "P007232357",
+     "P007373112",
+     "P011148926"
+    ],
+    [
+     "P014081687",
+     "P014081709",
+     "P002679108",
+     "P007232357",
+     "P007373112",
+     "P011148926"
+    ],
+    [
+     "P014081687",
+     "P014081709",
+     "P005625157",
+     "P007335598",
+     "P013601008",
+     "P013601016"
+    ],
+    [
+     "P014081687",
+     "P014081709",
+     "P005625157",
+     "P007335598",
+     "P013601008",
+     "P013601016"
+    ],
+    [
+     "P014081687",
+     "P014081709",
+     "P005625157",
+     "P007335598",
+     "P013601008",
+     "P013601016"
+    ]
+   ]
+  }
+ ],
+ "runs": [
+  {
+   "mode": "all",
+   "business": "Coffee shop",
+   "ms": 123,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S8468",
+     "address": "1130 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275161,-123.120695",
+     "status": "Needs review",
+     "score": 87,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 87,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 87,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8706",
+     "address": "1220 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274813,-123.123382",
+     "status": "Needs review",
+     "score": 87,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11223",
+     "address": "1146 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275487,-123.122362",
+     "status": "Needs review",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Supermarket",
+   "ms": 50,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S10542",
+     "address": "171 Robson St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.278321,-123.114239",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S10801",
+     "address": "65 Smithe St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275614,-123.113256",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S10805",
+     "address": "95 Smithe St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.276692,-123.114512",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8974",
+     "address": "849 Beatty St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.277121,-123.115108",
+     "status": "Needs review",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2419",
+     "address": "860 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280451,-123.120621",
+     "status": "Needs review",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8942",
+     "address": "1088 Melville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28529,-123.121406",
+     "status": "Needs review",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Gaming café",
+   "ms": 28,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2405",
+     "address": "820 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28089,-123.119959",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8793",
+     "address": "810 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280987,-123.119812",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S9020",
+     "address": "804 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28106,-123.119701",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Clothing store",
+   "ms": 40,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S11593",
+     "address": "1549 W Pender St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.290109,-123.129608",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S10542",
+     "address": "171 Robson St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.278321,-123.114239",
+     "status": "Needs review",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S7950",
+     "address": "1565 Robson St",
+     "area": "West End",
+     "building": null,
+     "point": "49.28945,-123.131694",
+     "status": "Needs review",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S10805",
+     "address": "95 Smithe St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.276692,-123.114512",
+     "status": "Needs review",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2702",
+     "address": "205 – 345 Robson St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.27971,-123.115566",
+     "status": "Needs review",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S7961",
+     "address": "108 – 1610 Robson St",
+     "area": "West End",
+     "building": null,
+     "point": "49.289465,-123.132932",
+     "status": "Needs review",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Bakery café",
+   "ms": 41,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 95,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 95,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11223",
+     "address": "1146 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275487,-123.122362",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8706",
+     "address": "1220 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274813,-123.123382",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8327",
+     "address": "1120 Hamilton St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275461,-123.121309",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8468",
+     "address": "1130 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275161,-123.120695",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Restaurant",
+   "ms": 59,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 88,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 88,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 88,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S10542",
+     "address": "171 Robson St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.278321,-123.114239",
+     "status": "Needs review",
+     "score": 87,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11223",
+     "address": "1146 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275487,-123.122362",
+     "status": "Needs review",
+     "score": 87,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11644",
+     "address": "550 Cambie St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280767,-123.110539",
+     "status": "Needs review",
+     "score": 87,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Bubble tea shop",
+   "ms": 37,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S11223",
+     "address": "1146 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275487,-123.122362",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8327",
+     "address": "1120 Hamilton St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275461,-123.121309",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8468",
+     "address": "1130 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275161,-123.120695",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8706",
+     "address": "1220 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274813,-123.123382",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Pizza shop",
+   "ms": 40,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S1234",
+     "address": "218 Keefer St",
+     "area": "Strathcona",
+     "building": null,
+     "point": "49.279207,-123.098893",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S1243",
+     "address": "234 Keefer St",
+     "area": "Strathcona",
+     "building": null,
+     "point": "49.279205,-123.098789",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S1246",
+     "address": "240 Keefer St",
+     "area": "Strathcona",
+     "building": null,
+     "point": "49.279201,-123.098579",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S1256",
+     "address": "108 and 104 – 268 Keefer St",
+     "area": "Strathcona",
+     "building": null,
+     "point": "49.279189,-123.098003",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S1300",
+     "address": "624 Main St",
+     "area": "Strathcona",
+     "building": null,
+     "point": "49.279055,-123.099287",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S1305",
+     "address": "634 Main St",
+     "area": "Strathcona",
+     "building": null,
+     "point": "49.278806,-123.099297",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Ice cream shop",
+   "ms": 31,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S3513",
+     "address": "163 W Pender St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281647,-123.109057",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S3802",
+     "address": "556 Abbott St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280252,-123.106729",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2405",
+     "address": "820 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28089,-123.119959",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2413",
+     "address": "837 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281129,-123.120776",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S3449",
+     "address": "114 W Hastings St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281815,-123.10779",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Convenience store",
+   "ms": 44,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S7950",
+     "address": "1565 Robson St",
+     "area": "West End",
+     "building": null,
+     "point": "49.28945,-123.131694",
+     "status": "Needs review",
+     "score": 92,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S6563",
+     "address": "850 Thurlow St",
+     "area": "West End",
+     "building": null,
+     "point": "49.283711,-123.125",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11538",
+     "address": "1410 Robson St",
+     "area": "West End",
+     "building": null,
+     "point": "49.288098,-123.130821",
+     "status": "Needs review",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11593",
+     "address": "1549 W Pender St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.290109,-123.129608",
+     "status": "Needs review",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S3884",
+     "address": "5258 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236931,-123.0322",
+     "status": "Needs review",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S7935",
+     "address": "1463 Robson St",
+     "area": "West End",
+     "building": null,
+     "point": "49.288686,-123.130513",
+     "status": "Needs review",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Bookstore",
+   "ms": 36,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11223",
+     "address": "1146 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275487,-123.122362",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8327",
+     "address": "1120 Hamilton St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275461,-123.121309",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8468",
+     "address": "1130 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275161,-123.120695",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8706",
+     "address": "1220 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274813,-123.123382",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Florist",
+   "ms": 35,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S2554",
+     "address": "807 Hornby St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.282584,-123.122414",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2562",
+     "address": "857 Hornby St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.282055,-123.123213",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S6431",
+     "address": "1004 Robson St",
+     "area": "West End",
+     "building": null,
+     "point": "49.283324,-123.123252",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S6460",
+     "address": "1088 Robson St",
+     "area": "West End",
+     "building": null,
+     "point": "49.284087,-123.124626",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2405",
+     "address": "820 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28089,-123.119959",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2413",
+     "address": "837 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281129,-123.120776",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Bike shop",
+   "ms": 33,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S3802",
+     "address": "556 Abbott St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280252,-123.106729",
+     "status": "Needs review",
+     "score": 95,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S3450",
+     "address": "118 W Hastings St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281852,-123.107992",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S3505",
+     "address": "81 W Pender St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28125,-123.106876",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S3513",
+     "address": "163 W Pender St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281647,-123.109057",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S10817",
+     "address": "68 W Hastings St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281531,-123.106227",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S3449",
+     "address": "114 W Hastings St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281815,-123.10779",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Shoe store",
+   "ms": 31,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S11223",
+     "address": "1146 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275487,-123.122362",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8327",
+     "address": "1120 Hamilton St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275461,-123.121309",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8468",
+     "address": "1130 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275161,-123.120695",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8706",
+     "address": "1220 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274813,-123.123382",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Jewellery store",
+   "ms": 34,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S11223",
+     "address": "1146 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275487,-123.122362",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8327",
+     "address": "1120 Hamilton St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275461,-123.121309",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8468",
+     "address": "1130 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275161,-123.120695",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8706",
+     "address": "1220 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274813,-123.123382",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Pet supply store",
+   "ms": 31,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S6460",
+     "address": "1088 Robson St",
+     "area": "West End",
+     "building": null,
+     "point": "49.284087,-123.124626",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S6484",
+     "address": "1136 Robson St",
+     "area": "West End",
+     "building": null,
+     "point": "49.285017,-123.126041",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S6488",
+     "address": "1144 Robson St",
+     "area": "West End",
+     "building": null,
+     "point": "49.285081,-123.126139",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S6495",
+     "address": "1156 Robson St",
+     "area": "West End",
+     "building": null,
+     "point": "49.285335,-123.126532",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S6506",
+     "address": "1176 Robson St",
+     "area": "West End",
+     "building": null,
+     "point": "49.285615,-123.126985",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Electronics store",
+   "ms": 28,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 95,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8793",
+     "address": "810 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280987,-123.119812",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S9020",
+     "address": "804 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28106,-123.119701",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2405",
+     "address": "820 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28089,-123.119959",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2413",
+     "address": "837 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281129,-123.120776",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S3884",
+     "address": "5258 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236931,-123.0322",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Gift shop",
+   "ms": 28,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S11227",
+     "address": "760 Seymour St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281228,-123.116989",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2702",
+     "address": "205 – 345 Robson St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.27971,-123.115566",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11787",
+     "address": "1081 Cambie St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275866,-123.118888",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S10542",
+     "address": "171 Robson St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.278321,-123.114239",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Thrift store",
+   "ms": 27,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S8468",
+     "address": "1130 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275161,-123.120695",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8942",
+     "address": "1088 Melville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28529,-123.121406",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11227",
+     "address": "760 Seymour St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281228,-123.116989",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8933",
+     "address": "1075 W Georgia St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.285828,-123.122219",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11315",
+     "address": "553 Hamilton St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281609,-123.112282",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Hair salon",
+   "ms": 56,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S8933",
+     "address": "1075 W Georgia St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.285828,-123.122219",
+     "status": "Needs review",
+     "score": 85,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8942",
+     "address": "1088 Melville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28529,-123.121406",
+     "status": "Needs review",
+     "score": 85,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S5378",
+     "address": "1619 Main St",
+     "area": "Mount Pleasant",
+     "building": null,
+     "point": "49.271411,-123.101278",
+     "status": "Needs review",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8920",
+     "address": "102 – 1185 W Georgia St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.287158,-123.124651",
+     "status": "Needs review",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8924",
+     "address": "108 – 1188 W Georgia St",
+     "area": "West End",
+     "building": null,
+     "point": "49.286646,-123.125232",
+     "status": "Needs review",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Barber shop",
+   "ms": 34,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S8942",
+     "address": "1088 Melville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28529,-123.121406",
+     "status": "Needs review",
+     "score": 95,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S3884",
+     "address": "5258 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236931,-123.0322",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8933",
+     "address": "1075 W Georgia St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.285828,-123.122219",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Outright use",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Outright use",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S3888",
+     "address": "5303 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236375,-123.034104",
+     "status": "Outright use",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Nail salon",
+   "ms": 37,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11227",
+     "address": "760 Seymour St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281228,-123.116989",
+     "status": "Needs review",
+     "score": 92,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S1313",
+     "address": "708 Main St",
+     "area": "Strathcona",
+     "building": null,
+     "point": "49.278185,-123.099323",
+     "status": "Needs review",
+     "score": 92,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S1234",
+     "address": "218 Keefer St",
+     "area": "Strathcona",
+     "building": null,
+     "point": "49.279207,-123.098893",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S1243",
+     "address": "234 Keefer St",
+     "area": "Strathcona",
+     "building": null,
+     "point": "49.279205,-123.098789",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S1300",
+     "address": "624 Main St",
+     "area": "Strathcona",
+     "building": null,
+     "point": "49.279055,-123.099287",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Gym",
+   "ms": 31,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S2405",
+     "address": "820 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28089,-123.119959",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8793",
+     "address": "810 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280987,-123.119812",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S9020",
+     "address": "804 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28106,-123.119701",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2413",
+     "address": "837 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281129,-123.120776",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11227",
+     "address": "760 Seymour St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281228,-123.116989",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2419",
+     "address": "860 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280451,-123.120621",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Yoga studio",
+   "ms": 29,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S11227",
+     "address": "760 Seymour St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281228,-123.116989",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2715",
+     "address": "410 Robson St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.279355,-123.117611",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S10542",
+     "address": "171 Robson St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.278321,-123.114239",
+     "status": "Needs review",
+     "score": 95,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11223",
+     "address": "1146 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275487,-123.122362",
+     "status": "Needs review",
+     "score": 95,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Dental clinic",
+   "ms": 45,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S2182",
+     "address": "1022 Alberni St",
+     "area": "West End",
+     "building": null,
+     "point": "49.284275,-123.122745",
+     "status": "Needs review",
+     "score": 92,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2196",
+     "address": "101 – 1076 Alberni St",
+     "area": "West End",
+     "building": null,
+     "point": "49.284864,-123.123653",
+     "status": "Needs review",
+     "score": 92,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S6484",
+     "address": "1136 Robson St",
+     "area": "West End",
+     "building": null,
+     "point": "49.285017,-123.126041",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8933",
+     "address": "1075 W Georgia St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.285828,-123.122219",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8942",
+     "address": "1088 Melville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28529,-123.121406",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2220",
+     "address": "753 Burrard St",
+     "area": "West End",
+     "building": null,
+     "point": "49.284026,-123.122361",
+     "status": "Needs review",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Physiotherapy clinic",
+   "ms": 31,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 100,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2405",
+     "address": "820 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28089,-123.119959",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8793",
+     "address": "810 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280987,-123.119812",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S9020",
+     "address": "804 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28106,-123.119701",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Photo studio",
+   "ms": 25,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2405",
+     "address": "820 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28089,-123.119959",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8793",
+     "address": "810 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280987,-123.119812",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S9020",
+     "address": "804 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28106,-123.119701",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Laundromat",
+   "ms": 30,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 100,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11227",
+     "address": "760 Seymour St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281228,-123.116989",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S9020",
+     "address": "804 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28106,-123.119701",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S10542",
+     "address": "171 Robson St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.278321,-123.114239",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2702",
+     "address": "205 – 345 Robson St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.27971,-123.115566",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S10805",
+     "address": "95 Smithe St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.276692,-123.114512",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Bowling alley",
+   "ms": 24,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2405",
+     "address": "820 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28089,-123.119959",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8793",
+     "address": "810 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280987,-123.119812",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S9020",
+     "address": "804 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28106,-123.119701",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Pool hall",
+   "ms": 29,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2405",
+     "address": "820 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28089,-123.119959",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8793",
+     "address": "810 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280987,-123.119812",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S9020",
+     "address": "804 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28106,-123.119701",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2413",
+     "address": "837 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281129,-123.120776",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8942",
+     "address": "1088 Melville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28529,-123.121406",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Pottery studio",
+   "ms": 31,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 100,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2405",
+     "address": "820 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28089,-123.119959",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8793",
+     "address": "810 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280987,-123.119812",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S9020",
+     "address": "804 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28106,-123.119701",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Board game lounge",
+   "ms": 31,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 100,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2405",
+     "address": "820 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28089,-123.119959",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8793",
+     "address": "810 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280987,-123.119812",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S9020",
+     "address": "804 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28106,-123.119701",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "all",
+   "business": "Piano school",
+   "ms": 30,
+   "eligible": 3733,
+   "results": [
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 100,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2405",
+     "address": "820 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28089,-123.119959",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8793",
+     "address": "810 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280987,-123.119812",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S9020",
+     "address": "804 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28106,-123.119701",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Coffee shop",
+   "ms": 12,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S8468",
+     "address": "1130 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275161,-123.120695",
+     "status": "Needs review",
+     "score": 87,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 87,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 87,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8706",
+     "address": "1220 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274813,-123.123382",
+     "status": "Needs review",
+     "score": 87,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11223",
+     "address": "1146 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275487,-123.122362",
+     "status": "Needs review",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Supermarket",
+   "ms": 11,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S10542",
+     "address": "171 Robson St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.278321,-123.114239",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S10801",
+     "address": "65 Smithe St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275614,-123.113256",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S10805",
+     "address": "95 Smithe St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.276692,-123.114512",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8974",
+     "address": "849 Beatty St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.277121,-123.115108",
+     "status": "Needs review",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2419",
+     "address": "860 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280451,-123.120621",
+     "status": "Needs review",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8942",
+     "address": "1088 Melville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28529,-123.121406",
+     "status": "Needs review",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Gaming café",
+   "ms": 7,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2405",
+     "address": "820 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28089,-123.119959",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8793",
+     "address": "810 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280987,-123.119812",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S9020",
+     "address": "804 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28106,-123.119701",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Clothing store",
+   "ms": 9,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S11593",
+     "address": "1549 W Pender St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.290109,-123.129608",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S10542",
+     "address": "171 Robson St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.278321,-123.114239",
+     "status": "Needs review",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S7950",
+     "address": "1565 Robson St",
+     "area": "West End",
+     "building": null,
+     "point": "49.28945,-123.131694",
+     "status": "Needs review",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S10805",
+     "address": "95 Smithe St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.276692,-123.114512",
+     "status": "Needs review",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2702",
+     "address": "205 – 345 Robson St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.27971,-123.115566",
+     "status": "Needs review",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S7961",
+     "address": "108 – 1610 Robson St",
+     "area": "West End",
+     "building": null,
+     "point": "49.289465,-123.132932",
+     "status": "Needs review",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Bakery café",
+   "ms": 10,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 95,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 95,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11223",
+     "address": "1146 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275487,-123.122362",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8706",
+     "address": "1220 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274813,-123.123382",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8327",
+     "address": "1120 Hamilton St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275461,-123.121309",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8468",
+     "address": "1130 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275161,-123.120695",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Restaurant",
+   "ms": 10,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 88,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 88,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 88,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S10542",
+     "address": "171 Robson St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.278321,-123.114239",
+     "status": "Needs review",
+     "score": 87,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11223",
+     "address": "1146 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275487,-123.122362",
+     "status": "Needs review",
+     "score": 87,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11644",
+     "address": "550 Cambie St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280767,-123.110539",
+     "status": "Needs review",
+     "score": 87,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Bubble tea shop",
+   "ms": 10,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S11223",
+     "address": "1146 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275487,-123.122362",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8327",
+     "address": "1120 Hamilton St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275461,-123.121309",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8468",
+     "address": "1130 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275161,-123.120695",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8706",
+     "address": "1220 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274813,-123.123382",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Pizza shop",
+   "ms": 11,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S1234",
+     "address": "218 Keefer St",
+     "area": "Strathcona",
+     "building": null,
+     "point": "49.279207,-123.098893",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S1243",
+     "address": "234 Keefer St",
+     "area": "Strathcona",
+     "building": null,
+     "point": "49.279205,-123.098789",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S1246",
+     "address": "240 Keefer St",
+     "area": "Strathcona",
+     "building": null,
+     "point": "49.279201,-123.098579",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S1256",
+     "address": "108 and 104 – 268 Keefer St",
+     "area": "Strathcona",
+     "building": null,
+     "point": "49.279189,-123.098003",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S1300",
+     "address": "624 Main St",
+     "area": "Strathcona",
+     "building": null,
+     "point": "49.279055,-123.099287",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S1305",
+     "address": "634 Main St",
+     "area": "Strathcona",
+     "building": null,
+     "point": "49.278806,-123.099297",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Ice cream shop",
+   "ms": 9,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S3513",
+     "address": "163 W Pender St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281647,-123.109057",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S3802",
+     "address": "556 Abbott St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280252,-123.106729",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2405",
+     "address": "820 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28089,-123.119959",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2413",
+     "address": "837 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281129,-123.120776",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S3449",
+     "address": "114 W Hastings St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281815,-123.10779",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Convenience store",
+   "ms": 8,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S7950",
+     "address": "1565 Robson St",
+     "area": "West End",
+     "building": null,
+     "point": "49.28945,-123.131694",
+     "status": "Needs review",
+     "score": 92,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S6563",
+     "address": "850 Thurlow St",
+     "area": "West End",
+     "building": null,
+     "point": "49.283711,-123.125",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11538",
+     "address": "1410 Robson St",
+     "area": "West End",
+     "building": null,
+     "point": "49.288098,-123.130821",
+     "status": "Needs review",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11593",
+     "address": "1549 W Pender St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.290109,-123.129608",
+     "status": "Needs review",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S3884",
+     "address": "5258 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236931,-123.0322",
+     "status": "Needs review",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S7935",
+     "address": "1463 Robson St",
+     "area": "West End",
+     "building": null,
+     "point": "49.288686,-123.130513",
+     "status": "Needs review",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Bookstore",
+   "ms": 8,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11223",
+     "address": "1146 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275487,-123.122362",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8327",
+     "address": "1120 Hamilton St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275461,-123.121309",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8468",
+     "address": "1130 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275161,-123.120695",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8706",
+     "address": "1220 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274813,-123.123382",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Florist",
+   "ms": 8,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S2554",
+     "address": "807 Hornby St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.282584,-123.122414",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2562",
+     "address": "857 Hornby St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.282055,-123.123213",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S6431",
+     "address": "1004 Robson St",
+     "area": "West End",
+     "building": null,
+     "point": "49.283324,-123.123252",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S6460",
+     "address": "1088 Robson St",
+     "area": "West End",
+     "building": null,
+     "point": "49.284087,-123.124626",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2405",
+     "address": "820 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28089,-123.119959",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2413",
+     "address": "837 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281129,-123.120776",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Bike shop",
+   "ms": 9,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S3802",
+     "address": "556 Abbott St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280252,-123.106729",
+     "status": "Needs review",
+     "score": 95,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S3450",
+     "address": "118 W Hastings St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281852,-123.107992",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S3505",
+     "address": "81 W Pender St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28125,-123.106876",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S3513",
+     "address": "163 W Pender St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281647,-123.109057",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S10817",
+     "address": "68 W Hastings St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281531,-123.106227",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S3449",
+     "address": "114 W Hastings St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281815,-123.10779",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Shoe store",
+   "ms": 8,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S11223",
+     "address": "1146 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275487,-123.122362",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8327",
+     "address": "1120 Hamilton St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275461,-123.121309",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8468",
+     "address": "1130 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275161,-123.120695",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8706",
+     "address": "1220 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274813,-123.123382",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Jewellery store",
+   "ms": 7,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S11223",
+     "address": "1146 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275487,-123.122362",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8327",
+     "address": "1120 Hamilton St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275461,-123.121309",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8468",
+     "address": "1130 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275161,-123.120695",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8706",
+     "address": "1220 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274813,-123.123382",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Pet supply store",
+   "ms": 7,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S6460",
+     "address": "1088 Robson St",
+     "area": "West End",
+     "building": null,
+     "point": "49.284087,-123.124626",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S6484",
+     "address": "1136 Robson St",
+     "area": "West End",
+     "building": null,
+     "point": "49.285017,-123.126041",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S6488",
+     "address": "1144 Robson St",
+     "area": "West End",
+     "building": null,
+     "point": "49.285081,-123.126139",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S6495",
+     "address": "1156 Robson St",
+     "area": "West End",
+     "building": null,
+     "point": "49.285335,-123.126532",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S6506",
+     "address": "1176 Robson St",
+     "area": "West End",
+     "building": null,
+     "point": "49.285615,-123.126985",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Electronics store",
+   "ms": 9,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 95,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8793",
+     "address": "810 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280987,-123.119812",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S9020",
+     "address": "804 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28106,-123.119701",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2405",
+     "address": "820 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28089,-123.119959",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2413",
+     "address": "837 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281129,-123.120776",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S3884",
+     "address": "5258 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236931,-123.0322",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Gift shop",
+   "ms": 8,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S11227",
+     "address": "760 Seymour St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281228,-123.116989",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2702",
+     "address": "205 – 345 Robson St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.27971,-123.115566",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11787",
+     "address": "1081 Cambie St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275866,-123.118888",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S10542",
+     "address": "171 Robson St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.278321,-123.114239",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Thrift store",
+   "ms": 8,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S8468",
+     "address": "1130 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275161,-123.120695",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8942",
+     "address": "1088 Melville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28529,-123.121406",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11227",
+     "address": "760 Seymour St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281228,-123.116989",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8933",
+     "address": "1075 W Georgia St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.285828,-123.122219",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11315",
+     "address": "553 Hamilton St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281609,-123.112282",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Hair salon",
+   "ms": 9,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S8933",
+     "address": "1075 W Georgia St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.285828,-123.122219",
+     "status": "Needs review",
+     "score": 85,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8942",
+     "address": "1088 Melville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28529,-123.121406",
+     "status": "Needs review",
+     "score": 85,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S5378",
+     "address": "1619 Main St",
+     "area": "Mount Pleasant",
+     "building": null,
+     "point": "49.271411,-123.101278",
+     "status": "Needs review",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8920",
+     "address": "102 – 1185 W Georgia St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.287158,-123.124651",
+     "status": "Needs review",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8924",
+     "address": "108 – 1188 W Georgia St",
+     "area": "West End",
+     "building": null,
+     "point": "49.286646,-123.125232",
+     "status": "Needs review",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Barber shop",
+   "ms": 10,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S8942",
+     "address": "1088 Melville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28529,-123.121406",
+     "status": "Needs review",
+     "score": 95,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S3884",
+     "address": "5258 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236931,-123.0322",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8933",
+     "address": "1075 W Georgia St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.285828,-123.122219",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S3888",
+     "address": "5303 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236375,-123.034104",
+     "status": "Outright use",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2207",
+     "address": "1136 Alberni St",
+     "area": "West End",
+     "building": null,
+     "point": "49.285722,-123.124978",
+     "status": "Needs review",
+     "score": 92,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8920",
+     "address": "102 – 1185 W Georgia St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.287158,-123.124651",
+     "status": "Needs review",
+     "score": 92,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Nail salon",
+   "ms": 9,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 94,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11227",
+     "address": "760 Seymour St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281228,-123.116989",
+     "status": "Needs review",
+     "score": 92,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S1313",
+     "address": "708 Main St",
+     "area": "Strathcona",
+     "building": null,
+     "point": "49.278185,-123.099323",
+     "status": "Needs review",
+     "score": 92,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S1234",
+     "address": "218 Keefer St",
+     "area": "Strathcona",
+     "building": null,
+     "point": "49.279207,-123.098893",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S1243",
+     "address": "234 Keefer St",
+     "area": "Strathcona",
+     "building": null,
+     "point": "49.279205,-123.098789",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S1300",
+     "address": "624 Main St",
+     "area": "Strathcona",
+     "building": null,
+     "point": "49.279055,-123.099287",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Gym",
+   "ms": 8,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S2405",
+     "address": "820 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28089,-123.119959",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8793",
+     "address": "810 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280987,-123.119812",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S9020",
+     "address": "804 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28106,-123.119701",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2413",
+     "address": "837 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281129,-123.120776",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11227",
+     "address": "760 Seymour St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281228,-123.116989",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2419",
+     "address": "860 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280451,-123.120621",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Yoga studio",
+   "ms": 8,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S11227",
+     "address": "760 Seymour St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281228,-123.116989",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2715",
+     "address": "410 Robson St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.279355,-123.117611",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S10542",
+     "address": "171 Robson St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.278321,-123.114239",
+     "status": "Needs review",
+     "score": 95,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11223",
+     "address": "1146 Homer St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275487,-123.122362",
+     "status": "Needs review",
+     "score": 95,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Dental clinic",
+   "ms": 10,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S2182",
+     "address": "1022 Alberni St",
+     "area": "West End",
+     "building": null,
+     "point": "49.284275,-123.122745",
+     "status": "Needs review",
+     "score": 92,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2196",
+     "address": "101 – 1076 Alberni St",
+     "area": "West End",
+     "building": null,
+     "point": "49.284864,-123.123653",
+     "status": "Needs review",
+     "score": 92,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S6484",
+     "address": "1136 Robson St",
+     "area": "West End",
+     "building": null,
+     "point": "49.285017,-123.126041",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8933",
+     "address": "1075 W Georgia St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.285828,-123.122219",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8942",
+     "address": "1088 Melville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28529,-123.121406",
+     "status": "Needs review",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2220",
+     "address": "753 Burrard St",
+     "area": "West End",
+     "building": null,
+     "point": "49.284026,-123.122361",
+     "status": "Needs review",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Physiotherapy clinic",
+   "ms": 9,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 100,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2405",
+     "address": "820 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28089,-123.119959",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8793",
+     "address": "810 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280987,-123.119812",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S9020",
+     "address": "804 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28106,-123.119701",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Photo studio",
+   "ms": 6,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2405",
+     "address": "820 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28089,-123.119959",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8793",
+     "address": "810 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280987,-123.119812",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S9020",
+     "address": "804 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28106,-123.119701",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Laundromat",
+   "ms": 8,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 100,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S11227",
+     "address": "760 Seymour St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281228,-123.116989",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S9020",
+     "address": "804 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28106,-123.119701",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S10542",
+     "address": "171 Robson St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.278321,-123.114239",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2702",
+     "address": "205 – 345 Robson St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.27971,-123.115566",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S10805",
+     "address": "95 Smithe St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.276692,-123.114512",
+     "status": "Needs review",
+     "score": 96,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Bowling alley",
+   "ms": 7,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2405",
+     "address": "820 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28089,-123.119959",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8793",
+     "address": "810 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280987,-123.119812",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S9020",
+     "address": "804 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28106,-123.119701",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Pool hall",
+   "ms": 7,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2405",
+     "address": "820 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28089,-123.119959",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8793",
+     "address": "810 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280987,-123.119812",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S9020",
+     "address": "804 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28106,-123.119701",
+     "status": "Needs review",
+     "score": 98,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2413",
+     "address": "837 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281129,-123.120776",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8942",
+     "address": "1088 Melville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28529,-123.121406",
+     "status": "Needs review",
+     "score": 97,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Pottery studio",
+   "ms": 6,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 100,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2405",
+     "address": "820 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28089,-123.119959",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8793",
+     "address": "810 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280987,-123.119812",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S9020",
+     "address": "804 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28106,-123.119701",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Board game lounge",
+   "ms": 8,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 100,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2405",
+     "address": "820 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28089,-123.119959",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8793",
+     "address": "810 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280987,-123.119812",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S9020",
+     "address": "804 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28106,-123.119701",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "lease",
+   "business": "Piano school",
+   "ms": 6,
+   "eligible": 910,
+   "results": [
+    {
+     "id": "S2391",
+     "address": "772 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.281512,-123.119018",
+     "status": "Needs review",
+     "score": 100,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S2405",
+     "address": "820 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28089,-123.119959",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8474",
+     "address": "1165 Mainland St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.275022,-123.121972",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8489",
+     "address": "1195 Pacific Boulevard",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.274559,-123.120848",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S8793",
+     "address": "810 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.280987,-123.119812",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "S9020",
+     "address": "804 Granville St",
+     "area": "Downtown",
+     "building": null,
+     "point": "49.28106,-123.119701",
+     "status": "Needs review",
+     "score": 99,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Coffee shop",
+   "ms": 13,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Outright use",
+     "score": 83,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Outright use",
+     "score": 83,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007335598",
+     "address": "3457 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232258,-123.030686",
+     "status": "Outright use",
+     "score": 81,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601008",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232249,-123.030263",
+     "status": "Outright use",
+     "score": 81,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601016",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232242,-123.030399",
+     "status": "Outright use",
+     "score": 81,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601024",
+     "address": "3465 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232239,-123.030537",
+     "status": "Outright use",
+     "score": 81,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Supermarket",
+   "ms": 16,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Outright use",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Outright use",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P005625157",
+     "address": "3479 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232273,-123.029787",
+     "status": "Outright use",
+     "score": 82,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007335598",
+     "address": "3457 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232258,-123.030686",
+     "status": "Outright use",
+     "score": 82,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601008",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232249,-123.030263",
+     "status": "Outright use",
+     "score": 82,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601016",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232242,-123.030399",
+     "status": "Outright use",
+     "score": 82,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Gaming café",
+   "ms": 13,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Conditional",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Conditional",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P002679108",
+     "address": "2149 Commercial Drive",
+     "area": "Grandview-Woodland",
+     "building": null,
+     "point": "49.265588,-123.070054",
+     "status": "Conditional",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007232357",
+     "address": "2195 Commercial Drive",
+     "area": "Grandview-Woodland",
+     "building": null,
+     "point": "49.265353,-123.070041",
+     "status": "Conditional",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007373112",
+     "address": "2105 Commercial Drive",
+     "area": "Grandview-Woodland",
+     "building": null,
+     "point": "49.265848,-123.070049",
+     "status": "Conditional",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P011148926",
+     "address": "2120 Commercial Drive",
+     "area": "Grandview-Woodland",
+     "building": null,
+     "point": "49.265609,-123.069327",
+     "status": "Conditional",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Clothing store",
+   "ms": 17,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Outright use",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Outright use",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P009494332",
+     "address": "2928 Main St",
+     "area": "Mount Pleasant",
+     "building": null,
+     "point": "49.258778,-123.100761",
+     "status": "Outright use",
+     "score": 85,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P005625157",
+     "address": "3479 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232273,-123.029787",
+     "status": "Outright use",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007199937",
+     "address": "3030 Main St",
+     "area": "Mount Pleasant",
+     "building": null,
+     "point": "49.258114,-123.100795",
+     "status": "Outright use",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007335598",
+     "address": "3457 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232258,-123.030686",
+     "status": "Outright use",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Bakery café",
+   "ms": 16,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Outright use",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Outright use",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P005625157",
+     "address": "3479 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232273,-123.029787",
+     "status": "Outright use",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007335598",
+     "address": "3457 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232258,-123.030686",
+     "status": "Outright use",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601008",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232249,-123.030263",
+     "status": "Outright use",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601016",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232242,-123.030399",
+     "status": "Outright use",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Restaurant",
+   "ms": 14,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Outright use",
+     "score": 82,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Outright use",
+     "score": 82,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P005625157",
+     "address": "3479 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232273,-123.029787",
+     "status": "Outright use",
+     "score": 79,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007335598",
+     "address": "3457 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232258,-123.030686",
+     "status": "Outright use",
+     "score": 79,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601008",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232249,-123.030263",
+     "status": "Outright use",
+     "score": 79,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601016",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232242,-123.030399",
+     "status": "Outright use",
+     "score": 79,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Bubble tea shop",
+   "ms": 16,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Outright use",
+     "score": 85,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Outright use",
+     "score": 85,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P005625157",
+     "address": "3479 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232273,-123.029787",
+     "status": "Outright use",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601008",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232249,-123.030263",
+     "status": "Outright use",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007335598",
+     "address": "3457 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232258,-123.030686",
+     "status": "Outright use",
+     "score": 83,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P008161585",
+     "address": "1905 Commercial Drive",
+     "area": "Grandview-Woodland",
+     "building": null,
+     "point": "49.267661,-123.07002",
+     "status": "Conditional",
+     "score": 83,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Pizza shop",
+   "ms": 15,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P008069425",
+     "address": "3523 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232379,-123.02843",
+     "status": "Outright use",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013360981",
+     "address": "3505 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232364,-123.02903",
+     "status": "Outright use",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601016",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232242,-123.030399",
+     "status": "Outright use",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601024",
+     "address": "3465 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232239,-123.030537",
+     "status": "Outright use",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Outright use",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Outright use",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Ice cream shop",
+   "ms": 17,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Outright use",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Outright use",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P005625157",
+     "address": "3479 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232273,-123.029787",
+     "status": "Outright use",
+     "score": 88,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007335598",
+     "address": "3457 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232258,-123.030686",
+     "status": "Outright use",
+     "score": 88,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601008",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232249,-123.030263",
+     "status": "Outright use",
+     "score": 88,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601016",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232242,-123.030399",
+     "status": "Outright use",
+     "score": 88,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Convenience store",
+   "ms": 16,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Outright use",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Outright use",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P005625157",
+     "address": "3479 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232273,-123.029787",
+     "status": "Outright use",
+     "score": 87,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007335598",
+     "address": "3457 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232258,-123.030686",
+     "status": "Outright use",
+     "score": 87,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601008",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232249,-123.030263",
+     "status": "Outright use",
+     "score": 87,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601016",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232242,-123.030399",
+     "status": "Outright use",
+     "score": 87,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Bookstore",
+   "ms": 16,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Outright use",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Outright use",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P004242726",
+     "address": "3331 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.233845,-123.034578",
+     "status": "Outright use",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P005395666",
+     "address": "3377 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.23311,-123.033043",
+     "status": "Outright use",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P008082600",
+     "address": "3375 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.233161,-123.033156",
+     "status": "Outright use",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P009145907",
+     "address": "3349 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.233576,-123.034062",
+     "status": "Outright use",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Florist",
+   "ms": 17,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P008069425",
+     "address": "3523 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232379,-123.02843",
+     "status": "Outright use",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P012888745",
+     "address": "3601 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232487,-123.025712",
+     "status": "Outright use",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P012888753",
+     "address": "3611 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232496,-123.025533",
+     "status": "Outright use",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013360981",
+     "address": "3505 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232364,-123.02903",
+     "status": "Outright use",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601016",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232242,-123.030399",
+     "status": "Outright use",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601024",
+     "address": "3465 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232239,-123.030537",
+     "status": "Outright use",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Bike shop",
+   "ms": 16,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Outright use",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Outright use",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P004242726",
+     "address": "3331 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.233845,-123.034578",
+     "status": "Outright use",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P005395666",
+     "address": "3377 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.23311,-123.033043",
+     "status": "Outright use",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P008082600",
+     "address": "3375 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.233161,-123.033156",
+     "status": "Outright use",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P009145907",
+     "address": "3349 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.233576,-123.034062",
+     "status": "Outright use",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Shoe store",
+   "ms": 15,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Outright use",
+     "score": 92,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Outright use",
+     "score": 92,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007335598",
+     "address": "3457 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232258,-123.030686",
+     "status": "Outright use",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601008",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232249,-123.030263",
+     "status": "Outright use",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601016",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232242,-123.030399",
+     "status": "Outright use",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601024",
+     "address": "3465 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232239,-123.030537",
+     "status": "Outright use",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Jewellery store",
+   "ms": 17,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Outright use",
+     "score": 92,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Outright use",
+     "score": 92,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007335598",
+     "address": "3457 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232258,-123.030686",
+     "status": "Outright use",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601008",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232249,-123.030263",
+     "status": "Outright use",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601016",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232242,-123.030399",
+     "status": "Outright use",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601024",
+     "address": "3465 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232239,-123.030537",
+     "status": "Outright use",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Pet supply store",
+   "ms": 17,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Outright use",
+     "score": 95,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Outright use",
+     "score": 95,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601008",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232249,-123.030263",
+     "status": "Outright use",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601016",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232242,-123.030399",
+     "status": "Outright use",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601024",
+     "address": "3465 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232239,-123.030537",
+     "status": "Outright use",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P005625157",
+     "address": "3479 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232273,-123.029787",
+     "status": "Outright use",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Electronics store",
+   "ms": 16,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Outright use",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Outright use",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007232357",
+     "address": "2195 Commercial Drive",
+     "area": "Grandview-Woodland",
+     "building": null,
+     "point": "49.265353,-123.070041",
+     "status": "Outright use",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P004242726",
+     "address": "3331 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.233845,-123.034578",
+     "status": "Outright use",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P005395666",
+     "address": "3377 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.23311,-123.033043",
+     "status": "Outright use",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P008082600",
+     "address": "3375 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.233161,-123.033156",
+     "status": "Outright use",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Gift shop",
+   "ms": 17,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Outright use",
+     "score": 92,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Outright use",
+     "score": 92,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007335598",
+     "address": "3457 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232258,-123.030686",
+     "status": "Outright use",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601008",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232249,-123.030263",
+     "status": "Outright use",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601016",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232242,-123.030399",
+     "status": "Outright use",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601024",
+     "address": "3465 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232239,-123.030537",
+     "status": "Outright use",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Thrift store",
+   "ms": 16,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Conditional",
+     "score": 92,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Conditional",
+     "score": 92,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007335598",
+     "address": "3457 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232258,-123.030686",
+     "status": "Conditional",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601008",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232249,-123.030263",
+     "status": "Conditional",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601016",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232242,-123.030399",
+     "status": "Conditional",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601024",
+     "address": "3465 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232239,-123.030537",
+     "status": "Conditional",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Hair salon",
+   "ms": 17,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Outright use",
+     "score": 81,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Outright use",
+     "score": 80,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601016",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232242,-123.030399",
+     "status": "Outright use",
+     "score": 75,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601024",
+     "address": "3465 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232239,-123.030537",
+     "status": "Outright use",
+     "score": 75,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P005625157",
+     "address": "3479 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232273,-123.029787",
+     "status": "Outright use",
+     "score": 74,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007335598",
+     "address": "3457 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232258,-123.030686",
+     "status": "Outright use",
+     "score": 74,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Barber shop",
+   "ms": 16,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Outright use",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Outright use",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601016",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232242,-123.030399",
+     "status": "Outright use",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601024",
+     "address": "3465 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232239,-123.030537",
+     "status": "Outright use",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P005625157",
+     "address": "3479 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232273,-123.029787",
+     "status": "Outright use",
+     "score": 83,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007335598",
+     "address": "3457 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232258,-123.030686",
+     "status": "Outright use",
+     "score": 83,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Nail salon",
+   "ms": 17,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Outright use",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Outright use",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P005625157",
+     "address": "3479 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232273,-123.029787",
+     "status": "Outright use",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007335598",
+     "address": "3457 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232258,-123.030686",
+     "status": "Outright use",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601008",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232249,-123.030263",
+     "status": "Outright use",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601016",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232242,-123.030399",
+     "status": "Outright use",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Gym",
+   "ms": 17,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Conditional",
+     "score": 87,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Conditional",
+     "score": 87,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P002679108",
+     "address": "2149 Commercial Drive",
+     "area": "Grandview-Woodland",
+     "building": null,
+     "point": "49.265588,-123.070054",
+     "status": "Conditional",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007232357",
+     "address": "2195 Commercial Drive",
+     "area": "Grandview-Woodland",
+     "building": null,
+     "point": "49.265353,-123.070041",
+     "status": "Conditional",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007373112",
+     "address": "2105 Commercial Drive",
+     "area": "Grandview-Woodland",
+     "building": null,
+     "point": "49.265848,-123.070049",
+     "status": "Conditional",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P011148926",
+     "address": "2120 Commercial Drive",
+     "area": "Grandview-Woodland",
+     "building": null,
+     "point": "49.265609,-123.069327",
+     "status": "Conditional",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Yoga studio",
+   "ms": 17,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Conditional",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Conditional",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013360981",
+     "address": "3505 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232364,-123.02903",
+     "status": "Conditional",
+     "score": 83,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P002679108",
+     "address": "2149 Commercial Drive",
+     "area": "Grandview-Woodland",
+     "building": null,
+     "point": "49.265588,-123.070054",
+     "status": "Conditional",
+     "score": 82,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007373112",
+     "address": "2105 Commercial Drive",
+     "area": "Grandview-Woodland",
+     "building": null,
+     "point": "49.265848,-123.070049",
+     "status": "Conditional",
+     "score": 82,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P008069425",
+     "address": "3523 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232379,-123.02843",
+     "status": "Conditional",
+     "score": 82,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Dental clinic",
+   "ms": 17,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Conditional",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Conditional",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P005625157",
+     "address": "3479 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232273,-123.029787",
+     "status": "Outright use",
+     "score": 83,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007335598",
+     "address": "3457 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232258,-123.030686",
+     "status": "Outright use",
+     "score": 83,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601008",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232249,-123.030263",
+     "status": "Outright use",
+     "score": 83,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601016",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232242,-123.030399",
+     "status": "Outright use",
+     "score": 83,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Physiotherapy clinic",
+   "ms": 20,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Conditional",
+     "score": 88,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Conditional",
+     "score": 88,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601016",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232242,-123.030399",
+     "status": "Outright use",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601024",
+     "address": "3465 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232239,-123.030537",
+     "status": "Outright use",
+     "score": 84,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P005625157",
+     "address": "3479 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232273,-123.029787",
+     "status": "Outright use",
+     "score": 83,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007335598",
+     "address": "3457 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232258,-123.030686",
+     "status": "Outright use",
+     "score": 83,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Photo studio",
+   "ms": 17,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Outright use",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Outright use",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P002679108",
+     "address": "2149 Commercial Drive",
+     "area": "Grandview-Woodland",
+     "building": null,
+     "point": "49.265588,-123.070054",
+     "status": "Outright use",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007232357",
+     "address": "2195 Commercial Drive",
+     "area": "Grandview-Woodland",
+     "building": null,
+     "point": "49.265353,-123.070041",
+     "status": "Outright use",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007373112",
+     "address": "2105 Commercial Drive",
+     "area": "Grandview-Woodland",
+     "building": null,
+     "point": "49.265848,-123.070049",
+     "status": "Outright use",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P011148926",
+     "address": "2120 Commercial Drive",
+     "area": "Grandview-Woodland",
+     "building": null,
+     "point": "49.265609,-123.069327",
+     "status": "Outright use",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Laundromat",
+   "ms": 18,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P013601008",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232249,-123.030263",
+     "status": "Outright use",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601016",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232242,-123.030399",
+     "status": "Outright use",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601024",
+     "address": "3465 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232239,-123.030537",
+     "status": "Outright use",
+     "score": 90,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P005625157",
+     "address": "3479 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232273,-123.029787",
+     "status": "Outright use",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007335598",
+     "address": "3457 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232258,-123.030686",
+     "status": "Outright use",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013360981",
+     "address": "3505 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232364,-123.02903",
+     "status": "Outright use",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Bowling alley",
+   "ms": 20,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Conditional",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Conditional",
+     "score": 91,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P002679108",
+     "address": "2149 Commercial Drive",
+     "area": "Grandview-Woodland",
+     "building": null,
+     "point": "49.265588,-123.070054",
+     "status": "Conditional",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007232357",
+     "address": "2195 Commercial Drive",
+     "area": "Grandview-Woodland",
+     "building": null,
+     "point": "49.265353,-123.070041",
+     "status": "Conditional",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007373112",
+     "address": "2105 Commercial Drive",
+     "area": "Grandview-Woodland",
+     "building": null,
+     "point": "49.265848,-123.070049",
+     "status": "Conditional",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P011148926",
+     "address": "2120 Commercial Drive",
+     "area": "Grandview-Woodland",
+     "building": null,
+     "point": "49.265609,-123.069327",
+     "status": "Conditional",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Pool hall",
+   "ms": 25,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Conditional",
+     "score": 87,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Conditional",
+     "score": 87,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P002679108",
+     "address": "2149 Commercial Drive",
+     "area": "Grandview-Woodland",
+     "building": null,
+     "point": "49.265588,-123.070054",
+     "status": "Conditional",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007232357",
+     "address": "2195 Commercial Drive",
+     "area": "Grandview-Woodland",
+     "building": null,
+     "point": "49.265353,-123.070041",
+     "status": "Conditional",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007373112",
+     "address": "2105 Commercial Drive",
+     "area": "Grandview-Woodland",
+     "building": null,
+     "point": "49.265848,-123.070049",
+     "status": "Conditional",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P011148926",
+     "address": "2120 Commercial Drive",
+     "area": "Grandview-Woodland",
+     "building": null,
+     "point": "49.265609,-123.069327",
+     "status": "Conditional",
+     "score": 86,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Pottery studio",
+   "ms": 18,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P005625157",
+     "address": "3479 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232273,-123.029787",
+     "status": "Needs review",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007335598",
+     "address": "3457 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232258,-123.030686",
+     "status": "Needs review",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601008",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232249,-123.030263",
+     "status": "Needs review",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601016",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232242,-123.030399",
+     "status": "Needs review",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Board game lounge",
+   "ms": 18,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P005625157",
+     "address": "3479 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232273,-123.029787",
+     "status": "Needs review",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007335598",
+     "address": "3457 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232258,-123.030686",
+     "status": "Needs review",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601008",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232249,-123.030263",
+     "status": "Needs review",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601016",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232242,-123.030399",
+     "status": "Needs review",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  },
+  {
+   "mode": "build",
+   "business": "Piano school",
+   "ms": 17,
+   "eligible": 2823,
+   "results": [
+    {
+     "id": "P014081687",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236378,-123.034108",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P014081709",
+     "address": "5301 Joyce St",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.236454,-123.034034",
+     "status": "Needs review",
+     "score": 93,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P005625157",
+     "address": "3479 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232273,-123.029787",
+     "status": "Needs review",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P007335598",
+     "address": "3457 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232258,-123.030686",
+     "status": "Needs review",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601008",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232249,-123.030263",
+     "status": "Needs review",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    },
+    {
+     "id": "P013601016",
+     "address": "3471 Kingsway",
+     "area": "Renfrew-Collingwood",
+     "building": null,
+     "point": "49.232242,-123.030399",
+     "status": "Needs review",
+     "score": 89,
+     "exactScore": null,
+     "coverage": null,
+     "missing": 0
+    }
+   ]
+  }
+ ]
+}

@@ -11,7 +11,8 @@ for fid, record in enumerate(features, 1):
     unit = str(p['unit'] or '').strip()
     unit = None if unit in ('N/A','NULL','None','') else unit
     address = p['address']
-    if p['general_business_category'] == 'Vacant':
+    if p['general_business_category'] in ('Vacant', 'Vacant UC'):
+        # Spaces under construction are candidates too. See candidates.py.
         vacant['S'+str(p['store_id'])] = (address,unit)
     elif p['general_business_category'] != 'Vacant UC':
         # Stop on any change in the QGIS provider's feature order.
@@ -19,6 +20,7 @@ for fid, record in enumerate(features, 1):
         if unit:
             units[fid] = unit
         occupants[address].append([fid,unit])
-assert len(vacant) == sum(s['mode']=='lease' for s in json.loads(Path('data/sites.json').read_text()))
+leases = {s['id'] for s in json.loads(Path('data/sites.json').read_text()) if s['mode']=='lease'}
+assert leases <= vacant.keys() and len(leases) == sum(p['properties']['general_business_category']=='Vacant' for p in features)
 survey = {key: [address,unit,occupants[address]] for key,(address,unit) in vacant.items()}
 Path('data/survey-units.json').write_text(json.dumps(dict(units=units, survey=survey),ensure_ascii=False,separators=(',',':'))+'\n')

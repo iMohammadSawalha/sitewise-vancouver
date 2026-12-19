@@ -5,7 +5,23 @@ import { X, Workflow, ChevronRight, Download } from 'lucide-react'
 import { t, num } from './i18n'
 import { formatRadius } from './units'
 import { bi, fmt, keyFor, stages, methods, ruleText } from './auditModel'
+import { Facts, measureName, stabilityText, zoningText } from './Premises'
 import './audit.css'
+
+// Profile weights as measure shares, or the legacy four weights from chat.
+const weightText = (c, base = {}) =>
+  c.customWeights
+    ? bi('Legacy weights', 'أوزان قديمة') + ' ' + c.customWeights.join(' / ')
+    : Object.entries(base)
+        .map(([k, w]) => k + ' ' + w)
+        .join(' · ') +
+      (c.weights?.length
+        ? ' · ' +
+          bi('edited', 'معدلة') +
+          ' ' +
+          c.weights.map((w) => w.measure + ' ' + w.weight).join(' · ')
+        : '') +
+      (c.priority !== 'Balanced' ? ' · ' + t(c.priority) + ' × 3' : '')
 
 function exportData(name, content, type) {
   const a = document.createElement('a')
@@ -29,6 +45,10 @@ function csv(rows, lookup) {
     'rank',
     'position',
     'score',
+    'coverage',
+    'orderGroup',
+    'requirements',
+    'zoning',
     'preference',
     'combined',
     'people',
@@ -40,6 +60,7 @@ function csv(rows, lookup) {
     'activity',
     'distances',
     'measures',
+    'factors',
   ]
   function cell(v) {
     const text = Array.isArray(v) ? JSON.stringify(v) : String(v ?? '')
@@ -258,7 +279,7 @@ function Report({ a, config, tab, setTab, Card }) {
                   {bi('Ranking and page selection', 'الترتيب واختيار الصفحة')} ·{' '}
                   {t(a.orderBy)}
                 </h3>
-                <Ranking {...{ model, c }} />
+                <Ranking {...{ model, c, a }} />
                 {model.outcomes.map((s) => (
                   <button
                     className="audit-line outcome"
@@ -358,6 +379,8 @@ function Report({ a, config, tab, setTab, Card }) {
                   </select>
                   <Scoring
                     baseWeights={data.baseWeights}
+                    meta={data}
+                    profile={a.profile}
                     s={shown}
                     row={data.rows.find((r) => r.id === shown.id)}
                     {...{ c, model }}
@@ -385,6 +408,9 @@ function Report({ a, config, tab, setTab, Card }) {
                   </a>
                   <a download href="/gis/Vancouver.gpkg">
                     Vancouver.gpkg
+                  </a>
+                  <a download href="/gis/Candidates.gpkg">
+                    Candidates.gpkg
                   </a>
                   <button
                     onClick={() =>
@@ -424,7 +450,7 @@ function Report({ a, config, tab, setTab, Card }) {
   )
 }
 
-function Ranking({ model, c }) {
+function Ranking({ model, c, a }) {
   return (
     <div className="audit-note">
       {model.preferences.length > 0 && (
@@ -452,10 +478,44 @@ function Ranking({ model, c }) {
       )}
       <p>
         {bi(
-          'Explicit traffic or rival-distance ordering takes priority. Ties use the preference blend when active, then suitability and site ID. Keep the first passing site in each group and check spacing against all retained points.',
-          'الأولوية لترتيب الحركة أو مسافة المنافس إن طُلب. يُحسم التعادل بالتفضيلات ثم الملاءمة ثم الرقم. يؤخذ أول موقع يحقق التجميع والتباعد عن كل المواقع المختارة.',
+          'Explicit traffic or rival-distance ordering takes priority. Otherwise, with confirmed requirements first, sites whose requirements are met or inferred come before sites where a requirement is unknown. Within each group the preference blend orders when active, then suitability, coverage and site ID. Keep the first passing site in each group and check spacing against all retained points.',
+          'الأولوية لترتيب الحركة أو مسافة المنافس إن طُلب. وإلا تأتي المواقع التي تحقق شروطها أو يُستنتج تحقيقها قبل المواقع التي لا تستطيع البيانات فحص أحد شروطها. داخل كل مجموعة يُرتب بالتفضيلات ثم الملاءمة ثم التغطية ثم الرقم. يؤخذ أول موقع يحقق التجميع والتباعد عن كل المواقع المختارة.',
         )}
       </p>
+      {a?.ordering && (
+        <p>
+          {bi('Confirmed requirements first', 'الشروط المؤكدة أولًا')} ·{' '}
+          {a.ordering.confirmedFirst ? bi('on', 'مفعّل') : bi('off', 'متوقف')} ·{' '}
+          {bi('met', 'متحققة')} {fmt(a.ordering.met)} ·{' '}
+          {bi('inferred', 'مستنتجة')} {fmt(a.ordering.inferred)} ·{' '}
+          {bi('unknown', 'غير معروفة')} {fmt(a.ordering.unknown)} ·{' '}
+          {bi('Zoning confidence weight', 'وزن موثوقية التصنيف')}{' '}
+          {fmt(a.ordering.zoningWeight)}%
+        </p>
+      )}
+      {a?.ordering && (
+        <code dir="ltr">
+          {Object.entries(a.ordering.zoningLevels)
+            .map(
+              ([k, v]) =>
+                k + ' ' + v + ' (' + fmt(a.ordering.zoning?.[k] ?? 0) + ')',
+            )
+            .join(' · ')}
+        </code>
+      )}
+      {a?.sensitivity && (
+        <p>
+          {a.sensitivity.consistent
+            ? bi(
+                'The sensitivity check reproduces this order with unperturbed weights.',
+                'فحص الحساسية يعيد هذا الترتيب بالأوزان الأصلية.',
+              )
+            : bi(
+                'The sensitivity check does not reproduce this order. Treat stability as approximate.',
+                'فحص الحساسية لا يعيد هذا الترتيب. اعتبر الثبات تقريبيًا.',
+              )}
+        </p>
+      )}
       <code>
         {c.distinct} · ≥ {c.separation} m · offset {c.offset} · limit {c.limit}
       </code>
@@ -567,57 +627,79 @@ function PassedRules({ s, c, model }) {
     </>
   )
 }
-function Scoring({ s, row, c, model, baseWeights }) {
-  const factors = [
-    [t('Residents'), s.people, '100 × n / 10,000'],
-    [t('Active storefronts'), s.shops, '100 × √(n / 200)'],
-    [t('Rapid transit'), s.transit, '100 × (1 − m / 1,800)'],
-    [t('Possible competitors'), s.competition, '100 / (1 + n / 5)'],
-    [t('Traffic'), s.flow?.value, '100 × n / ' + s.flow?.p95],
-  ]
+function Scoring({ s, row, c, model, baseWeights, meta, profile }) {
+  const total = s.factors.reduce((sum, f) => sum + f.points, 0)
   return (
     <>
       <h3>
         {t('Suitability')} {s.score}/100 ·{' '}
-        {bi('Rank before grouping', 'الترتيب قبل التجميع')} #{row.rank}
+        {bi('Rank before grouping', 'الترتيب قبل التجميع')} #
+        {row?.rank ?? s.rank}
       </h3>
       <p>
-        {c.customWeights ? bi('Custom weights', 'أوزان مخصصة') : t(c.priority)}{' '}
-        · {(c.customWeights ?? baseWeights).join(' / ')} ·{' '}
-        {!c.customWeights &&
-          c.priority !== 'Balanced' &&
-          bi(
-            'Triple the priority factor before normalization. ',
-            'يُضرب وزن الأولوية في ثلاثة قبل التطبيع. ',
-          )}
+        {weightText(c, baseWeights)} ·{' '}
         {bi(
-          'Clamp each component to 0–100. Normalize weights, sum unrounded contributions and round once. Displayed values are rounded.',
-          'تُحصر المكونات بين 0 و100 وتُطبّع الأوزان ويُقرّب مجموع المساهمات في النهاية. الأرقام المعروضة مقربة.',
+          'Midrank percentile, (rank − ½) ÷ n, of each measure among the eligible sites, oriented so 100 is best. Premises evidence earns 100 for yes and 0 for no, and zoning confidence earns its screening level. Weights are normalized. A missing value earns ' +
+            (meta?.missingCredit ?? 25) +
+            '. Ranking uses the unrounded sum.',
+          'رتبة مئوية، (الرتبة − ½) ÷ n، لكل مقياس بين المواقع المؤهلة بحيث 100 هو الأفضل. أدلة المحل تأخذ 100 للنعم و0 للا، وموثوقية التصنيف تأخذ مستواها. تُطبّع الأوزان. القيمة المفقودة تأخذ ' +
+            (meta?.missingCredit ?? 25) +
+            '. يُرتب بالمجموع غير المقرب.',
         )}
       </p>
       <div className="audit-line heading">
-        <span>{bi('Factor and formula', 'العامل والمعادلة')}</span>
+        <span>{bi('Measure and value', 'المقياس والقيمة')}</span>
         <span>{bi('Weight', 'الوزن')}</span>
         <span>{bi('Points', 'النقاط')}</span>
       </div>
-      {s.points.map((points, i) => (
-        <div key={i} className="audit-line">
+      {s.factors.map((f) => (
+        <div key={f.id} className="audit-line">
           <span>
             <b>
-              {factors[i][0]} · {fmt(factors[i][1])}
+              {measureName(meta, f.id)} · {fmt(f.value)}
             </b>
             <small dir="ltr">
-              {factors[i][2]} ≈ {s.components[i]}
+              {f.id} · {meta?.measures?.[f.id]?.operation ?? ''} · P
+              {f.percentile == null ? '—' : fmt(f.percentile)}
+              {profile?.origin?.[f.id] ? ' · ' + profile.origin[f.id] : ''}
             </small>
-            <i style={{ width: points + '%' }} />
+            <i style={{ width: (f.percentile ?? 0) + '%' }} />
           </span>
-          <b>{s.weights[i]}%</b>
-          <b>{fmt(points)}</b>
+          <b>{fmt(f.weight)}%</b>
+          <b>{fmt(f.points)}</b>
         </div>
       ))}
       <h3 dir="ltr">
-        Σ {fmt(s.points.reduce((a, b) => a + b, 0))} → {s.score} / 100
+        Σ {fmt(total)} → {fmt(s.exactScore)} → {s.score} / 100 · {s.coverage}%
       </h3>
+      {s.zoning && (
+        <p>
+          {zoningText(s.zoning)} · {s.zoning.credit}/100 ·{' '}
+          {bi('A screening level, not an approval.', 'مستوى فرز وليس موافقة.')}
+        </p>
+      )}
+      {s.requirements && (
+        <p>
+          {s.requirements === 'unknown'
+            ? bi(
+                'A requirement is unknown here, so with confirmed requirements first this site follows every site whose requirements are met or inferred.',
+                'أحد الشروط غير معروف هنا، لذلك يأتي هذا الموقع بعد كل المواقع التي تحقق شروطها أو يُستنتج تحقيقها.',
+              )
+            : s.requirements === 'inferred'
+              ? bi(
+                  'Requirements are met by inference, not verified.',
+                  'الشروط متحققة بالاستنتاج وليست مؤكدة.',
+                )
+              : bi('Requirements are met.', 'الشروط متحققة.')}
+        </p>
+      )}
+      {s.stability && (
+        <p>
+          {stabilityText(s)} · {bi('5–95% rank', 'نطاق الترتيب 5–95%')}{' '}
+          {s.stability.low}–{s.stability.high}
+        </p>
+      )}
+      {s.premises?.facts && <Facts facts={s.premises.facts} />}
       <PassedRules {...{ s, c, model }} />
       <Decision
         r={row}
@@ -746,7 +828,7 @@ function graph(data, model) {
   last = add(
     'operation',
     'score() · ' + fmt(beforeScore.at(-1).remaining),
-    [c.priority, ...(c.customWeights ?? data.baseWeights)].join(' · '),
+    weightText(c, data.baseWeights),
     last,
   )
   model.filters.slice(beforeScore.length).forEach(screen)

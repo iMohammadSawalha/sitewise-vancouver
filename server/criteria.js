@@ -77,7 +77,7 @@ export function countMeasure(c, radius, stores, b, sites) {
   )
 }
 export function compileCriteria(config, stores, b, sites) {
-  return (config.criteria ?? []).map((c) => {
+  return (config.criteria ?? []).map((c, index) => {
     if (c.values) {
       const match = c.values.map(normalize)
       return (result) =>
@@ -110,6 +110,7 @@ export function compileCriteria(config, stores, b, sites) {
         return false
       ;(result.measures ??= []).push({
         ...c,
+        index,
         ...(count && { radius: c.radius ?? config.radius }),
         value: n,
       })
