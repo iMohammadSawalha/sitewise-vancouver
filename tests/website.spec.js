@@ -3792,7 +3792,8 @@ test.describe('premises evidence, ordering and areas', () => {
   test('candidate parcels on the map include the expanded parcels', async ({
     page: p,
   }) => {
-    await ask(p, 'Only new construction')
+    await ask(p, 'Where can I build a 300 m² gym?')
+    await expect(p.locator('.site').first()).toContainText('5301 Joyce St')
     const extra = p.waitForResponse((r) =>
       r.url().endsWith('/data/lots-extra.json'),
     )

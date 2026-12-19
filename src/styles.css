@@ -1450,10 +1450,8 @@ th {
     width: min(255px, calc(100vw - 16px));
   }
 }
-@media (max-width: 375px) {
-  .modal-content .inline {
-    flex-wrap: wrap;
-  }
+.modal-content .inline {
+  flex-wrap: wrap;
 }
 .detail-tabs {
   margin-top: 17px;
